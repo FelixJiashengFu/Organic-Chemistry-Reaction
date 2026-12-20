@@ -24,6 +24,7 @@ jobs:
         with:
           node-version: "22"
       - run: npm test
+      - run: npm run check:reshiki
 
   dist:
     name: Build, twine check, clean-venv install (${{ matrix.os }}, Python ${{ matrix.python }})
@@ -66,4 +67,45 @@ jobs:
           python -m pip install "${wheel}[mapping,reshiki,train]"
           python tools/train-reaction-model.py --check
           python tests/test_research.py -v
-          python tools/build-research-kit.py "$wheel"
+          version=$(node -p "require('./package.json').version")
+          python tools/build-research-kit.py "$wheel" --out "dist/Organic-Chemistry-Studio-$version"
+      - name: Build and verify universal macOS application
+        if: matrix.os == 'macos-15'
+        shell: bash
+        run: |
+          npm run build:app:mac
+          app="dist/macos/Organic Chemistry Graph.app"
+          lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/OrganicChemistryGraph"
+          codesign --verify --deep --strict "$app"
+          hdiutil verify dist/macos/*.dmg
+      - name: Store macOS release candidates
+        if: matrix.os == 'macos-15'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-release
+          path: |
+            dist/macos/*.dmg
+            dist/macos/*.zip
+          retention-days: 5
+          compression-level: 0
+          if-no-files-found: error
+      - name: Package the standalone app, Skill and MCP
+        if: matrix.python == '3.13'
+        run: |
+          npm run build:app
+          npm run pack:skill
+          npm pack ./mcp --ignore-scripts --pack-destination dist
+      - name: Store portable release candidates from the tested wheel
+        if: matrix.python == '3.13'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: portable-release
+          path: |
+            dist/app/*.html
+            dist/*.whl
+            dist/*.tar.gz
+            dist/*.tgz
+            dist/*.zip
+          retention-days: 5
+          compression-level: 0
+          if-no-files-found: error

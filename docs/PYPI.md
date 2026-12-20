@@ -11,6 +11,10 @@ A zero-dependency engine that checks organic reaction mechanisms frame by frame 
 
 [Live site · 在线目录](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/) · [GitHub](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction) · [English README](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/blob/main/README.en.md) · [中文说明](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/blob/main/README.md)
 
+**Version 2.3.0** ships an offline classifier, RDKit verification, optional Chython mapping and ReShiki exports. The [standalone app and six worked examples](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/tag/v2.3.0) include the interactive canvas. This Python package provides the CLI, API, MCP server and Skill.
+
+**2.3.0** 新增离线反应分类、RDKit 复核、可选原子映射与 ReShiki 导出。需要拖拽绘图时请下载 [独立 App 或六案例研究包](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/tag/v2.3.0)。本安装包提供命令行、Python 接口、MCP 服务及 Skill。
+
 ## Install · 安装
 
 ```bash

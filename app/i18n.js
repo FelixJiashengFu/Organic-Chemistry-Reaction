@@ -357,7 +357,7 @@
     'README、文档、SKILL.md、专题页文字与说明。转载请署名并以相同许可发布。课程资料与第三方内容各归原作者，见仓库 LICENSING。': 'README, docs, SKILL.md and the text of the mechanism pages. Credit the source and share under the same license. Course materials and third-party content belong to their authors; see LICENSING in the repository.',
     '在终端里使用': 'Use it from the terminal',
     '同一套引擎': 'Same engine',
-    'MCP 服务器（19 个工具）': 'MCP server (19 tools)',
+    'MCP 服务器（21 个工具）': 'MCP server (21 tools)',
     'Claude、Codex、Cursor、Gemini 等客户端可直接调用核验与导出。': 'Claude, Codex, Cursor, Gemini and other clients can call verification and export directly.',
     '拷贝': 'Copy',
     'Agent Skill 与 ChemDraw Skill': 'Agent Skill and ChemDraw Skill',

@@ -145,7 +145,7 @@
     $('#stats').innerHTML = [
       [DATA.topics.length, T('个逐帧核验的机理专题')],
       [totalChecks, T('项结构与弯箭头核验')],
-      [19, T('个 MCP 工具，共用同一引擎')],
+      [21, T('个 MCP 工具，共用同一引擎')],
       [0, T('个网络请求：完全离线')],
     ].map((s, i) => '<div class="stat"' + (i === 3 ? ' id="stat-net"' : '') + '><b>' + s[0] + '<small></small></b><span>' + s[1] + '</span></div>').join('');
     $('#featured').innerHTML = DATA.featured.map(id => card(byId[id])).join('');

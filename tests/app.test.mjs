@@ -13,6 +13,15 @@ import * as core from '../core/index.js';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readJSON = p => JSON.parse(fs.readFileSync(path.join(root, p), 'utf8'));
 
+test('macOS HTML file picker accepts editor formats as well as JSON specs', () => {
+  const template = fs.readFileSync(path.join(root, 'app/template.html'), 'utf8');
+  const swift = fs.readFileSync(path.join(root, 'app/macos/main.swift'), 'utf8');
+  const accept = template.match(/id="rs-file" accept="([^"]+)"/)[1].split(',');
+  const picker = swift.split('runOpenPanelWith parameters:')[1].split('panel.beginSheetModal')[0];
+  assert.match(picker, /allowedContentTypes = \[UTType.json\] \+ formats.compactMap/);
+  assert.deepEqual(JSON.parse(picker.match(/let formats = (\[.*\])/)[1]), accept.map(ext => ext.slice(1)));
+});
+
 test('版本号：package.json、mcp/package.json、core VERSION 与 SKILL.md 一致', () => {
   const v = readJSON('package.json').version;
   assert.equal(readJSON('mcp/package.json').version, v);

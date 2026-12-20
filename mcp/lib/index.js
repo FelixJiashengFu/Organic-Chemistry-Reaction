@@ -12,4 +12,4 @@ export {
   stereocenters, descriptors, morganFingerprint, compareMolecules,
 } from './descriptors.js';
 export { reactionFeatures, classifyReaction, REACTION_ENCODING } from './reaction.js';
-export const VERSION = '2.3.0';
+export const VERSION = '2.4.0';

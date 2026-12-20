@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
+import { brandEditor } from './canvas-assets.mjs';
 
 const vendor = new URL('../third_party/reshiki/', import.meta.url);
 const encode = value => gzipSync(value, { level: 6 }).toString('base64');
@@ -36,11 +37,20 @@ export function editorPayload() {
   delete sources['reshiki_web_worker.js'];
   adapt('worker.js', 'serveWorker(self, { load, run });',
     'serveWorker(self, { load: async () => load({module_or_path: await unpack(workerBytes)}), run });');
-  const licenses = ['LICENSE', 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE', 'THIRD-PARTY-NOTICES.txt']
-    .map(name => '===== ' + name + ' =====\n' + get('licenses/' + name).toString('utf8')).join('\n\n');
+  const licenses = [
+    'Organic Chemistry Graph · 有机化学图解',
+    'Includes ReShiki 0.18.0, MIT option. Adapted UI labels, artwork and offline worker bootstrap.',
+    'https://github.com/Ameyanagi/ReShiki/tree/v0.18.0',
+    'NMR data and terms: https://github.com/Ameyanagi/ReShiki/tree/v0.18.0/data/nmr',
+    'https://raw.githubusercontent.com/Ameyanagi/ReShiki/v0.18.0/data/nmr/index.tsv',
+    'https://github.com/Ameyanagi/ReShiki/blob/v0.18.0/licenses/nmrshiftdb2/DATABASE-LICENSE.txt',
+    fs.readFileSync(new URL('../LICENSING', import.meta.url), 'utf8'),
+    ...['LICENSE', 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE', 'THIRD-PARTY-NOTICES.txt']
+      .map(name => '===== ' + name + ' =====\n' + get('licenses/' + name).toString('utf8')),
+  ].join('\n\n');
   const chunks = {
     sources: encode(JSON.stringify(sources)), licenses: encode(licenses),
-    editor: get('runtime/editor/reshiki_bg.wasm.gz').toString('base64'),
+    editor: brandEditor(get('runtime/editor/reshiki_bg.wasm.gz')).toString('base64'),
     worker: get('runtime/worker/reshiki_web_worker_bg.wasm.gz').toString('base64'),
   };
   return Object.entries(chunks).map(([name, data]) =>

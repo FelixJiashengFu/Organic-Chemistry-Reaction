@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 560 314">
+  <title>Ethanol · C₂H₆O</title>
+  <defs>
+    <radialGradient id="carbon" cx=".38" cy=".29" r=".76">
+      <stop stop-color="#b2f8ff"/><stop offset=".27" stop-color="#50cbff"/><stop offset=".57" stop-color="#117dde"/>
+      <stop offset=".79" stop-color="#1153c2"/><stop offset=".91" stop-color="#166fe0"/><stop offset="1" stop-color="#66dfff"/>
+    </radialGradient>
+    <radialGradient id="oxygen" cx=".34" cy=".32" r=".73">
+      <stop stop-color="#eeffff"/><stop offset=".28" stop-color="#8bf7e7"/><stop offset=".65" stop-color="#12b8c3"/>
+      <stop offset=".88" stop-color="#007eaa"/><stop offset="1" stop-color="#8effff"/>
+    </radialGradient>
+    <radialGradient id="hydrogen" cx=".4" cy=".3" r=".73">
+      <stop stop-color="#fff"/><stop offset=".49" stop-color="#e5f8ff" stop-opacity=".8"/><stop offset=".76" stop-color="#83b5e6" stop-opacity=".87"/><stop offset=".91" stop-color="#9fd3f7"/><stop offset="1" stop-color="#eeffff"/>
+    </radialGradient>
+    <linearGradient id="bond" x2="0" y2="1">
+      <stop stop-color="#6193ce"/><stop offset=".13" stop-color="#eefeff"/><stop offset=".33" stop-color="#fff"/>
+      <stop offset=".49" stop-color="#b6e4ff"/><stop offset=".86" stop-color="#6ea3d5"/><stop offset="1" stop-color="#c7ecff"/>
+    </linearGradient>
+    <linearGradient id="shine" x1=".2" y1="0" x2=".65" y2=".91">
+      <stop stop-color="#fff" stop-opacity=".98"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="aura" cx=".5" cy=".5" r=".5">
+      <stop stop-color="#1264b7" stop-opacity=".35"/><stop offset="1" stop-color="#3474c3" stop-opacity="0"/>
+    </radialGradient>
+    <g id="shine-layer">
+      <circle r="50" fill="none" stroke="white" stroke-opacity=".66" stroke-width="1.4"/>
+      <path d="M-45-14Q-33-55 11-46Q41-39 46-13C27-34-22 21-45-14" fill="url(#shine)" opacity=".83"/>
+      <path d="M-30-30Q-20-42-3-42" stroke="#fff" stroke-linecap="round" fill="none" stroke-width="4.2" opacity=".96"/>
+      <path d="M-40 13C-34 41 0 52 26 33C8 48-31 18-40 13" fill="#9ffaff" opacity=".62"/>
+      <path d="M23 37Q40 29 43 7" stroke="#d9fbff" opacity=".91" stroke-linecap="round" stroke-width="2.6" fill="none"/>
+      <ellipse rx="3.7" ry="5" cx="-37" cy="-20" transform="rotate(17 -37 -20)" fill="white" opacity=".72"/>
+    </g>
+    <g id="C"><circle r="50" fill="url(#carbon)"/><use xlink:href="#shine-layer"/></g>
+    <g id="H"><circle r="50" fill="url(#hydrogen)"/><use xlink:href="#shine-layer"/></g>
+    <g id="O"><circle r="50" fill="url(#oxygen)"/><use xlink:href="#shine-layer"/></g>
+    <g id="link"><rect x="0" y="-10" width="100" height="20" rx="7" fill="url(#bond)" stroke="#edffff" stroke-width=".8" stroke-opacity=".6"/></g>
+  </defs>
+  <ellipse cx="250" cy="274" rx="221" ry="22" fill="url(#aura)"/>
+  <ellipse cx="399" cy="245" rx="116" ry="14" fill="url(#aura)"/>
+  <use xlink:href="#link" transform="translate(161 133) rotate(-128) scale(1.17 .85)"/>
+  <use xlink:href="#link" transform="translate(161 133) rotate(-56) scale(1.11 .8)"/>
+  <use xlink:href="#H" transform="translate(90 41) scale(.53)"/>
+  <use xlink:href="#H" transform="translate(222 42) scale(.45)"/>
+  <use xlink:href="#link" transform="translate(287 185) rotate(31) scale(1.06 .78)"/>
+  <use xlink:href="#H" transform="translate(377 239) scale(.48)"/>
+  <use xlink:href="#link" transform="translate(405 91) rotate(27) scale(1.08 .85)"/>
+  <use xlink:href="#H" transform="translate(501 140) scale(.53)"/>
+  <use xlink:href="#link" transform="translate(161 133) rotate(23) scale(1.4 1.38)"/>
+  <use xlink:href="#link" transform="translate(287 185) rotate(-38) scale(1.52 1.26)"/>
+  <use xlink:href="#O" transform="translate(405 91) scale(.99)"/>
+  <use xlink:href="#C" transform="translate(287 185) scale(1.16)"/>
+  <use xlink:href="#C" transform="translate(161 133) scale(1.21)"/>
+  <use xlink:href="#link" transform="translate(139 157) rotate(142) scale(.95 1.08)"/>
+  <use xlink:href="#H" transform="translate(60 217) scale(.66)"/>
+  <use xlink:href="#link" transform="translate(266 202) rotate(122) scale(.84 1.02)"/>
+  <use xlink:href="#H" transform="translate(221 274) scale(.64)"/>
+</svg>

@@ -1,35 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Organic Chemistry Graph">
   <title>Organic Chemistry Graph</title>
   <defs>
-    <linearGradient id="ocg-tile" x1="0" y1="0" x2="0.15" y2="1" gradientUnits="objectBoundingBox">
-      <stop offset="0%" stop-color="#C9422E"/>
-      <stop offset="100%" stop-color="#942516"/>
+    <linearGradient id="ocg-tile" x1="0.17" y1="0" x2=".76" y2="1">
+      <stop stop-color="#51cfff"/><stop offset=".44" stop-color="#107af0"/><stop offset="1" stop-color="#003dba"/>
     </linearGradient>
-    <radialGradient id="ocg-glow" cx="0.74" cy="0.24" r="0.68">
-      <stop offset="0%" stop-color="#FF9B82" stop-opacity="0.22"/>
-      <stop offset="100%" stop-color="#942516" stop-opacity="0"/>
+    <radialGradient id="ocg-glow" cx=".45" cy=".27" r=".68">
+      <stop stop-color="#fcffff"/><stop offset=".45" stop-color="#80fff8"/><stop offset="1" stop-color="#00c2cc"/>
     </radialGradient>
   </defs>
-
-  <!-- Rounded squircle tile matching Organic Chemistry Graph vermilion/paper palette -->
-  <rect x="48" y="48" width="928" height="928" rx="212" fill="url(#ocg-tile)"/>
-  <rect x="48" y="48" width="928" height="928" rx="212" fill="url(#ocg-glow)"/>
-  <rect x="52" y="52" width="920" height="920" rx="208" fill="none" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="4"/>
-
-  <!-- Regular pointy-top Kekule benzene hexagon centered at (442, 548), R = 236 -->
-  <g fill="none" stroke="#F6F5F1" stroke-linecap="round" stroke-linejoin="round">
-    <polygon points="442,312 646,430 646,666 442,784 238,666 238,430" stroke-width="42"/>
-    <!-- Parallel trimmed Kekule inner double-bonds at r_in = 176 -->
-    <line x1="465" y1="385" x2="572" y2="447" stroke-width="28"/>
-    <line x1="572" y1="649" x2="465" y2="711" stroke-width="28"/>
-    <line x1="290" y1="610" x2="290" y2="486" stroke-width="28"/>
+  <rect x="45" y="45" width="934" height="934" rx="246" fill="url(#ocg-tile)"/>
+  <path d="M57 300Q53 57 300 57H724Q936 57 963 249Q787 135 569 300T57 495Z" fill="#e2ffff" opacity=".21"/>
+  <path d="M68 762Q370 641 605 714T962 529V714Q956 966 708 966H315Q100 966 68 762" fill="#78ebff" opacity=".22"/>
+  <rect x="56" y="56" width="912" height="912" rx="236" stroke="#ebffff" stroke-width="12" opacity=".55" fill="none"/>
+  <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M499 231 742 371 742 652 499 793 256 652 256 371Z" stroke="#003490" stroke-width="72" opacity=".22" transform="translate(0 18)"/>
+    <path d="M499 231 742 371 742 652 499 793 256 652 256 371Z" stroke="white" stroke-width="64"/>
+    <path d="M348 425V600M459 664l84 48M560 353l80 46" stroke="#dfffff" stroke-width="35"/>
+    <path d="M389 554Q457 381 647 487L598 489M647 487l-24-47" stroke="#ffffff" stroke-width="31"/>
   </g>
-
-  <!-- Tracked electrophile / atom node with signature double tracking ring -->
-  <circle cx="776" cy="304" r="64" fill="#EEEDFE" fill-opacity="0.18" stroke="#F6F5F1" stroke-opacity="0.54" stroke-width="14"/>
-  <circle cx="776" cy="304" r="28" fill="#F6F5F1"/>
-
-  <!-- Electron-pushing curved arrow from upper-right pi-bond toward tracked node -->
-  <path d="M552 316 C580 214, 638 188, 690 223" fill="none" stroke="#FFF4E6" stroke-width="32" stroke-linecap="round"/>
-  <polygon points="722,248 660,244 702,190" fill="#FFF4E6"/>
+  <circle cx="742" cy="371" r="105" fill="url(#ocg-glow)" stroke="#e8ffff" stroke-width="14"/>
+  <ellipse cx="712" cy="336" rx="37" ry="21" transform="rotate(-36 712 336)" fill="white" opacity=".89"/>
 </svg>

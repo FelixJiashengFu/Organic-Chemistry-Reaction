@@ -4,120 +4,190 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="Organic Chemistry Graph MCP 服务器与开源化学工具集成：21 个化学工具（含 ChemDraw CDXML 导出与读回）、3 个内置工作流、各平台配置及开源化学 MCP 生态。">
-<title>MCP 服务器与开源化学集成｜Organic Chemistry Graph</title>
+<meta name="description" content="Organic Chemistry Graph · 有机化学图解。使用 MCP 在本地核对结构和反应，导出可编辑 CDXML，按需查询化学数据库。">
+<title>MCP 工具 · Organic Chemistry Graph · 有机化学图解</title>
 <style>
 :root{
-  --paper:#f6f5f1; --surface:#ffffff; --surface-2:#efede7;
-  --ink:#1c1e22; --ink-soft:#5c6068; --rule:#dbd7cc;
-  --accent:#c23b28; --wash:#f6e3de; --link:#2a66ad; --ok:#1f7a4d;
-  --display:"Songti SC","Noto Serif CJK SC","Source Han Serif SC",Georgia,"Times New Roman","STSong","SimSun",serif;
-  --body:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC","Hiragino Sans GB",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --mono:ui-monospace,SFMono-Regular,"Cascadia Mono",Consolas,"Liberation Mono",Menlo,monospace;
+  --paper:#eef7ff; --ink:#073466; --ink-soft:#3b5877; --accent:#005fc9; --link:#0059bc; --aqua:#09aeaf;
+  --surface:rgba(255,255,255,.65); --surface-2:rgba(219,237,255,.64); --rule:rgba(40,100,154,.17);
+  --rim:rgba(255,255,255,.9); --wash:rgba(0,103,228,.09); --glow:rgba(255,255,255,.76);
+  --shade:0 12px 36px -15px rgba(7,52,102,.22),0 2px 5px rgba(7,52,102,.04);
+  --lens:radial-gradient(ellipse 63% 93% at 104% 0%,#68c9ff77,transparent 72%),radial-gradient(ellipse 70% 62% at 4% 94%,#6de5d839,transparent 70%),linear-gradient(145deg,#fcfeff,#e1f1ff 62%,#f1fbff);
+  --glass:linear-gradient(142deg,var(--glow),transparent 55%),var(--surface);
+  --body:-apple-system,BlinkMacSystemFont,"Segoe UI Variable","Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;
+  --mono:ui-monospace,"SFMono-Regular","Cascadia Mono",Consolas,Menlo,monospace;
+  color-scheme:light;
 }
-@media (prefers-color-scheme:dark){:root{
-  --paper:#111316; --surface:#181b20; --surface-2:#1f2329; --ink:#e9e7e2; --ink-soft:#9ca1a9; --rule:#2c3138;
-  --accent:#ff7b62; --wash:#2f1a16; --link:#6ea8ff; --ok:#5dcaa5; color-scheme:dark;
+@media(prefers-color-scheme:dark){:root{
+  --paper:#06162a; --ink:#ecf6ff; --ink-soft:#b2cbe2; --accent:#86cbff; --link:#88d9ff;
+  --surface:rgba(11,35,62,.71); --surface-2:rgba(41,80,116,.46); --rule:rgba(163,210,249,.19);
+  --rim:rgba(209,238,255,.19); --wash:rgba(73,166,255,.16); --glow:rgba(129,201,255,.09);
+  --shade:0 15px 35px -12px #020b1799,0 1px 5px #020b1722;
+  --lens:radial-gradient(ellipse 63% 93% at 104% 0%,#0059b487,transparent 72%),radial-gradient(ellipse 70% 62% at 4% 94%,#006f6e50,transparent 70%),linear-gradient(145deg,#08111e,#092443 65%,#071b30);
+  color-scheme:dark;
 }}
 *{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.75;-webkit-font-smoothing:antialiased}
-.wrap{max-width:940px;margin:0 auto;padding-inline:20px}
-header{padding-block:48px 34px;border-bottom:1px solid var(--rule)}
-.nav{font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;color:var(--accent);margin:0 0 24px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
-.nav a{color:inherit;text-decoration:none}
-.nav a:hover{text-decoration:underline}
-h1{font-family:var(--display);font-weight:600;font-size:clamp(28px,5.5vw,44px);line-height:1.18;margin:0 0 14px;text-wrap:balance}
-header p{color:var(--ink-soft);max-width:66ch;margin:0}
-.badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
-.badge{font-family:var(--mono);font-size:11.5px;background:var(--surface);border:1px solid var(--rule);border-radius:999px;padding:3px 12px}
-main{padding-block:34px 20px}
-h2{font-family:var(--display);font-weight:600;font-size:22px;margin:34px 0 12px}
-.group{font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;color:var(--ink-soft);margin:28px 0 10px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
-.card{background:var(--surface);border:1px solid var(--rule);border-left:3px solid var(--accent);border-radius:7px;padding:16px 18px;min-width:0}
-.card h3{font-family:var(--mono);font-size:14px;margin:0 0 6px;color:var(--accent)}
-.card p{margin:0;font-size:13.5px;color:var(--ink-soft)}
-.tag{font-family:var(--mono);font-size:10.5px;color:var(--ink-soft);background:var(--surface-2);padding:2px 7px;border-radius:4px;float:right}
-.codebox{position:relative;background:var(--surface);border:1px solid var(--rule);border-radius:7px;padding:12px 14px;margin:10px 0 16px}
-pre{margin:0;overflow-x:auto;font-family:var(--mono);font-size:12.5px;line-height:1.55}
-button.copy{position:absolute;top:8px;right:8px;font:12px var(--body);border:1px solid var(--rule);background:var(--surface-2);color:var(--ink);border-radius:5px;padding:2px 9px;cursor:pointer}
-button.copy:hover{border-color:var(--accent);color:var(--accent)}
-table{border-collapse:collapse;width:100%;font-size:13.5px;background:var(--surface);margin-top:10px}
-th,td{border:1px solid var(--rule);padding:7px 10px;text-align:left;vertical-align:top}
-th{background:var(--surface-2);font-weight:600}
+html{scroll-padding-block-start:20px;background:var(--paper)}
+body{margin:0;color:var(--ink);font:15px/1.7 var(--body);-webkit-font-smoothing:antialiased;isolation:isolate}
+.optics{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:-1;background:var(--lens)}
+.optics::before,.optics::after{content:"";position:absolute;border-radius:50%;border:1.5px solid var(--rim);background:linear-gradient(155deg,#0067e426 8%,transparent 35%,#ffffff12 53%,#09aeaf22 91%);box-shadow:inset 3px 4px 9px var(--rim),inset 0 15px 40px #4ca5fc21,inset -4px -3px 12px #09aeaf25,0 7px 50px #0067e414;transform:rotate(-32deg)}
+.optics::before{width:119vw;height:52vw;right:-40vw;top:-22vw}
+.optics::after{width:118vw;height:48vw;left:-73vw;top:42vh;transform:rotate(-39deg)}
+.wrap{max-width:1160px;margin:auto;padding-inline:clamp(16px,4vw,48px)}
+a{color:var(--link);text-underline-offset:3px}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.6}
+:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+code,pre{font-family:var(--mono);font-size:.93em}
+code{border-radius:5px;padding:1px 4px;background:var(--surface-2);overflow-wrap:anywhere}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;padding:26px 0 30px}
+.identity,.links{display:flex;align-items:center;gap:12px}
+.identity{font-weight:700;color:var(--ink);line-height:1.25;text-decoration:none;letter-spacing:-.02em}
+.identity small{display:block;color:var(--ink-soft);font-weight:500;letter-spacing:.09em;margin-top:3px;font-size:12px}
+.identity svg{width:40px;height:40px;color:var(--accent);flex:none}
+.links{gap:clamp(12px,2vw,26px);font-size:14px;font-weight:550;flex-wrap:wrap}
+.links a{color:var(--ink);text-decoration:none}
+.links a:hover{color:var(--link);text-decoration:underline}
+.links [aria-current]{color:var(--accent)}
+h1,h2,h3{line-height:1.3;text-wrap:balance}
+h1{font-size:clamp(32px,4.5vw,49px);line-height:1.22;letter-spacing:-.025em;margin:10px 0 14px}
+header p{margin:0;color:var(--ink-soft);max-width:64ch;font-size:16px}
+main{padding-block:24px 12px}
+.card,.pane,.toolbar,.codebox,.tw.box{background:var(--glass);box-shadow:inset 0 1px 0 var(--rim),var(--shade);border:1px solid var(--rim);border-radius:24px;min-width:0}
+@supports((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .pane,.toolbar,.codebox,.card{-webkit-backdrop-filter:blur(23px) saturate(135%);backdrop-filter:blur(23px) saturate(135%)}
+}
+.note{margin:24px 0 0;color:var(--ink-soft);font-size:13px}
+footer{margin-top:30px;border-top:1px solid var(--rule);padding-block:22px 44px;font-size:13px;color:var(--ink-soft)}
+@media(max-width:680px){
+  .topline{padding:20px 0;gap:16px}
+  .identity svg{width:36px;height:36px}
+  .links{font-size:13px;gap:20px}
+  .links a{padding-block:4px}
+  header p{font-size:15px}
+  .card,.pane,.toolbar,.codebox,.tw.box{border-radius:20px}
+  .optics::before{width:170vw;height:100vw;top:-30vw;right:-60vw}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+@media(prefers-reduced-transparency:reduce){.optics{display:none}.card,.pane,.toolbar,.codebox,.tw.box{background:var(--paper);border-color:var(--rule)}}
+@media print{.optics{display:none}.wrap{max-width:none;padding:0}.card,.codebox,.pane{break-inside:avoid;box-shadow:none;border-color:var(--rule)}}
+.intro{padding:12px 0 10px;display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.intro p{max-width:35em}
+.stats{display:flex;gap:clamp(18px,3vw,36px);padding:20px clamp(14px,3vw,30px);margin:0}
+.stats dt{font-size:13px;color:var(--ink-soft)}
+.stats dd{margin:0;font-size:34px;font-weight:650;line-height:1.3;font-variant-numeric:tabular-nums;letter-spacing:-.04em;color:var(--accent)}
+.stats div+div{border-left:1px solid var(--rule);padding-left:clamp(18px,3vw,36px)}
+.quick{display:flex;gap:18px;flex-wrap:wrap;margin:16px 0 8px}
+.quick a{font-size:14px;font-weight:550;text-decoration:none}
+.quick a:hover{text-decoration:underline}
+h2{font-size:clamp(21px,3vw,29px);margin:40px 0 14px}
+.group{display:flex;align-items:center;gap:12px;font-size:19px;margin:32px 0 14px}
+.group:first-child{margin-top:6px}
+.group::before{content:"";width:24px;height:5px;border-radius:4px;background:linear-gradient(100deg,#0067e4,#09aeaf)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.card{padding:20px 22px}
+.card h3{font:600 15px/1.45 var(--mono);color:var(--accent);overflow-wrap:anywhere;margin:6px 0}
+.card p{margin:0;font-size:14px;color:var(--ink-soft)}
+.tag{font-size:12px;font-weight:550;color:var(--ink-soft)}
+.codebox{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:16px;padding:18px;margin:12px 0 20px}
+pre{grid-column:1;grid-row:1;margin:0;overflow-x:auto;font-size:13px;line-height:1.75;tab-size:2}
+.codebox span{font-size:14px;color:var(--ink-soft)}
+.codebox span~pre{grid-column:1/-1;grid-row:2}
+button.copy{grid-column:2;grid-row:1;font-size:13px;font-weight:550;border:1px solid var(--rim);border-radius:99px;color:var(--accent);background:var(--surface-2);padding:8px 18px}
+button.copy:hover{background:var(--wash)}
 .tw{overflow-x:auto}
-code{font-family:var(--mono);font-size:.9em;background:var(--surface-2);padding:0 4px;border-radius:3px}
-a{color:var(--link)}
-.note{background:var(--surface-2);border-left:3px solid var(--rule);padding:14px 18px;margin:20px 0 0;font-size:13.5px;color:var(--ink-soft)}
-footer{border-top:1px solid var(--rule);margin-top:40px;padding-block:22px 48px;font-size:12px;color:var(--ink-soft)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:14px 18px;text-align:left;vertical-align:top}
+th{background:var(--surface-2);font-weight:600}
+td{border-top:1px solid var(--rule)}
+td:first-child{font-weight:600;min-width:9em}
+td+td{min-width:8em}
+@media(max-width:680px){.stats{width:100%;justify-content:space-evenly}.stats dd{font-size:28px}.intro{gap:16px}.quick{gap:12px}.codebox{gap:10px;grid-template-columns:minmax(0,1fr)}button.copy{grid-column:1;justify-self:end}.codebox span{grid-row:2}.codebox span~pre{grid-row:3}pre{grid-row:2}th,td{padding:12px}.card{padding:16px}}
 </style>
 </head>
 <body>
+<div class="optics" aria-hidden="true"></div>
 <header><div class="wrap">
-  <p class="nav"><a href="../index.html">← ORGANIC CHEMISTRY GRAPH</a><a href="../playground/index.html">打开结构式工作台 →</a></p>
-  <h1>MCP 服务器与<br>开源化学工具集成</h1>
-  <p>零运行时依赖的 Node ≥ 18 MCP 服务器（<code>mcp/server.mjs</code>），提供 21 个工具、3 个提示词模板与专题知识资源：既能离线核验分子价键、弯箭头电子账与单文件机理页，把机理导出成 ChemDraw 可编辑的 CDXML，也能免 API Key 接入开源 EMBL-EBI OPSIN 与 NCBI PubChem。</p>
-  <div class="badges">
-    <span class="badge">v2.3.0 · 21 Tools · 3 Prompts</span>
-    <span class="badge">stdio / Streamable HTTP / SSE</span>
-    <span class="badge">零 npm / Python 运行时依赖</span>
-    <span class="badge">OCG_OFFLINE=1 可完全离线</span>
+  <div class="topline">
+    <a class="identity" href="../index.html"><svg viewBox="0 0 1024 1024" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <defs><linearGradient id="ocg-tile" x1=".17" y1="0" x2=".76" y2="1"><stop stop-color="#51cfff"/><stop offset=".44" stop-color="#107af0"/><stop offset="1" stop-color="#003dba"/></linearGradient><radialGradient id="ocg-glow" cx=".45" cy=".27" r=".68"><stop stop-color="white"/><stop offset="1" stop-color="#00c2cc"/></radialGradient></defs>
+      <rect x="45" y="45" width="934" height="934" rx="246" fill="url(#ocg-tile)"/><path d="M57 300Q53 57 300 57H724Q936 57 963 249Q787 135 569 300T57 495Z" fill="#e2ffff" opacity=".21"/>
+      <path d="M499 231 742 371 742 652 499 793 256 652 256 371Z" stroke="white" stroke-width="64"/><path d="M348 425V600M459 664l84 48M560 353l80 46M389 554Q457 381 647 487L598 489M647 487l-24-47" stroke="white" stroke-width="35"/><circle cx="742" cy="371" r="105" fill="url(#ocg-glow)" stroke="white" stroke-width="14"/>
+    </svg><span>Organic Chemistry Graph<small>有机化学图解</small></span></a>
+    <nav class="links" aria-label="主导航"><a href="../index.html">专题库</a><a href="../playground/index.html">结构工作台</a><a href="../mcp/index.html" aria-current="page">MCP 工具</a></nav>
   </div>
+  <div class="intro">
+    <div>
+      <h1>化学工具与 MCP 接入</h1>
+      <p>让智能体核验结构、逐帧检查机理并导出可编辑图。核心计算离线运行，数据库查询可单独关闭。</p>
+    </div>
+    <dl class="stats pane"><div><dt>本地工具</dt><dd>21</dd></div><div><dt>远程工具</dt><dd>19</dd></div><div><dt>提示模板</dt><dd>3</dd></div></dl>
+  </div>
+  <nav class="quick" aria-label="页内导航"><a href="#connect">快速接入 ↓</a><a href="#data">数据查询 ↓</a><a href="#expand">扩展能力 ↓</a></nav>
 </div></header>
 
 <main class="wrap">
-  <p class="group">01 / 核心机理引擎与绘图（本地零依赖 · Worker 限时隔离）</p>
+  <h2 class="group">结构、反应与机理</h2>
   <div class="grid">
     <div class="card"><span class="tag">只读</span><h3>analyze_molecule</h3><p>SMILES → 分子式、分子量、单同位素质量、不饱和度（与共振式写法无关）、逐原子非键电子账、价键/八隅体检查。</p></div>
-    <div class="card"><span class="tag">可写/只读</span><h3>render_structure</h3><p>绘制带电荷、孤对电子与追踪圈的 SVG。默认图适应深浅配色。本地 stdio 可传 <code>"renderer": "nvkchem"</code> 导出 NVKChem 图。</p></div>
+    <div class="card"><span class="tag">可写/只读</span><h3>render_structure</h3><p>绘制带电荷、孤对电子与追踪圈的 SVG。默认图适应深浅配色。本地 stdio 支持另一套矢量绘图样式。</p></div>
     <div class="card"><span class="tag">只读</span><h3>check_reaction</h3><p>核对反应 SMILES 两侧的元素、同位素示踪（如 ¹⁸O）、电荷、电子总数与原子映射号守恒。</p></div>
     <div class="card"><span class="tag">离线 · 只读</span><h3>classify_reaction</h3><p>用 12 类教学模型检索反应近邻，返回分类、相似度与拒判原因。</p></div>
-    <div class="card"><span class="tag">stdio · 需 RDKit</span><h3>research_reaction</h3><p>核对结构、守恒与立体化学，提取断键与成键。可选 Chython 原子映射与 ReShiki 产物 NMR 预测。</p></div>
-    <div class="card"><span class="tag">只读 · 需 RDKit</span><h3>check_stereochemistry</h3><p>按原子映射号比对反应两侧的构型：反应中心有没有按预期翻转 / 保持、旁观中心有没有悄悄变、双键 E/Z 有没有动。取代基优先级互换时先用哑原子对齐再比 CIP，不会把构型保持误判成翻转。</p></div>
+    <div class="card"><span class="tag">stdio · 需扩展</span><h3>research_reaction</h3><p>核对结构、守恒与立体化学，提取断键与成键。可选自动原子映射与产物 NMR 位移预测。</p></div>
+    <div class="card"><span class="tag">只读 · 需扩展</span><h3>check_stereochemistry</h3><p>按原子映射号比对反应两侧的构型：反应中心有没有按预期翻转 / 保持、旁观中心有没有悄悄变、双键 E/Z 有没有动。取代基优先级互换时先用哑原子对齐再比 CIP，减少构型误判。</p></div>
     <div class="card"><span class="tag">只读</span><h3>verify_mechanism</h3><p>逐帧核验机理规格 JSON：按弯箭头推算键级增减与每对电子去向，与下一帧结构逐原子对照。</p></div>
-    <div class="card"><span class="tag">可写/只读</span><h3>build_mechanism_page</h3><p>核验通过后生成单文件离线机理页。本地 stdio 可传 <code>"renderer": "nvkchem"</code> 切换两种画法并下载每帧 SVG。</p></div>
-    <div class="card"><span class="tag">可写/只读</span><h3>export_cdxml</h3><p>把核验通过的机理（可选某几帧）或单个 SMILES 导出为 ChemDraw 可编辑 CDXML：弯箭头、孤对电子、⊕/⊖ 与追踪圈原位保留。本地 stdio 可传 <code>"check": true</code>，用合并进来的 ChemDraw Skill 逐结构读回比对 InChIKey。</p></div>
-    <div class="card"><span class="tag">只读 · 仅本地</span><h3>read_structure_file</h3><p>读出 <code>.cdxml</code> / <code>.cdx</code> / <code>.mol</code> / <code>.sdf</code> 与 Office 文件里的结构，每个结构给出 SMILES 与本地电子账核对。需要 ChemDraw Skill 运行环境。</p></div>
+    <div class="card"><span class="tag">可写/只读</span><h3>build_mechanism_page</h3><p>核验通过后生成单文件离线机理页。本地 stdio 可切换两种画法并逐帧下载 SVG。</p></div>
+    <div class="card"><span class="tag">可写/只读</span><h3>export_cdxml</h3><p>把核验通过的机理（可选某几帧）或单个 SMILES 导出为可编辑 CDXML：弯箭头、孤对电子、⊕/⊖ 与追踪圈原位保留。本地 stdio 可传 <code>"check": true</code>，逐个读回结构并比对 InChIKey。</p></div>
+    <div class="card"><span class="tag">只读 · 仅本地</span><h3>read_structure_file</h3><p>读出 <code>.cdxml</code> / <code>.cdx</code> / <code>.mol</code> / <code>.sdf</code> 与支持的办公文档里的结构，每个结构给出 SMILES 与本地电子账核对。需要结构读回扩展。</p></div>
     <div class="card"><span class="tag">只读</span><h3>get_style_guide</h3><p>返回弯箭头书写规范（<code>to: [端, X]</code>）、分层标注与完整 JSON 规格示例。</p></div>
   </div>
 
-  <p class="group">02 / 开源化学信息学算法（本地零依赖 · 离线可用）</p>
+  <h2 class="group">描述符与分子对比</h2>
   <div class="grid">
-    <div class="card"><span class="tag">只读 · 离线</span><h3>analyze_functional_groups</h3><p>受 RDKit / Ertl IFG 与 Ertl 2000 启发：30+ 有机官能团无歧义识别、Ertl TPSA、HBD/HBA、Lipinski 五规则、逐原子杂化、潜在手性中心与 E/Z 双键、教学参考 IR 峰与 pKa 范围。</p></div>
+    <div class="card"><span class="tag">只读 · 离线</span><h3>analyze_functional_groups</h3><p>识别 30 多类有机官能团，计算 Ertl TPSA、HBD/HBA、Lipinski 五规则、逐原子杂化、潜在手性中心与 E/Z 双键、教学参考 IR 峰与 pKa 范围。</p></div>
     <div class="card"><span class="tag">只读 · 离线</span><h3>compare_molecules</h3><p>计算半径-2 Morgan 圆形指纹 Tanimoto 相似度，识别相同连接性 / 构造异构体 / 同系物，并列出分子量、不饱和度、TPSA 与官能团增减。</p></div>
   </div>
 
-  <p class="group">03 / 开源公共化学数据库（免 API Key · OCG_OFFLINE=1 可禁用）</p>
+  <h2 class="group" id="data">公共化学数据库</h2>
+  <p>查询会把检索词或分子结构发送到 <a href="https://www.ebi.ac.uk/opsin/" rel="noopener">欧洲生物信息研究所</a> 或 <a href="https://pubchem.ncbi.nlm.nih.gov/" rel="noopener">美国国家生物技术信息中心</a>，无须密钥。设置 <code>OCG_OFFLINE=1</code> 可禁用联网。</p>
   <div class="grid">
-    <div class="card"><span class="tag">OPSIN + PubChem</span><h3>name_to_smiles</h3><p>先用开源 <strong>EMBL-EBI OPSIN</strong> 算法解析系统 IUPAC 名（即使未收录新分子也能解析），再回退 <strong>NCBI PubChem</strong> 处理俗名与 CAS 号，并经本库引擎复算核验。</p></div>
-    <div class="card"><span class="tag">PubChem REST</span><h3>lookup_compound</h3><p>通过名称、SMILES、CID 或 InChIKey 检索 PubChem CID、XLogP、TPSA、常见别名，并附上本地引擎官能团核验。</p></div>
-    <div class="card"><span class="tag">PubChem GHS</span><h3>get_compound_safety</h3><p>拉取 PubChem PUG View 的 GHS 安全分类：Signal 信号词、象形图（易燃/腐蚀/健康危害等）、H 危险说明与 P 防范代码。</p></div>
-    <div class="card"><span class="tag">2D 相似检索</span><h3>search_similar_compounds</h3><p>在 PubChem 1.1 亿+ 化合物库中按 2D 相似阈值检索邻近结构，同时返回本地 Morgan Tanimoto 对照。</p></div>
+    <div class="card"><span class="tag">联网 · 名称</span><h3>name_to_smiles</h3><p>先按 IUPAC 命名规则解析结构，遇到俗名或 CAS 号时回退到公共数据库。结果由本地引擎复核。</p></div>
+    <div class="card"><span class="tag">联网 · 物性</span><h3>lookup_compound</h3><p>通过名称、SMILES、CID 或 InChIKey 检索化合物编号、XLogP、TPSA、常见别名，并附上本地引擎官能团核验。</p></div>
+    <div class="card"><span class="tag">联网 · 安全</span><h3>get_compound_safety</h3><p>查询 GHS 安全分类，包括信号词、象形图（易燃/腐蚀/健康危害等）、H 危险说明与 P 防范代码。</p></div>
+    <div class="card"><span class="tag">2D 相似检索</span><h3>search_similar_compounds</h3><p>按 2D 相似阈值检索邻近结构，同时返回本地 Morgan Tanimoto 对照。</p></div>
   </div>
 
-  <p class="group">04 / 专题库检索与内置工作流（Prompts）</p>
+  <h2 class="group">专题检索与工作流</h2>
   <div class="grid">
-    <div class="card"><span class="tag">专题目录</span><h3>list_topics / get_topic / search / fetch</h3><p>列出并检索全部 8 个已核验机理专题与文档全文，兼容 ChatGPT 连接器与深度研究规范。</p></div>
-    <div class="card"><span class="tag">3 Prompts</span><h3>机理 / 波谱 / 实验预习</h3><p>内置 <code>draw_mechanism</code>、<code>spectroscopy_and_structure</code>、<code>lab_safety_prep</code> 三个工作流提示词模板。</p></div>
+    <div class="card"><span class="tag">专题目录</span><h3>list_topics / get_topic / search / fetch</h3><p>列出并检索全部 8 个已核验机理专题与文档全文，支持按关键词搜索及按标识符读取。</p></div>
+    <div class="card"><span class="tag">提示模板</span><h3>机理 / 波谱 / 实验预习</h3><p>内置 <code>draw_mechanism</code>、<code>spectroscopy_and_structure</code>、<code>lab_safety_prep</code> 三个工作流提示词模板。</p></div>
   </div>
 
-  <h2>快速接入主流 AI 客户端</h2>
-  <p>克隆仓库后在本机执行 <code>node tools/install.mjs</code> 即可安装 Agent Skill 并自动生成带本机绝对路径的全部客户端配置。常用命令与配置如下：</p>
+  <h2 id="connect">快速接入</h2>
+  <p>在源码目录中使用 Node.js 18 或更高版本。先预览安装内容，再选择安装范围，生成带本机路径的客户端配置。</p>
 
-  <div class="codebox"><button type="button" class="copy">复制</button><pre># 1. 自动安装 Skill 并打印全部平台配置（推荐先预览）
-node tools/install.mjs --dry-run
-node tools/install.mjs --all
+  <div class="codebox"><button type="button" class="copy">复制</button><pre>node tools/install.mjs --dry-run</pre></div>
 
-# 2. Claude Code（名字写在 --env 前面）
+  <h3>安装并打印客户端配置</h3>
+  <div class="codebox"><button type="button" class="copy">复制</button><pre>node tools/install.mjs --all</pre></div>
+
+  <div class="codebox">
+    <span>两种客户端的 CLI 配置示例，复制后请按需选用并替换示例路径。</span>
+    <button type="button" class="copy">复制示例</button>
+    <pre hidden># Claude Code
 claude mcp add --scope user organic-chemistry-graph --env OCG_OUTPUT_DIR=/path/to/out -- node /ABS/PATH/mcp/server.mjs
+# Codex CLI
+codex mcp add organic-chemistry-graph --env OCG_OUTPUT_DIR=/path/to/out -- node /ABS/PATH/mcp/server.mjs</pre>
+  </div>
 
-# 3. Codex CLI
-codex mcp add organic-chemistry-graph --env OCG_OUTPUT_DIR=/path/to/out -- node /ABS/PATH/mcp/server.mjs
-
-# 4. 启动远程 HTTP / SSE 服务（支持隧道暴露给网页端）
-export OCG_TOKEN="$(openssl rand -hex 24)"
+  <h3>启动 HTTP / SSE 服务</h3>
+  <p>在支持以下命令的终端中生成访问令牌并启动服务。请妥善保管令牌。</p>
+  <div class="codebox"><button type="button" class="copy">复制</button><pre>export OCG_TOKEN="$(openssl rand -hex 24)"
 node mcp/server.mjs --http --port 8848</pre></div>
 
+  <h3>本地 stdio 配置</h3>
+  <p>把示例中的脚本与输出目录替换为本机绝对路径。</p>
   <div class="codebox"><button type="button" class="copy">复制</button><pre>{
   "mcpServers": {
     "organic-chemistry-graph": {
@@ -129,35 +199,44 @@ node mcp/server.mjs --http --port 8848</pre></div>
     }
   }
 }</pre></div>
-  <p>完整 20+ 平台（Claude Desktop、Cursor、VS Code、Gemini CLI、Windsurf、Cline、Trae、通义灵码、Qoder、CodeBuddy、Kimi、Cherry Studio、Dify、扣子、百炼等）接入详情请查看仓库文档 <a href="https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/blob/main/docs/platforms.md" rel="noopener">docs/platforms.md</a> 与 <a href="https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/blob/main/mcp/README.md" rel="noopener">mcp/README.md</a>。</p>
+  <p>更多客户端命令、绘图选项与依赖安装说明见 <a href="https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/blob/main/docs/platforms.md" rel="noopener">docs/platforms.md</a> 与 <a href="https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/blob/main/mcp/README.md" rel="noopener">mcp/README.md</a>。</p>
 
-  <h2>开源化学 MCP 生态选型与配合</h2>
-  <p>为了保证轻量、零配置和课堂/离线可用，本库没有强绑 Python 或 C++ 编译链，而是将最常用的化学信息学与免 Key 公共 API 直接内建进本服务器；如果你在科研环境中还需要重型计算化学功能，可以在客户端里与以下开源 MCP 并列配置：</p>
-  <div class="tw"><table>
-    <thead><tr><th>开源项目 / 服务</th><th>集成方式</th><th>核心能力</th><th>适用边界</th></tr></thead>
+  <h2 id="expand">按需求扩展</h2>
+  <p>如需批量数据处理、三维构象或预测模型，可在客户端中分别配置相应服务。下表链接指向可选的外部项目。</p>
+  <div class="tw box" tabindex="0" role="region" aria-label="扩展能力对照表"><table>
+    <thead><tr><th>功能</th><th>集成方式</th><th>核心能力</th><th>适用边界</th></tr></thead>
     <tbody>
-      <tr><td><strong>Organic Chemistry Graph（本项目）</strong></td><td>已内置（零依赖 Node）</td><td>机理弯箭头电子账、骨架式 SVG、Ertl TPSA、官能团/IR/pKa、Morgan Tanimoto、OPSIN + PubChem</td><td>有机教学、作业/考试复算、轻量化结构与试剂预习</td></tr>
-      <tr><td><code>OSU-NLP-Group/ChemMCP</code></td><td>按需外挂（Python + RDKit）</td><td>前向合成预测、BBBP/LogD 等分子性质机器学习预测</td><td>需要预测反应产物或类药预测模型</td></tr>
-      <tr><td><code>tandemai-inc/rdkit-mcp-server</code></td><td>按需外挂（Python + RDKit）</td><td>完整 RDKit：ETKDG 3D 构象生成、力场优化、大批量 SDF 处理</td><td>需要 3D 构象或批量文件管线</td></tr>
-      <tr><td><code>molML/ChemLint</code></td><td>按需外挂（Python + RDKit）</td><td>10 步 SMILES 标准化清洗、Bemis–Murcko 骨架聚类、QSAR 训练</td><td>需要分子机器学习数据集工程</td></tr>
-      <tr><td><code>Augmented-Nature/PubChem-MCP-Server</code></td><td>按需外挂（Node / Python）</td><td>大规模 PubChem BioAssay 生物活性与文献索引遍历</td><td>药物发现、高通量筛选活性查询</td></tr>
+      <tr><td><strong>Organic Chemistry Graph（本项目）</strong></td><td>本地引擎</td><td>机理弯箭头电子账、骨架式 SVG、Ertl TPSA、官能团/IR/pKa、Morgan Tanimoto、公共数据库查询</td><td>有机教学、作业/考试复算、轻量化结构与试剂预习</td></tr>
+      <tr><td><a href="https://github.com/OSU-NLP-Group/ChemMCP" rel="noopener">反应与性质预测 ↗</a></td><td>可选服务</td><td>前向合成预测、BBBP/LogD 等分子性质机器学习预测</td><td>需要预测反应产物或类药预测模型</td></tr>
+      <tr><td><a href="https://github.com/tandemai-inc/rdkit-mcp-server" rel="noopener">三维构象与力场 ↗</a></td><td>可选服务</td><td>ETKDG 3D 构象生成、力场优化、大批量 SDF 处理</td><td>需要 3D 构象或批量文件管线</td></tr>
+      <tr><td><a href="https://github.com/molML/ChemLint" rel="noopener">分子数据集清洗 ↗</a></td><td>可选服务</td><td>10 步 SMILES 标准化清洗、Bemis–Murcko 骨架聚类、QSAR 训练</td><td>需要分子机器学习数据集工程</td></tr>
+      <tr><td><a href="https://github.com/Augmented-Nature/PubChem-MCP-Server" rel="noopener">生物活性检索 ↗</a></td><td>可选服务</td><td>大规模 BioAssay 生物活性与文献索引遍历</td><td>药物发现、高通量筛选活性查询</td></tr>
     </tbody>
   </table></div>
 
-  <div class="note">本页面自身为单文件纯静态 HTML，不引用任何在线字体、CDN 或运行时外部脚本；所有复制交互由页内脚本完成。</div>
+  <p class="note">本页可离线查看。外部项目、平台文档和公共数据查询需要联网。</p>
 </main>
 <footer><div class="wrap">Organic Chemistry Graph · <a href="../index.html">返回目录</a> · <a href="../playground/index.html">结构式工作台</a></div></footer>
 <script>
 (function(){
   var btns=document.querySelectorAll('button.copy');
   btns.forEach(function(b){
+    var initial=b.textContent;
+    b.setAttribute('aria-live','polite');
     b.onclick=function(){
       var pre=b.parentNode&&b.parentNode.querySelector('pre');
       if(!pre)return;
       var txt=pre.textContent;
-      if(navigator.clipboard&&navigator.clipboard.writeText){
-        navigator.clipboard.writeText(txt).then(function(){b.textContent='已复制';setTimeout(function(){b.textContent='复制'},1400)});
+      function feedback(msg){b.textContent=msg;setTimeout(function(){b.textContent=initial},1800)}
+      function select(){
+        pre.hidden=false;
+        var range=document.createRange();range.selectNodeContents(pre);
+        var selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);
+        feedback('已选中，请手动复制');
       }
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(txt).then(function(){feedback('已复制')},select);
+      }else select();
     };
   });
 })();

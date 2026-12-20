@@ -35,6 +35,8 @@ function pkgVersion() { return JSON.parse(read('package.json')).version; }
 
 // ── 图标（24 网格、描边）──
 const P = {
+  pen: '<path d="m14.5 5.5 4 4M4 20l4.4-1 12-12a1.6 1.6 0 0 0 0-2.2l-1.2-1.2a1.6 1.6 0 0 0-2.2 0l-12 12L4 20Z"/>',
+  folder: '<path d="M3 7V5a1 1 0 0 1 1-1h5l2 3h9a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Zm0 3h18"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',
   home: '<path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/>',
   hex: '<path d="M12 3.2 19.6 7.6v8.8L12 20.8 4.4 16.4V7.6z"/><circle cx="12" cy="12" r="3.6"/>',
@@ -162,7 +164,8 @@ export async function buildAppHTML({ kit = false, schemes = {} } = {}) {
   const favicon = 'data:image/svg+xml,' + encodeURIComponent(read('docs/assets/logo.svg').replace(/\n\s*/g, ' '));
   let n = 0;
   let html = read('app/template.html')
-    .replace('/*__CSS__*/', () => read('app/app.css'))
+    .replace('/*__CSS__*/', () => [read('app/app.css'), read('app/glass.css')].join('\n')
+      .replace(/__ART_(surface|ethanol)__/g, (_, file) => 'data:image/svg+xml;base64,' + Buffer.from(read('app/' + file + '.svg')).toString('base64')))
     .replace('__DATA__', () => scriptJSON(data))
     .replace('/*__LIB__*/', () => bundleCore().replace(/<\/script/gi, '<\\/script'))
     .replace('/*__APP__*/', () => ['i18n', 'online', 'editor', 'app'].map(f => read(`app/${f}.js`)).join('\n').replace(/<\/script/gi, '<\\/script'))

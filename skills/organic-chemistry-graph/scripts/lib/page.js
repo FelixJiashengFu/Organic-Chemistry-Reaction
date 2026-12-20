@@ -67,6 +67,21 @@ code{font-family:var(--mono);font-size:.9em;background:var(--surface-2);padding:
 ol.refs{padding-left:22px;font-size:13.5px}
 a{color:var(--link)}
 footer{border-top:1px solid var(--rule);margin-top:44px;padding-block:20px 44px;font-size:12px;color:var(--ink-soft)}
+@media screen{
+:root{--paper:#e7f4ff;--surface:#fafdffdd;--surface-2:#edf7ffbf;--ink:#0a2545;--ink-soft:#3a5873;--rule:#5c91c137;--accent:#005ac9;--link:#005ac9;--wash:#d9eaff;--display:var(--body)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--paper:#071b32;--surface:#102d49e3;--surface-2:#103454c7;--ink:#f1faff;--ink-soft:#bdd5eb;--rule:#bbdefb38;--accent:#8bcfff;--wash:#103c61}}
+body{background:radial-gradient(ellipse at 97% 18%,#3eead839,transparent 47%),radial-gradient(ellipse at 5% 57%,#2799ff32,transparent 60%),var(--paper);background-attachment:fixed}
+header{padding-block:32px 18px;border:none}
+.brand{font:600 13px var(--body);letter-spacing:0;margin-bottom:16px}
+.viewer,.badge,.cdx,.bar button{box-shadow:inset 0 1px 2px #ffffff9e,0 6px 24px -9px #13538532;backdrop-filter:blur(20px) saturate(140%);-webkit-backdrop-filter:blur(20px) saturate(140%)}
+.viewer{border-radius:24px}
+.bar{padding:12px 18px}
+.bar button,.tag,.chips li{border-radius:99px}
+.bar button[aria-current=step]{background:#0069df;color:white}
+.frame{padding:22px}
+.fig{padding:16px 0}
+@media(max-width:560px){.frame,.bar{padding:12px}}
+}
 @media print{.bar{display:none}.js .frame{display:block;break-inside:avoid}}
 `;
 
@@ -107,7 +122,7 @@ const NVK_CSS = `
 const NVK_INPUTS = `<input class="view-mode" type="radio" name="view" id="view-ocg" checked>
 <input class="view-mode" type="radio" name="view" id="view-nvkchem">
 `;
-const NVK_MODES = '<div class="modes"><label for="view-ocg">OCG</label><label for="view-nvkchem">NVKChem</label></div>';
+const NVK_MODES = '<div class="modes"><label for="view-ocg">标准</label><label for="view-nvkchem">精绘</label></div>';
 const NVK_DOWNLOAD = `
 if (/(?:^\\?|&)view=nvkchem(?:&|$)/.test(location.search)) document.getElementById('view-nvkchem').checked=true;
 document.querySelectorAll('.nvk-fig a').forEach(function(link){
@@ -128,8 +143,8 @@ function nvkFigure(svg, id, i, title, warning) {
   const name = String(id || '').replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'mechanism';
   const width = xml.match(/^<svg\b[^>]*\swidth="([\d.]+)"/);
   const size = width && Number.isFinite(+width[1]) ? ` width="${Math.round(+width[1] * 1.4)}"` : '';
-  return `<div class="nvk-fig"><img${size} alt="NVKChem · 第 ${i + 1} 帧 · ${escHtml(title)}" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}">
-<a hidden download="${name}-nvkchem-${i + 1}.svg">下载本帧 SVG</a>${warning ? `<p>${escHtml(warning)}</p>` : ''}</div>`;
+  return `<div class="nvk-fig"><img${size} alt="精绘 · 第 ${i + 1} 帧 · ${escHtml(title)}" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}">
+<a hidden download="${name}-detail-${i + 1}.svg">下载本帧 SVG</a>${warning ? `<p>${escHtml(String(warning).replace(/NVKChem/gi, '精绘'))}</p>` : ''}</div>`;
 }
 
 // 页面自己再查一遍要嵌进去的图：报告可能是外部传进来的（opts.report），不能只信 report.ok
@@ -207,7 +222,7 @@ ${cl ? `<details class="chk"><summary>本帧核验（${byFrame(i).filter(c => c.
 <h1>${escHtml(spec.title)}</h1>
 ${spec.title_en ? `<p class="en">${escHtml(spec.title_en)}</p>` : ''}
 ${spec.summary ? `<p class="sum">${rich(spec.summary)}</p>` : ''}
-<span class="badge ${passed ? 'ok' : 'bad'}">${passed ? '✓ 核验通过' : '✗ 核验未通过'} · ${s.passed}/${s.total}</span>${typeof opts.cdxml === 'string' && passed ? `<a class="cdx" download="${escHtml(String(spec.id || 'mechanism').replace(/[^\w.-]+/g, '-'))}.cdxml" href="data:chemical/x-cdxml;base64,${b64(opts.cdxml)}" title="全部帧的结构、弯箭头、孤对与电荷，可在 ChemDraw 中继续编辑">⬇ ChemDraw (.cdxml)</a>` : ''}
+<span class="badge ${passed ? 'ok' : 'bad'}">${passed ? '✓ 核验通过' : '✗ 核验未通过'} · ${s.passed}/${s.total}</span>${typeof opts.cdxml === 'string' && passed ? `<a class="cdx" download="${escHtml(String(spec.id || 'mechanism').replace(/[^\w.-]+/g, '-'))}.cdxml" href="data:chemical/x-cdxml;base64,${b64(opts.cdxml)}" title="全部帧的结构、弯箭头、孤对与电荷，可在结构画布中继续编辑">⬇ CDXML</a>` : ''}
 <ul class="legend"><li><span class="sa"></span>弯箭头：一对电子的流向</li><li><span class="sw"></span>彩色圈：被追踪的原子（原子映射号）</li><li>⊕ ⊖ 形式电荷 · 成对小点 = 孤对电子 · 单点 = 单电子</li></ul>
 </div></header>
 <main class="wrap">

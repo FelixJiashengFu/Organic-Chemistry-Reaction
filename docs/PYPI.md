@@ -3,17 +3,17 @@
 **Every curved arrow must balance the atom and electron ledger.**
 **每一根弯箭头，都要对得上原子账。**
 
-A zero-dependency engine that checks organic reaction mechanisms frame by frame (valence, element, charge and electron conservation, and the bond changes each curved arrow implies), draws skeletal structures as SVG, writes self-contained offline mechanism pages and editable ChemDraw CDXML, and serves all of it to AI agents through an MCP server (21 tools, 3 prompts) and an Agent Skill.
+A zero-dependency engine that checks organic reaction mechanisms frame by frame (valence, element, charge and electron conservation, and the bond changes each curved arrow implies), draws skeletal structures as SVG, writes self-contained offline mechanism pages and editable CDXML, and serves all of it to AI agents through an MCP server (21 tools, 3 prompts) and an Agent Skill.
 
-零依赖的有机反应机理引擎：逐帧核对价键，核对元素、电荷与电子守恒，以及每根弯箭头推出的键级变化是否与下一帧一致；把结构式画成 SVG，生成可离线打开的单文件机理页和 ChemDraw 可编辑的 CDXML，并通过 MCP 服务器（21 个工具、3 个提示词）和 Agent Skill 提供给 AI 智能体。
+零依赖的有机反应机理引擎：逐帧核对价键，核对元素、电荷与电子守恒，以及每根弯箭头推出的键级变化是否与下一帧一致；把结构式画成 SVG，生成可离线打开的单文件机理页和 可编辑的 CDXML，并通过 MCP 服务器（21 个工具、3 个提示词）和 Agent Skill 提供给 AI 智能体。
 
-![Mechanism studio / 机理工作台](https://raw.githubusercontent.com/FelixJiashengFu/Organic-Chemistry-Reaction/main/docs/assets/app-studio.png)
+![Organic Chemistry Graph · 有机化学图解](https://raw.githubusercontent.com/FelixJiashengFu/Organic-Chemistry-Reaction/main/docs/assets/app-home.png)
 
 [Live site · 在线目录](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/) · [GitHub](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction) · [English README](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/blob/main/README.en.md) · [中文说明](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/blob/main/README.md)
 
-**Version 2.3.0** ships an offline classifier, RDKit verification, optional Chython mapping and ReShiki exports. The [standalone app and six worked examples](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/tag/v2.3.0) include the interactive canvas. This Python package provides the CLI, API, MCP server and Skill.
+**Version 2.4.0** gives the offline workbench and research reports a shared glass interface with light and dark appearances. Download the [standalone app or six-example kit](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/tag/v2.4.0) for the drawing canvas. The Python package provides the CLI, API, MCP server and Skill.
 
-**2.3.0** 新增离线反应分类、RDKit 复核、可选原子映射与 ReShiki 导出。需要拖拽绘图时请下载 [独立 App 或六案例研究包](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/tag/v2.3.0)。本安装包提供命令行、Python 接口、MCP 服务及 Skill。
+**2.4.0** 统一了工作台、专题页与研究报告的玻璃界面，支持浅色和深色外观。需要交互绘图时请下载 [独立 App 或六案例研究包](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/tag/v2.4.0)。本安装包提供命令行、Python 接口、MCP 服务及 Skill。
 
 ## Install · 安装
 
@@ -59,9 +59,9 @@ ochem research "CCBr.[OH-]>>CCO.[Br-]" --map --reshiki --nmr -o example.zip
 ochem research --verify example.zip
 ```
 
-The ZIP includes a replayable workflow, a report, predictions and editable ReShiki schemes. The model ranks 12 teaching families from known reaction endpoints. Review automatic atom assignments and predicted NMR shifts before use. See the [workflow guide](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/blob/main/docs/research.md).
+The ZIP includes a replayable workflow, a report, predictions and editable RSK schemes. The model ranks 12 teaching families from known reaction endpoints. Review automatic atom assignments and predicted NMR shifts before use. See the [workflow guide](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/blob/main/docs/research.md).
 
-解压后打开 `report.html`，用 ReShiki 编辑 `schemes/1.rsk`。模型只对已有产物的反应做分类。原子映射和 NMR 预测需复核。
+解压后打开 `report.html`，在工作台画布中编辑 `schemes/1.rsk`。模型只对已有产物的反应做分类。原子映射和 NMR 预测需复核。
 
 Every command prints JSON (`render` and `frame` print SVG when there is no `-o`). Exit codes: 0 success, 1 usage or input error, 2 verification failed or reaction not conserved (the full JSON report is still printed).
 

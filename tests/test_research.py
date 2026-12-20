@@ -48,6 +48,8 @@ class TestResearch(unittest.TestCase):
         drawing = self.work / "图.rsk"
         with ZipFile(archive) as z:
             self.assertIn("4/4 个位点有参考值", z.read("report.html").decode())
+            self.assertNotRegex(z.read("report.html").decode(), r"ReShiki|ChemDraw|RDKit|Chython")
+            self.assertIn("nmrshiftdb2", z.read("ATTRIBUTION.txt").decode())
             for name in (
                 "schemes/1.rsk",
                 "schemes/1.cdxml",

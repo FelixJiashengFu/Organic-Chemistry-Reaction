@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1660 1100" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="f" x1=".1" y1=".12" x2=".78" y2=".9">
+      <stop stop-color="#bedffc"/><stop offset=".34" stop-color="#edf8ff"/><stop offset=".65" stop-color="#bdeaf7"/><stop offset="1" stop-color="#94bafa"/>
+    </linearGradient>
+    <linearGradient id="r" x1=".17" y1=".13" x2=".48" y2=".96">
+      <stop stop-color="#3c9df8" stop-opacity=".5"/><stop offset=".53" stop-color="#74f4ec" stop-opacity=".45"/>
+      <stop offset=".89" stop-color="#fcffff" stop-opacity=".92"/><stop offset="1" stop-color="#a9ddff" stop-opacity=".7"/>
+    </linearGradient>
+    <linearGradient id="arc" x2=".85" y2=".32">
+      <stop stop-color="#9b99e6" stop-opacity=".38"/><stop offset=".29" stop-color="#699ed6" stop-opacity=".16"/><stop offset=".49" stop-color="#c5ffff" stop-opacity=".85"/><stop offset=".86" stop-color="#0877eb" stop-opacity=".38"/><stop offset="1" stop-color="#5a94fb" stop-opacity=".01"/>
+    </linearGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="1" y2=".2"><stop stop-color="white"/><stop offset=".49" stop-color="#fdfcff" stop-opacity="0"/><stop offset=".91" stop-color="#eafcff" stop-opacity=".92"/></linearGradient>
+    <filter id="blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="35"/></filter>
+  </defs>
+  <path fill="url(#f)" d="M0 0H1660V1100H0z"/>
+  <path fill="#8783ed" opacity=".45" filter="url(#blur)" d="M0 230C497 913 720 755 933 1150H-40Z"/>
+  <path fill="url(#r)" d="M-30 38Q280 761 894 885T1750 390V1140H-30Z"/>
+  <path fill="url(#arc)" d="M-40 180C202 786 770 1128 1287 816S1539 280 1772 150V1170H-40Z"/>
+  <path fill="none" stroke="url(#beam)" stroke-width="4" d="M-40 180C202 786 770 1128 1287 816S1539 280 1772 150"/>
+  <path fill="url(#r)" d="M710-18C1145 41 1253 465 1700 337V-30Z"/>
+  <path fill="#339cf2" opacity=".4" filter="url(#blur)" d="M879-40C1130-65 1166 348 1750 320Q1352 412 879-40"/>
+  <path fill="none" stroke="url(#beam)" stroke-width="4" d="M710-18C1145 41 1253 465 1700 337"/>
+  <path fill="url(#arc)" d="M490 1100Q1140 1181 1350 686T1712 89V1110Z"/>
+</svg>

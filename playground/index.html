@@ -5,67 +5,153 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="在浏览器里输入 SMILES：现场画骨架式、导出 SVG、算分子式 / 分子量 / 不饱和度 / Ertl TPSA / 官能团 / 红外与 pKa 参考、检查反应守恒、双分子 Morgan 对比，以及在线核验并导出离线机理页。">
-<title>结构式与机理工作台｜有机化学图解</title>
+<title>结构工作台 · Organic Chemistry Graph · 有机化学图解</title>
 <style>
-:root{--paper:#f6f5f1;--surface:#fff;--surface-2:#efede7;--ink:#1c1e22;--ink-soft:#5c6068;--rule:#dbd7cc;--accent:#c23b28;--wash:#f6e3de;--link:#2a66ad;--arrow:#e24b4a;--ok:#1f7a4d;--warn:#a5640b;--bad:#c23b28;
---p-fill:#eeedfe;--p-line:#534ab7;--t-fill:#e1f5ee;--t-line:#0f6e56;--a-fill:#fdf1d8;--a-line:#a5640b;--b-fill:#e3eefc;--b-line:#2a66ad;
---display:"Songti SC","Noto Serif CJK SC","Source Han Serif SC",Georgia,serif;--body:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:ui-monospace,SFMono-Regular,Consolas,Menlo,monospace;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--paper:#111316;--surface:#181b20;--surface-2:#1f2329;--ink:#e9e7e2;--ink-soft:#9ca1a9;--rule:#2c3138;--accent:#ff7b62;--wash:#2f1a16;--link:#6ea8ff;--arrow:#ff6b66;--ok:#5dcaa5;--warn:#f0b45a;--bad:#ff7b62;--p-fill:#3c3489;--p-line:#afa9ec;--t-fill:#085041;--t-line:#5dcaa5;--a-fill:#4a3510;--a-line:#f0b45a;--b-fill:#173459;--b-line:#6ea8ff;color-scheme:dark}}
+:root{
+  --paper:#eef7ff; --ink:#073466; --ink-soft:#3b5877; --accent:#005fc9; --link:#0059bc; --aqua:#09aeaf;
+  --surface:rgba(255,255,255,.65); --surface-2:rgba(219,237,255,.64); --rule:rgba(40,100,154,.17);
+  --rim:rgba(255,255,255,.9); --wash:rgba(0,103,228,.09); --glow:rgba(255,255,255,.76);
+  --shade:0 12px 36px -15px rgba(7,52,102,.22),0 2px 5px rgba(7,52,102,.04);
+  --lens:radial-gradient(ellipse 63% 93% at 104% 0%,#68c9ff77,transparent 72%),radial-gradient(ellipse 70% 62% at 4% 94%,#6de5d839,transparent 70%),linear-gradient(145deg,#fcfeff,#e1f1ff 62%,#f1fbff);
+  --glass:linear-gradient(142deg,var(--glow),transparent 55%),var(--surface);
+  --body:-apple-system,BlinkMacSystemFont,"Segoe UI Variable","Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;
+  --mono:ui-monospace,"SFMono-Regular","Cascadia Mono",Consolas,Menlo,monospace;
+  color-scheme:light;
+}
+@media(prefers-color-scheme:dark){:root{
+  --paper:#06162a; --ink:#ecf6ff; --ink-soft:#b2cbe2; --accent:#86cbff; --link:#88d9ff;
+  --surface:rgba(11,35,62,.71); --surface-2:rgba(41,80,116,.46); --rule:rgba(163,210,249,.19);
+  --rim:rgba(209,238,255,.19); --wash:rgba(73,166,255,.16); --glow:rgba(129,201,255,.09);
+  --shade:0 15px 35px -12px #020b1799,0 1px 5px #020b1722;
+  --lens:radial-gradient(ellipse 63% 93% at 104% 0%,#0059b487,transparent 72%),radial-gradient(ellipse 70% 62% at 4% 94%,#006f6e50,transparent 70%),linear-gradient(145deg,#08111e,#092443 65%,#071b30);
+  color-scheme:dark;
+}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.7}
-.wrap{max-width:980px;margin:0 auto;padding-inline:16px}
-header{padding-block:40px 24px;border-bottom:1px solid var(--rule)}
-.brand{font-family:var(--mono);font-size:11.5px;letter-spacing:.16em;color:var(--accent);margin:0 0 18px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}.brand a{color:inherit;text-decoration:none}
-h1{font-family:var(--display);font-weight:600;font-size:clamp(26px,5vw,40px);margin:0 0 8px}
-header p{color:var(--ink-soft);margin:0;max-width:68ch}
-h2{font-family:var(--display);font-weight:600;font-size:20px;margin:34px 0 10px}
-h3{font-size:14.5px;margin:16px 0 6px;color:var(--ink)}
-label{display:block;font-size:13px;color:var(--ink-soft);margin:0 0 4px}
-input[type=text],textarea{width:100%;font:14px var(--mono);padding:9px 12px;border:1px solid var(--rule);border-radius:6px;background:var(--surface);color:var(--ink)}
-textarea{min-height:170px;resize:vertical;line-height:1.45;font-size:12.5px}
-input[type=text]:focus,textarea:focus{outline:2px solid var(--link);outline-offset:1px}
-.row{display:grid;grid-template-columns:1fr 220px;gap:12px}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media (max-width:640px){.row,.row2{grid-template-columns:1fr}}
-.opts{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:10px 0 0;font-size:13px;color:var(--ink-soft)}
-.ex{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
-.ex button,.btn{font:12.5px var(--body);border:1px solid var(--rule);background:var(--surface);color:var(--ink);border-radius:999px;padding:3px 12px;cursor:pointer}
-.ex button:hover,.btn:hover{background:var(--surface-2)}
-.btn-pri{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
-.btn-pri:hover{opacity:.9;background:var(--accent)}
-.card{background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:16px;margin-top:14px}
-.fig{text-align:center;overflow-x:auto;min-height:120px}
-.fig svg{max-width:100%;height:auto}
-.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:12px}
-.kv div{background:var(--surface-2);border-radius:6px;padding:8px 10px}.kv b{display:block;font-size:11px;color:var(--ink-soft);font-weight:400}.kv span{font-family:var(--mono);font-size:15px}
-.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.pill{font-size:12px;background:var(--surface-2);border:1px solid var(--rule);border-radius:999px;padding:2px 10px}
+html{scroll-padding-block-start:20px;background:var(--paper)}
+body{margin:0;color:var(--ink);font:15px/1.7 var(--body);-webkit-font-smoothing:antialiased;isolation:isolate}
+.optics{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:-1;background:var(--lens)}
+.optics::before,.optics::after{content:"";position:absolute;border-radius:50%;border:1.5px solid var(--rim);background:linear-gradient(155deg,#0067e426 8%,transparent 35%,#ffffff12 53%,#09aeaf22 91%);box-shadow:inset 3px 4px 9px var(--rim),inset 0 15px 40px #4ca5fc21,inset -4px -3px 12px #09aeaf25,0 7px 50px #0067e414;transform:rotate(-32deg)}
+.optics::before{width:119vw;height:52vw;right:-40vw;top:-22vw}
+.optics::after{width:118vw;height:48vw;left:-73vw;top:42vh;transform:rotate(-39deg)}
+.wrap{max-width:1160px;margin:auto;padding-inline:clamp(16px,4vw,48px)}
+a{color:var(--link);text-underline-offset:3px}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.6}
+:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+code,pre{font-family:var(--mono);font-size:.93em}
+code{border-radius:5px;padding:1px 4px;background:var(--surface-2);overflow-wrap:anywhere}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;padding:26px 0 30px}
+.identity,.links{display:flex;align-items:center;gap:12px}
+.identity{font-weight:700;color:var(--ink);line-height:1.25;text-decoration:none;letter-spacing:-.02em}
+.identity small{display:block;color:var(--ink-soft);font-weight:500;letter-spacing:.09em;margin-top:3px;font-size:12px}
+.identity svg{width:40px;height:40px;color:var(--accent);flex:none}
+.links{gap:clamp(12px,2vw,26px);font-size:14px;font-weight:550;flex-wrap:wrap}
+.links a{color:var(--ink);text-decoration:none}
+.links a:hover{color:var(--link);text-decoration:underline}
+.links [aria-current]{color:var(--accent)}
+h1,h2,h3{line-height:1.3;text-wrap:balance}
+h1{font-size:clamp(32px,4.5vw,49px);line-height:1.22;letter-spacing:-.025em;margin:10px 0 14px}
+header p{margin:0;color:var(--ink-soft);max-width:64ch;font-size:16px}
+main{padding-block:24px 12px}
+.card,.pane,.toolbar,.codebox,.tw.box{background:var(--glass);box-shadow:inset 0 1px 0 var(--rim),var(--shade);border:1px solid var(--rim);border-radius:24px;min-width:0}
+@supports((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .pane,.toolbar,.codebox,.card{-webkit-backdrop-filter:blur(23px) saturate(135%);backdrop-filter:blur(23px) saturate(135%)}
+}
+.note{margin:24px 0 0;color:var(--ink-soft);font-size:13px}
+footer{margin-top:30px;border-top:1px solid var(--rule);padding-block:22px 44px;font-size:13px;color:var(--ink-soft)}
+@media(max-width:680px){
+  .topline{padding:20px 0;gap:16px}
+  .identity svg{width:36px;height:36px}
+  .links{font-size:13px;gap:20px}
+  .links a{padding-block:4px}
+  header p{font-size:15px}
+  .card,.pane,.toolbar,.codebox,.tw.box{border-radius:20px}
+  .optics::before{width:170vw;height:100vw;top:-30vw;right:-60vw}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+@media(prefers-reduced-transparency:reduce){.optics{display:none}.card,.pane,.toolbar,.codebox,.tw.box{background:var(--paper);border-color:var(--rule)}}
+@media print{.optics{display:none}.wrap{max-width:none;padding:0}.card,.codebox,.pane{break-inside:avoid;box-shadow:none;border-color:var(--rule)}}
+:root{--arrow:#d64838;--ok:#006b55;--warn:#8c4c02;--bad:#ad2f2e;--p-fill:#eeedfe;--p-line:#534ab7;--t-fill:#e1f5ee;--t-line:#0f6e56;--a-fill:#fdf1d8;--a-line:#a5640b;--b-fill:#e3eefc;--b-line:#2a66ad}
+@media(prefers-color-scheme:dark){:root{--arrow:#ff8176;--ok:#74e7bd;--warn:#f6c47c;--bad:#ff9880;--p-fill:#3c3489;--p-line:#afa9ec;--t-fill:#085041;--t-line:#5dcaa5;--a-fill:#4a3510;--a-line:#f0b45a;--b-fill:#173459;--b-line:#6ea8ff}}
+h1{font-size:clamp(30px,4vw,42px)}
+.quick{display:flex;gap:12px 24px;flex-wrap:wrap;margin:18px 0 0}
+.quick a{text-decoration:none;font-size:14px;font-weight:550}
+.quick a:hover{text-decoration:underline}
+.pane{padding:clamp(18px,3vw,32px);margin:10px 0 28px}
+h2{display:flex;align-items:center;gap:12px;font-size:clamp(19px,2.4vw,24px);margin:0 0 18px}
+h2 span{font:600 15px/1.2 var(--mono);color:var(--accent);padding:8px 10px;border-radius:12px;background:var(--wash)}
+h3{font-size:17px;margin:24px 0 12px}
+label{display:block;font-size:13px;color:var(--ink-soft);font-weight:550;margin:0 0 5px}
+input[type=text],textarea{width:100%;font:15px var(--mono);padding:12px 16px;border:1px solid var(--rule);border-radius:15px;background:var(--surface);box-shadow:inset 0 2px 4px #0734660c,0 1px var(--rim)}
+textarea{min-height:205px;resize:vertical;line-height:1.5;font-size:13px;margin-top:12px}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+input::placeholder{color:var(--ink-soft)}
+.row,.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,26%);gap:14px}
+.row2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.opts,.ex,.bar,.pills{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 0}
+.opts{gap:10px 16px}
+.opts label{display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer;min-height:36px}
+.ex button,.btn,.bar button,.pill{font:550 13px/1.45 var(--body);border:1px solid var(--rule);background:var(--surface);border-radius:99px;padding:7px 14px}
+.ex button:hover,.btn:hover,.bar button:hover{border-color:var(--accent);color:var(--accent)}
+.btn-pri,.bar button.on{background:linear-gradient(170deg,#0b74e7,#0057bd);color:#fff;border-color:#0067e4;box-shadow:inset 0 1px 2px #aedcff,0 4px 10px #0067e429}
+.btn-pri:hover,.bar button.on:hover{background:#004db0;color:white}
+.card{border-radius:18px;box-shadow:inset 0 1px 2px var(--glow);padding:clamp(14px,2vw,22px);margin-top:18px}
+.analysis{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:center;gap:20px}
+.fig{display:grid;place-items:center;min-height:170px;overflow-x:auto;background:radial-gradient(circle at 1px 1px,var(--rule) .7px,transparent 1px) 0 0/18px 18px;border-radius:12px}
+.fig svg,.rx-vis svg{max-width:100%;height:auto}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:8px}
+.kv div{background:var(--surface-2);border-radius:12px;padding:10px 14px;overflow-wrap:anywhere}
+.kv b{display:block;font-size:12px;color:var(--ink-soft);font-weight:500;margin-bottom:2px}
+.kv span{font:600 16px/1.35 var(--mono)}
+.pill{font-weight:400;border:0;background:var(--surface-2)}
 .pill b{font-weight:600;color:var(--accent)}
-ul.is{list-style:none;padding:0;margin:12px 0 0;font-size:13.5px}
-ul.is li{padding:3px 0 3px 22px;position:relative}ul.is li::before{position:absolute;left:4px;font-weight:700}
-ul.is .error::before{content:"✗";color:var(--bad)}ul.is .warning::before{content:"!";color:var(--warn)}ul.is .info::before{content:"i";color:var(--link)}ul.is .pass::before{content:"✓";color:var(--ok)}
-ul.nt{margin-top:4px;font-size:12.5px;color:var(--ink-soft)}ul.nt:empty{display:none}
-.err{color:var(--bad);font-size:14px}
-table{border-collapse:collapse;width:100%;font-size:13px;margin-top:10px}th,td{border:1px solid var(--rule);padding:5px 8px;text-align:left;vertical-align:top}th{background:var(--surface-2);font-weight:600}
+ul.is{list-style:none;padding:0;margin:12px 0 0;font-size:14px}
+ul.is li{padding:3px 0 3px 24px;position:relative;overflow-wrap:anywhere}
+ul.is li::before{position:absolute;left:4px;font-weight:700}
+ul.is .error::before{content:"✗";color:var(--bad)}
+ul.is .warning::before{content:"!";color:var(--warn)}
+ul.is .info::before{content:"i";color:var(--link)}
+ul.is .pass::before{content:"✓";color:var(--ok)}
+ul.nt{margin-top:4px;font-size:13px;color:var(--ink-soft)}
+ul.nt:empty{display:none}
+.err{color:var(--bad);font-size:14px;overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:13px;margin-top:10px}
+th,td{border-bottom:1px solid var(--rule);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface-2);font-weight:600}
 .tw{overflow-x:auto}
-.rx-vis{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;margin-top:12px;padding-top:10px;border-top:1px dashed var(--rule)}
-.rx-arrow{font-size:20px;color:var(--accent);font-weight:600}
-.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px;padding:8px 10px;background:var(--surface-2);border-radius:6px}
-.bar button{font:12.5px var(--body);border:1px solid var(--rule);background:var(--surface);color:var(--ink);border-radius:6px;padding:3px 10px;cursor:pointer}
-.bar button.on{border-color:var(--accent);color:var(--accent);font-weight:600}
-.muted{font-size:12.5px;color:var(--ink-soft)}
-code{font-family:var(--mono);font-size:.9em;background:var(--surface-2);padding:0 4px;border-radius:3px}
-footer{border-top:1px solid var(--rule);margin-top:44px;padding-block:20px 44px;font-size:12px;color:var(--ink-soft)}
+details{border-top:1px solid var(--rule);margin-top:14px;padding-top:14px}
+summary{font-size:14px;font-weight:550;cursor:pointer;color:var(--link)}
+.rx-vis{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:14px;margin-top:14px;padding-top:14px;border-top:1px solid var(--rule)}
+.rx-vis>div{max-width:100%}
+.rx-arrow{font-size:24px;color:var(--accent);font-weight:600}
+.bar{padding-bottom:14px;border-bottom:1px solid var(--rule);margin:0 0 16px}
+.bar button{min-width:36px;padding:7px 10px}
+.muted{font-size:14px;color:var(--ink-soft);overflow-wrap:anywhere}
+#family-name{color:var(--accent)}
+#family-detail{white-space:pre-line}
+@media(max-width:740px){.row,.row2,.analysis{grid-template-columns:minmax(0,1fr)}.kv{grid-template-columns:repeat(2,minmax(0,1fr))}.ex button,.btn{font-size:13px;padding:8px 10px}.rx-arrow{width:100%;text-align:center;transform:rotate(90deg)}input[type=text]{font-size:16px}.analysis{gap:12px}.opts{gap:8px}.kv div{padding-inline:9px}.topline{padding-bottom:12px}}
+@media(max-width:400px){.card{padding:12px}.ex{gap:6px}.pane{padding:14px}.quick{gap:12px}.opts label{gap:3px}}
 </style>
 </head>
 <body>
+<div class="optics" aria-hidden="true"></div>
 <header><div class="wrap">
-<p class="brand"><a href="../index.html">← ORGANIC CHEMISTRY GRAPH</a><a href="../mcp/index.html">MCP 服务器与开源化学工具 →</a></p>
-<h1>结构式与机理工作台</h1>
-<p>输入 SMILES，现场画出骨架式，并由同一份数据算出分子式、分子量、不饱和度（与共振式写法无关）、逐原子电子账，以及开源化学信息学描述符（官能团、Ertl TPSA、Lipinski、潜在立体中心、参考 IR 与 pKa）。支持反应守恒、双分子 Morgan 对比与在线核验生成离线机理页，全程在本页完成，零网络依赖。</p>
+  <div class="topline">
+    <a class="identity" href="../index.html"><svg viewBox="0 0 1024 1024" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <defs><linearGradient id="ocg-tile" x1=".17" y1="0" x2=".76" y2="1"><stop stop-color="#51cfff"/><stop offset=".44" stop-color="#107af0"/><stop offset="1" stop-color="#003dba"/></linearGradient><radialGradient id="ocg-glow" cx=".45" cy=".27" r=".68"><stop stop-color="white"/><stop offset="1" stop-color="#00c2cc"/></radialGradient></defs>
+      <rect x="45" y="45" width="934" height="934" rx="246" fill="url(#ocg-tile)"/><path d="M57 300Q53 57 300 57H724Q936 57 963 249Q787 135 569 300T57 495Z" fill="#e2ffff" opacity=".21"/>
+      <path d="M499 231 742 371 742 652 499 793 256 652 256 371Z" stroke="white" stroke-width="64"/><path d="M348 425V600M459 664l84 48M560 353l80 46M389 554Q457 381 647 487L598 489M647 487l-24-47" stroke="white" stroke-width="35"/><circle cx="742" cy="371" r="105" fill="url(#ocg-glow)" stroke="white" stroke-width="14"/>
+    </svg><span>Organic Chemistry Graph<small>有机化学图解</small></span></a>
+    <nav class="links" aria-label="主导航"><a href="../index.html">专题库</a><a href="../playground/index.html" aria-current="page">结构工作台</a><a href="../mcp/index.html">MCP 工具</a></nav>
+  </div>
+  <h1>结构式与机理工作台</h1>
+  <p>输入 SMILES 或选取示例，查看结构式与分子性质。反应守恒、分类与机理核验均在本页计算。</p>
+  <nav class="quick" aria-label="工作台分区"><a href="#molecules">分子分析 ↓</a><a href="#reactions">反应与对比 ↓</a><a href="#mechanisms">机理核验 ↓</a></nav>
 </div></header>
 <main class="wrap">
-<h2>01 / 单分子分析与波谱描述符</h2>
+<section class="pane" id="molecules">
+<h2><span>01</span>分子结构与性质</h2>
 <div class="row">
 <div><label for="smi">SMILES</label><input type="text" id="smi" value="COc1ccccc1C(=O)O" spellcheck="false" autocomplete="off" autocapitalize="off"></div>
 <div><label for="hl">追踪圈（映射号:颜色）</label><input type="text" id="hl" value="" placeholder="1:purple,4:teal" spellcheck="false"></div>
@@ -73,29 +159,35 @@ footer{border-top:1px solid var(--rule);margin-top:44px;padding-block:20px 44px;
 <div class="opts">
   <label><input type="checkbox" id="lp" checked> 孤对电子</label>
   <label><input type="checkbox" id="mp"> 显示映射号</label>
-  <button type="button" class="btn" id="dlsvg">下载 SVG</button>
+  <button type="button" class="btn btn-pri" id="dlsvg">下载 SVG</button>
 </div>
 <div class="ex" id="ex"></div>
 <div class="card">
-  <div class="fig" id="fig"></div>
-  <div class="kv" id="kv"></div>
+  <div class="analysis"><div class="fig" id="fig"></div><div class="kv" id="kv"></div></div>
   <ul class="is" id="is"></ul>
   <ul class="is nt" id="nt"></ul>
   <div id="fg"></div>
-  <details><summary style="cursor:pointer;font-size:13px;color:var(--ink-soft);margin-top:12px">物化描述符与教学参考 IR / pKa</summary><div id="desc"></div></details>
-  <details><summary style="cursor:pointer;font-size:13px;color:var(--ink-soft);margin-top:10px">逐原子电子账与杂化</summary><div class="tw"><table id="tb"></table></div></details>
+  <details><summary>物化描述符与教学参考 IR / pKa</summary><div id="desc"></div></details>
+  <details><summary>逐原子电子账与杂化</summary><div class="tw"><table id="tb"></table></div></details>
 </div>
 
-<h2 id="reactions">02 / 反应守恒、离线分类与结构对比</h2>
+</section>
+<section class="pane" id="reactions">
+<h2><span>02</span>反应守恒、分类与结构对比</h2>
 <label for="rx">反应 SMILES（反应物&gt;&gt;产物，或 反应物&gt;试剂&gt;产物）</label>
 <input type="text" id="rx" value="CC(=O)O.OCC>>CC(=O)OCC.O" spellcheck="false" autocomplete="off">
 <div class="ex" id="rxex"></div>
 <div class="card" id="rxo"></div>
 <div id="family" class="card" hidden>
-  <strong id="family-name"></strong>
+  <strong id="family-name" aria-live="polite"></strong>
   <p class="muted" id="family-detail"></p>
-  <button type="button" id="rx-workflow">下载工作流 JSON</button>
-  <p class="muted">在本地运行 <code>ochem research --input workflow.json --map --reshiki --nmr -o report.zip</code> 可生成可编辑反应图和产物 NMR 预测。需要安装 mapping 与 reshiki 扩展。</p>
+  <div class="opts">
+    <button type="button" class="btn btn-pri" id="rx-workflow">下载工作流 JSON</button>
+    <button type="button" class="btn" id="rx-command">复制本地分析命令</button>
+    <span class="muted" role="status" id="rx-message"></span>
+  </div>
+  <div class="muted" id="rx-fallback" hidden><code></code></div>
+  <p class="muted">安装本地研究扩展后，在下载目录运行分析命令，生成包含自动原子映射、可编辑反应图和产物 NMR 预测的 report.zip。</p>
 </div>
 
 <h3>双分子 Morgan 指纹相似度与差异</h3>
@@ -106,18 +198,21 @@ footer{border-top:1px solid var(--rule);margin-top:44px;padding-block:20px 44px;
 <div class="ex" id="cmpex"></div>
 <div class="card" id="cmpo"></div>
 
-<h2>03 / 机理规格核验与单文件导出（Mechanism Studio）</h2>
-<p class="muted">把机理规格 JSON 贴入下方，实时运行 <code>verifyMechanism</code> 逐帧核验弯箭头电子账并预览每帧 SVG，通过后一键导出单文件离线 HTML。</p>
+</section>
+<section class="pane" id="mechanisms">
+<h2><span>03</span>机理核验与导出</h2>
+<p class="muted">选择示例或粘贴机理 JSON，逐帧检查弯箭头的电子去向，预览并导出单文件离线页面。</p>
 <div class="ex" id="meex"></div>
 <textarea id="spec" spellcheck="false" aria-label="机理规格 JSON"></textarea>
 <div class="opts">
   <button type="button" class="btn btn-pri" id="runmech">核验并预览</button>
   <button type="button" class="btn" id="dlhtml">导出离线机理页 HTML</button>
-  <span class="muted" id="mestatus"></span>
+  <span class="muted" id="mestatus" role="status"></span>
 </div>
 <div class="card" id="mecho"></div>
+</section>
 </main>
-<footer><div class="wrap">Organic Chemistry Graph 机理引擎 v2.3.0 · 与 MCP 服务器、Agent Skill 共用同一份代码（core/）</div></footer>
+<footer><div class="wrap">Organic Chemistry Graph 机理引擎 v2.4.0 · 与 MCP 服务器、Agent Skill 共用同一份代码（core/）</div></footer>
 <script>
 // ── core/elements.js ──
 // 元素表：平均原子量（IUPAC 2021 常用值）、最丰同位素单同位素质量、主族族号、周期；
@@ -4257,6 +4352,21 @@ code{font-family:var(--mono);font-size:.9em;background:var(--surface-2);padding:
 ol.refs{padding-left:22px;font-size:13.5px}
 a{color:var(--link)}
 footer{border-top:1px solid var(--rule);margin-top:44px;padding-block:20px 44px;font-size:12px;color:var(--ink-soft)}
+@media screen{
+:root{--paper:#e7f4ff;--surface:#fafdffdd;--surface-2:#edf7ffbf;--ink:#0a2545;--ink-soft:#3a5873;--rule:#5c91c137;--accent:#005ac9;--link:#005ac9;--wash:#d9eaff;--display:var(--body)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--paper:#071b32;--surface:#102d49e3;--surface-2:#103454c7;--ink:#f1faff;--ink-soft:#bdd5eb;--rule:#bbdefb38;--accent:#8bcfff;--wash:#103c61}}
+body{background:radial-gradient(ellipse at 97% 18%,#3eead839,transparent 47%),radial-gradient(ellipse at 5% 57%,#2799ff32,transparent 60%),var(--paper);background-attachment:fixed}
+header{padding-block:32px 18px;border:none}
+.brand{font:600 13px var(--body);letter-spacing:0;margin-bottom:16px}
+.viewer,.badge,.cdx,.bar button{box-shadow:inset 0 1px 2px #ffffff9e,0 6px 24px -9px #13538532;backdrop-filter:blur(20px) saturate(140%);-webkit-backdrop-filter:blur(20px) saturate(140%)}
+.viewer{border-radius:24px}
+.bar{padding:12px 18px}
+.bar button,.tag,.chips li{border-radius:99px}
+.bar button[aria-current=step]{background:#0069df;color:white}
+.frame{padding:22px}
+.fig{padding:16px 0}
+@media(max-width:560px){.frame,.bar{padding:12px}}
+}
 @media print{.bar{display:none}.js .frame{display:block;break-inside:avoid}}
 `;
 
@@ -4297,7 +4407,7 @@ const NVK_CSS = `
 const NVK_INPUTS = `<input class="view-mode" type="radio" name="view" id="view-ocg" checked>
 <input class="view-mode" type="radio" name="view" id="view-nvkchem">
 `;
-const NVK_MODES = '<div class="modes"><label for="view-ocg">OCG</label><label for="view-nvkchem">NVKChem</label></div>';
+const NVK_MODES = '<div class="modes"><label for="view-ocg">标准</label><label for="view-nvkchem">精绘</label></div>';
 const NVK_DOWNLOAD = `
 if (/(?:^\\?|&)view=nvkchem(?:&|$)/.test(location.search)) document.getElementById('view-nvkchem').checked=true;
 document.querySelectorAll('.nvk-fig a').forEach(function(link){
@@ -4318,8 +4428,8 @@ function nvkFigure(svg, id, i, title, warning) {
   const name = String(id || '').replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'mechanism';
   const width = xml.match(/^<svg\b[^>]*\swidth="([\d.]+)"/);
   const size = width && Number.isFinite(+width[1]) ? ` width="${Math.round(+width[1] * 1.4)}"` : '';
-  return `<div class="nvk-fig"><img${size} alt="NVKChem · 第 ${i + 1} 帧 · ${escHtml(title)}" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}">
-<a hidden download="${name}-nvkchem-${i + 1}.svg">下载本帧 SVG</a>${warning ? `<p>${escHtml(warning)}</p>` : ''}</div>`;
+  return `<div class="nvk-fig"><img${size} alt="精绘 · 第 ${i + 1} 帧 · ${escHtml(title)}" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}">
+<a hidden download="${name}-detail-${i + 1}.svg">下载本帧 SVG</a>${warning ? `<p>${escHtml(String(warning).replace(/NVKChem/gi, '精绘'))}</p>` : ''}</div>`;
 }
 
 // 页面自己再查一遍要嵌进去的图：报告可能是外部传进来的（opts.report），不能只信 report.ok
@@ -4397,7 +4507,7 @@ ${cl ? `<details class="chk"><summary>本帧核验（${byFrame(i).filter(c => c.
 <h1>${escHtml(spec.title)}</h1>
 ${spec.title_en ? `<p class="en">${escHtml(spec.title_en)}</p>` : ''}
 ${spec.summary ? `<p class="sum">${rich(spec.summary)}</p>` : ''}
-<span class="badge ${passed ? 'ok' : 'bad'}">${passed ? '✓ 核验通过' : '✗ 核验未通过'} · ${s.passed}/${s.total}</span>${typeof opts.cdxml === 'string' && passed ? `<a class="cdx" download="${escHtml(String(spec.id || 'mechanism').replace(/[^\w.-]+/g, '-'))}.cdxml" href="data:chemical/x-cdxml;base64,${b64(opts.cdxml)}" title="全部帧的结构、弯箭头、孤对与电荷，可在 ChemDraw 中继续编辑">⬇ ChemDraw (.cdxml)</a>` : ''}
+<span class="badge ${passed ? 'ok' : 'bad'}">${passed ? '✓ 核验通过' : '✗ 核验未通过'} · ${s.passed}/${s.total}</span>${typeof opts.cdxml === 'string' && passed ? `<a class="cdx" download="${escHtml(String(spec.id || 'mechanism').replace(/[^\w.-]+/g, '-'))}.cdxml" href="data:chemical/x-cdxml;base64,${b64(opts.cdxml)}" title="全部帧的结构、弯箭头、孤对与电荷，可在结构画布中继续编辑">⬇ CDXML</a>` : ''}
 <ul class="legend"><li><span class="sa"></span>弯箭头：一对电子的流向</li><li><span class="sw"></span>彩色圈：被追踪的原子（原子映射号）</li><li>⊕ ⊖ 形式电荷 · 成对小点 = 孤对电子 · 单点 = 单电子</li></ul>
 </div></header>
 <main class="wrap">
@@ -4444,7 +4554,7 @@ function externalResources(html) {
     setTimeout(function(){URL.revokeObjectURL(url)},1000);
   }
   var lastSvg='';
-  function run(){
+  function run(keepSection){
     var s=$('smi').value.trim();
     try{
       var svg=renderMolecule(s,{highlight:hl(),lonePairs:$('lp').checked?undefined:false,showMaps:$('mp').checked});
@@ -4474,7 +4584,7 @@ function externalResources(html) {
       var hybMap=d.hybridization||[];
       $('tb').innerHTML='<tr><th>#</th><th>元素</th><th>杂化</th><th>映射号</th><th>电荷</th><th>H</th><th>孤对</th><th>单电子</th><th>价层电子</th></tr>'+a.atoms.map(function(t,idx){var hy=hybMap[idx]?hybMap[idx].hybridization:'';return '<tr><td>'+t.index+'</td><td>'+t.el+'</td><td>'+esc(hy||'—')+'</td><td>'+(t.map==null?'':t.map)+'</td><td>'+t.charge+'</td><td>'+t.h+'</td><td>'+(t.lonePairs==null?'—':t.lonePairs)+'</td><td>'+(t.unpaired||'')+'</td><td>'+(t.shellElectrons==null?'—':t.shellElectrons)+'</td></tr>'}).join('');
     }catch(e){lastSvg='';$('fig').innerHTML='<p class="err">'+esc(e.message)+'</p>';$('kv').innerHTML='';$('is').innerHTML='';$('nt').innerHTML='';$('tb').innerHTML='';if($('fg'))$('fg').innerHTML='';if($('desc'))$('desc').innerHTML=''}
-    try{history.replaceState(null,'','#'+encodeURIComponent(s))}catch(e){}
+    if(keepSection!==true){try{history.replaceState(null,'','#'+encodeURIComponent(s))}catch(e){}}
   }
   var dlsvg=$('dlsvg');
   if(dlsvg)dlsvg.onclick=function(){if(lastSvg)dlFile('structure.svg','image/svg+xml;charset=utf-8',lastSvg)};
@@ -4492,6 +4602,18 @@ function externalResources(html) {
   var model={"id":"ocg-family-v1-caf21375cecc","trainingSha256":"caf21375cecc88c4a464c3ec3a49d928daf7f455667cd930f54b9edb6b1c4e07","encoding":"ocg-morgan-r2-delta-4096x2-v1","classes":["acyl_amination","aldol_condensation","alkene_halogenation","aromatic_halogenation","dehydration","dehydrohalogenation","diels_alder","ester_hydrolysis","esterification","hydration","hydrohalogenation","substitution"],"alpha":0.25,"minSimilarity":0.25,"minMargin":0.06,"validation":{"split":"leave-one-group-out","groups":10,"n":120,"correct":117,"macroF1":0.9749,"covered":107,"correctCovered":106},"references":[{"label":"esterification","reaction":"CC(=O)O.CCO>>CC(=O)OCC.O","bits":[164,374,705,1278,1376,1377,1522,1827,2269,2806,2847,3111,4254,4635,5843,5920,5953,5971,6122,6845,7709,7762,7885,7992,8104],"weights":[0.0046909641,0.0081627459,0.0061107958,-0.0004166899,-0.0474264969,0.0126085385,0.0032491364,0.0036523759,0.03898498,-0.0112690363,-0.0050318794,-0.0403233732]},{"label":"esterification","reaction":"CC(=O)O.CO>>CC(=O)OC.O","bits":[308,374,410,705,1278,1376,1377,1522,1827,2175,2453,4254,4496,4758,5953,5971,6019,6023,6122,6845,6915,7885,7992],"weights":[0.0061747586,-0.0449488297,-0.0010017688,0.005350685,-0.0171494945,-0.0251526862,0.0026379659,0.0005739465,0.1786591617,-0.0133207718,-0.0011215884,0.0065684]},{"label":"esterification","reaction":"CCC(=O)O.CCO>>CCC(=O)OCC.O","bits":[164,362,705,1273,1827,2269,2806,2847,2877,2978,3111,3737,4191,4254,5067,5920,6122,6845,7228,7356,7709,7762,7885,8064,8104],"weights":[-0.0044348514,-0.0383310837,0.0083328683,-0.0183196964,-0.1012668898,-0.0153446614,0.0064272944,-0.0006567468,0.29780325,-0.000745105,-0.0020709878,-0.0176574988]},{"label":"esterification","reaction":"CCCC(=O)O.CCO>>CCCC(=O)OCC.O","bits":[164,362,705,1273,1827,1917,2269,2806,2847,2978,3111,3891,4223,4254,5373,5920,6122,6845,7228,7356,7709,7762,7885,8064,8104],"weights":[-0.0045629096,-0.0396110912,0.0025591191,0.0099032032,-0.1120602512,0.00419882,0.0071262237,-0.0003645339,0.2977714825,0.0007237259,-0.000615483,-0.0235222915]},{"label":"esterification","reaction":"CC(=O)O.CCCO>>CC(=O)OCCC.O","bits":[164,233,374,705,985,1278,1376,1377,1522,1635,1827,3812,4254,4635,5342,5953,5971,6122,6845,7709,7781,7885,7992,8059,8168],"weights":[-0.0272307206,-0.0697182123,0.0008438451,0.0027504788,-0.0660759714,-0.0431381281,0.0069338025,0.0004373593,0.4006125276,-0.0091534652,-0.0009262708,0.0328062645]},{"label":"esterification","reaction":"CC(=O)O.CC(O)C>>CC(=O)OC(C)C.O","bits":[374,705,1215,1278,1376,1377,1522,1827,2892,3078,3579,4011,4254,4348,4764,4919,5558,5953,5963,5971,6122,6414,6845,7885,7992],"weights":[-0.0080542876,-0.0634258628,-0.0197468025,0.003538021,-0.2281209869,0.0353374328,0.0066853708,0.0034549535,0.4944308035,-0.0031699884,0.0047404852,-0.0123849599]},{"label":"esterification","reaction":"O=C(O)c1ccccc1.CO>>O=C(OC)c1ccccc1.O","bits":[308,410,705,1827,1948,2119,2175,2453,3339,3427,3444,4254,4380,4583,6019,6023,6122,6527,6845,6915,6990,7026,7885],"weights":[-0.0075263546,-0.07921319,0.0057440679,-0.0156631121,-0.1102119118,-0.0594766012,0.0091419983,0.000524748,0.474658462,0.0022501371,-0.0011615695,-0.0428382258]},{"label":"esterification","reaction":"O=CO.CCO>>O=COCC.O","bits":[24,164,1827,2269,2732,2806,2847,3007,3111,3479,3967,4140,4254,4600,5190,6122,6845,7256,7554,7762,7834,7885,8104],"weights":[0.0007739954,-0.0773606724,0.0037046848,0.0015381726,-0.2168156284,-0.0096268881,0.0095795447,0.001327773,0.5433995821,0.0001189208,-0.0004283126,-0.0458926348]},{"label":"esterification","reaction":"CC(C)C(=O)O.CO>>CC(C)C(=O)OC.O","bits":[43,308,410,705,1827,2108,2175,2453,2739,2745,3609,4254,4255,4398,4677,5105,6019,6023,6122,6845,6915,7678,7885],"weights":[0.0000708763,-0.0841097613,0.0019621247,-0.0041846105,-0.1237617043,-0.0232102637,0.0083495486,-0.0026334472,0.469626712,-0.0003057976,0.0009835199,-0.0006540823]},{"label":"esterification","reaction":"O=C(O)C=C.CCO>>O=C(OCC)C=C.O","bits":[164,612,705,929,1827,2269,2806,2847,3080,3111,3135,3463,4254,4713,5282,5920,6122,6414,6845,7479,7544,7709,7762,7885,8104],"weights":[-0.0065202571,-0.0523437909,-0.0316476822,0.0074159637,-0.141940787,-0.001435787,-0.0155932323,-0.004287666,0.3945924641,0.0094236476,0.0136865772,-0.0310151081]},{"label":"substitution","reaction":"CBr.[OH-]>>CO.[Br-]","bits":[131,430,1239,1537,1931,1962,3049,3594,4404,4506,4583,5849,5923,6271,6549,7733],"weights":[0.0129020213,0.0379386916,0.002899887,-0.0018832289,0.1064396584,-0.2690469439,-0.0101152484,-0.1318003417,0.0279415995,0.0086721417,-0.0001661634,0.4035380174]},{"label":"substitution","reaction":"CCBr.[OH-]>>CCO.[Br-]","bits":[73,430,704,1239,1962,1985,2705,2732,3594,4260,4583,5849,5923,6365,6902,6943,7207,7733],"weights":[-0.0741270438,0.0653916943,-0.0104875556,0.008799638,0.1375844639,-0.3409326831,-0.0065701626,-0.1274425129,-0.0061778506,-0.0895468814,0.0060723163,0.5445449461]},{"label":"substitution","reaction":"CCCCl.[OH-]>>CCCO.[Cl-]","bits":[1239,1782,1962,2161,2188,2226,3333,3420,3594,4260,4329,5081,5731,5923,7147,7341,7832,7908],"weights":[-0.0622855136,0.0409022881,0.0115407629,0.007550954,0.1340302328,-0.3253918782,0.0058306467,-0.0783304372,0.0129188451,-0.0402986597,0.0069490905,0.5810284657]},{"label":"substitution","reaction":"CCCCI.[OH-]>>CCCCO.[I-]","bits":[537,662,747,1239,1397,1962,2719,3490,3594,4260,4329,5658,5731,5923,6193,6211,6992,7869],"weights":[0.0197955408,0.0224077501,-0.0080622601,-0.001992093,0.0557805055,-0.1404093891,0.0137150585,-0.053169679,0.0076545212,-0.0421259285,0.0143174695,0.4946141976]},{"label":"substitution","reaction":"CC(C)Br.[OH-]>>CC(C)O.[Br-]","bits":[430,1239,1592,1962,2174,2385,2782,3018,3594,4583,5311,5849,5923,6988,7174,7675,7733,8107],"weights":[0.0053608555,0.0521199146,0.0482206263,-0.0027444871,0.1753527625,-0.383285658,0.0194064619,-0.0111414184,0.0050502831,-0.1556735965,0.0464405875,0.5956487087]},{"label":"substitution","reaction":"BrCc1ccccc1.[OH-]>>OCc1ccccc1.[Br-]","bits":[430,1069,1239,1962,1985,3004,3343,3594,3596,4116,4260,4513,4583,5612,5849,5923,7095,7733],"weights":[0.0056910416,0.0177925451,0.0091459039,-0.001563577,0.0881397827,-0.2179588322,0.0114518938,-0.0056753433,0.009588451,-0.0306466215,0.0054000061,0.4053719611]},{"label":"substitution","reaction":"CCCl.[O-]C>>CCOC.[Cl-]","bits":[315,1221,1622,2188,2226,2979,2991,3480,3490,3733,3854,4322,5706,6019,6845,7147,7294,7341,7510,7762,7832,8104],"weights":[-0.0567834619,0.0297667234,0.0001367298,0.0067551165,0.0786846359,-0.0853836788,-0.001590464,-0.0005292597,-0.1167998716,0.0025723436,-0.0003338747,0.6481594236]},{"label":"substitution","reaction":"CBr.CC[O-]>>CCOC.[Br-]","bits":[131,430,528,1028,1208,1537,1622,1931,1935,2876,3049,4322,4583,5706,5849,6019,6845,7294,7510,7733,7762,8104],"weights":[-0.0002749292,0.0246269327,-0.0032851056,0.0011258439,0.0539662005,-0.0238097609,0.0017729176,0.0292440769,-0.1295303817,0.0119216248,-0.003645229,0.530292502]},{"label":"substitution","reaction":"C=CCBr.[OH-]>>C=CCO.[Br-]","bits":[430,656,993,1239,1962,1985,2920,2966,3594,4260,4583,5668,5849,5923,6005,6077,7150,7733],"weights":[0.0171289202,0.0368000315,0.0088190496,-0.0027697755,0.0859066283,-0.2196841538,0.0104137206,-0.005725172,0.007048977,-0.0311747162,0.0051798615,0.379870689]},{"label":"substitution","reaction":"CI.[SH-]>>CS.[I-]","bits":[434,1037,1144,1296,1355,2376,2966,3490,4270,4970,5677,6167,6211,6992,7869,8094],"weights":[-0.002565038,0.0087640245,-0.0000098345,0.0002830847,-0.0026038476,-0.0299226423,0.0032065803,0.0046177838,0.007391917,0.0038745614,-0.0021884637,0.7401439798]},{"label":"dehydrohalogenation","reaction":"CCBr.[OH-]>>C=C.O.[Br-]","bits":[430,704,1097,1239,1607,1962,1985,2705,2732,2839,3594,4254,4583,4912,5849,6122,6184,7733,7885],"weights":[0.023407107,-0.1277413387,-0.0061341879,-0.000164593,-0.1772110918,0.5170845115,0.0186240149,0.0584636885,-0.0102476925,0.0498323561,-0.0086540019,-0.4349569784]},{"label":"dehydrohalogenation","reaction":"CC(Br)C.[OH-]>>C=CC.O.[Br-]","bits":[430,916,1239,1592,1962,2174,2385,2782,3018,3503,3594,4254,4583,5522,5699,5849,6122,6184,6196,6404,6486,7315,7674,7733,7885],"weights":[0.011833011,-0.0406329764,-0.0144317079,-0.0099053212,-0.2545315262,0.4379075413,0.0051269053,0.0206498589,0.0083702957,0.0505068586,-0.0156372301,-0.2939353138]},{"label":"dehydrohalogenation","reaction":"CCCCl.[OH-]>>C=CC.O.[Cl-]","bits":[1097,1239,1394,1434,1607,1782,1962,2161,2188,2226,3333,3420,3594,4254,5522,5699,6122,6184,6196,6404,6486,7147,7315,7341,7674,7832,7885],"weights":[-0.0286276831,-0.0459903658,-0.0000475548,-0.0065504857,-0.1764035062,0.4424087568,0.0033253602,0.0187354185,0.0213432419,0.0026000662,0.0000870728,-0.154461466]},{"label":"dehydrohalogenation","reaction":"CC(Br)CC.[OH-]>>CC=CC.O.[Br-]","bits":[94,430,916,1097,1239,1607,1962,2201,2782,2977,3158,3320,3503,3576,3594,3671,4254,4583,4855,5849,6122,6196,7315,7361,7595,7733,7885],"weights":[0.0078088305,-0.0515212011,-0.0060353313,0.0023596556,-0.2098916523,0.4163741114,0.0121782758,0.0221366865,0.0069148311,0.0130524373,-0.0049334423,-0.1608700894]},{"label":"dehydrohalogenation","reaction":"CC(C)(Cl)C.[OH-]>>C=C(C)C.O.[Cl-]","bits":[709,1239,1375,1519,1858,1962,2226,2489,2742,3215,3594,4254,5275,5758,5956,6057,6122,6184,6534,6592,7122,7147,7341,7832,7885],"weights":[-0.0397773554,-0.0990437472,-0.0020409324,0.0055020643,-0.2636908535,0.6045714791,0.010870897,0.0162167585,-0.0122443918,0.0105788178,-0.002814625,-0.1500033679]},{"label":"dehydrohalogenation","reaction":"BrC1CCCCC1.[OH-]>>C1=CCCCC1.O.[Br-]","bits":[430,899,968,1239,1275,1599,1754,1962,2512,3100,3594,3671,3707,4254,4304,4583,4840,5510,5818,5849,6122,6599,7733,7885,8161],"weights":[0.0119353974,-0.0856388945,0.0114432228,-0.0018408255,-0.1560447512,0.4779370055,-0.1087724727,0.0212746253,-0.0495568357,0.0343298713,0.0083202866,-0.209624985]},{"label":"dehydrohalogenation","reaction":"IC1CCCC1.[OH-]>>C1=CCCC1.O.[I-]","bits":[231,1239,1448,1754,1962,2512,2836,3100,3149,3264,3490,3594,4254,4304,4840,5510,5909,6122,6211,6599,6992,7869,7885,8161],"weights":[0.0115581815,-0.1037434816,0.0134976582,-0.0017875851,-0.2114935491,0.6093124479,-0.0905333012,0.01139063,-0.0504211167,0.0178514738,0.0077510282,-0.1818184435]},{"label":"dehydrohalogenation","reaction":"CC(Br)c1ccccc1.[OH-]>>C=Cc1ccccc1.O.[Br-]","bits":[342,430,802,916,1239,1962,2782,2839,2877,3306,3503,3594,3614,3758,3869,4253,4254,4583,5522,5523,5849,6122,6184,6196,6897,6924,7733,7885,7929,8109],"weights":[0.0036011339,-0.0381809158,-0.0050350227,0.0030498847,-0.2683275898,0.5079732599,0.0074291128,0.015469337,-0.0004727394,0.0150082426,-0.0037448848,-0.1542652539]},{"label":"dehydrohalogenation","reaction":"CCC(Cl)CC.[OH-]>>CC=CCC.O.[Cl-]","bits":[631,1185,1239,1962,2201,2226,2371,2788,3158,3269,3503,3594,4254,4798,4818,4930,5488,5618,6059,6122,6196,7147,7315,7341,7361,7595,7832,7885],"weights":[-0.0443807553,-0.0725645324,-0.0030389224,0.0060774646,-0.2803410256,0.5772660199,0.0057562141,0.006277361,-0.0039277284,0.0104773563,-0.0021103917,-0.1168155794]},{"label":"dehydrohalogenation","reaction":"CCCCBr.[OH-]>>C=CCC.O.[Br-]","bits":[430,490,984,1239,1394,1434,1674,1962,1985,2152,2184,3511,3594,4238,4254,4583,4930,5181,5272,5488,5522,5562,5849,6122,6184,6196,7733,7885],"weights":[0.0101390412,-0.063944258,-0.0047278127,0.0019697233,-0.1047242991,0.4525788785,0.0111943531,0.0212789401,-0.0349980889,0.0163372856,-0.0041171776,-0.1790741431]},{"label":"hydrohalogenation","reaction":"C=C.Br>>CCBr","bits":[364,666,816,2088,3673,4526,4800,5193,5703,6081,6801,6828,6935],"weights":[0.0256023767,-0.0149306247,-0.081696608,0.0101065944,0.0121770854,-0.0106459489,-0.0197691855,0.0423394352,-0.0011462005,-0.0609409445,0.5303110372,0.0226145138]},{"label":"hydrohalogenation","reaction":"C=CC.Br>>CC(Br)C","bits":[364,666,1426,1603,2088,2100,2308,2390,3219,3578,3673,4526,5012,5688,6270,6481,6878,7114,7599],"weights":[-0.0038202927,-0.0023766,-0.2075954888,0.0180301556,0.0072592591,-0.006453885,-0.0458019069,0.0330220881,-0.0006644478,-0.082383882,0.4450477766,0.0134628835]},{"label":"hydrohalogenation","reaction":"C=CC.Cl>>CC(Cl)C","bits":[1091,1426,1603,2078,2088,2100,2308,2332,2390,3219,3578,5012,5383,6322,6467,7020,7444,7599,8019],"weights":[-0.0006493786,-0.0003900949,-0.2591146569,0.0217333312,0.0090637728,-0.0087200905,-0.0638355726,0.044784864,0.0011431646,-0.1198816673,0.6349025906,0.0184885785]},{"label":"hydrohalogenation","reaction":"CC=CC.Br>>CC(Br)CC","bits":[364,666,759,2100,3219,3265,3499,3673,4190,4526,5012,5193,5703,6297,6878,7073,7254,7416,7599,7672,7767],"weights":[-0.0008074812,-0.016816381,-0.2336587762,0.0241715128,-0.0020070352,-0.0002156428,0.0316195527,0.0268661249,0.0102424377,-0.0709058226,0.410359519,0.0019112799]},{"label":"hydrohalogenation","reaction":"C=C(C)C.Cl>>CC(C)(Cl)C","bits":[1091,1179,1662,1860,1961,2078,2088,2332,2438,2496,3026,4805,5471,5615,5954,6322,6585,6838,7311],"weights":[-0.0076106509,-0.002385744,-0.1554111538,0.0113730289,0.0021423634,0.0006021411,-0.0474385686,0.0431355157,-0.0009018305,-0.1549823269,0.7435775461,0.0018731281]},{"label":"hydrohalogenation","reaction":"C1=CCCCC1.Br>>BrC1CCCCC1","bits":[208,364,666,744,1414,1722,2503,3673,4065,4526,4995,5064,5371,5695,5850,6608,7196,7767,7803],"weights":[-0.0073749239,-0.0091131238,-0.1655680689,0.0203238619,0.0013788025,0.0012915258,-0.0153990629,0.0086560313,0.0002768312,-0.0937952264,0.5707637703,0.0007218822]},{"label":"hydrohalogenation","reaction":"C1=CCCC1.I>>IC1CCCC1","bits":[208,744,1414,1813,2154,2503,3527,3982,4065,4327,5544,5850,6608,6932,7196,7245,7360,7586],"weights":[-0.0053109394,-0.0057973999,-0.2420609177,0.0250127761,0.0040118075,-0.001951877,-0.0377570916,0.0293903183,0.0003854689,-0.1477590115,0.8565144643,0.0073098187]},{"label":"hydrohalogenation","reaction":"C=Cc1ccccc1.Br>>CC(Br)c1ccccc1","bits":[157,364,666,1426,1427,2088,2100,2801,2828,3673,3833,4013,4438,4526,4898,5012,6878,6935,6973,7402,7599,7710,7854,7965],"weights":[0.0008827705,0.002965236,-0.173281753,0.0140875675,0.0029904715,-0.0019340551,-0.0466842893,0.0347883481,-0.0008539621,-0.1516743449,0.5675283237,0.0058898629]},{"label":"hydrohalogenation","reaction":"CC=CCC.Cl>>CCC(Cl)CC","bits":[702,722,834,1091,1392,1522,1963,2078,2100,2332,3219,3265,3499,4727,5281,6297,6322,6467,6884,7254,7365,7599],"weights":[-0.0047805089,-0.0005826589,-0.2463328888,0.0189217596,0.0013642925,-0.002138907,-0.0006971865,0.0397749721,-0.001690533,-0.1592332791,0.7292766847,0.0064028925]},{"label":"hydrohalogenation","reaction":"C=CCC.Br>>CC(Br)CC","bits":[142,364,666,834,1085,1176,1392,1426,1466,2088,2100,3673,4190,4526,5012,6297,6878,7073,7254,7416,7599,7672,7767],"weights":[-0.0011050243,-0.0083921364,-0.1634807941,0.0135235738,0.0052182435,0.0043133735,-0.0741258499,0.0231633234,0.0012635623,-0.1015412014,0.4241139153,-0.0006492395]},{"label":"alkene_halogenation","reaction":"C=C.BrBr>>BrCCBr","bits":[73,667,816,2072,2088,4586,4675,5193,5770,6081],"weights":[-0.0794818263,-0.0149091332,0.563507797,-0.0982756241,0.0105929498,0.008937997,-0.0651490721,0.0554721383,0.0005685057,-0.0651772963,-0.0123301458,0.0018546595]},{"label":"alkene_halogenation","reaction":"C=CC.BrBr>>BrCC(Br)C","bits":[667,1426,1603,2072,2088,2100,2308,2390,3219,3578,4190,4687,5012,5193,6081,6878,7416,7599,7749,7767,7801,7861],"weights":[0.0074620547,-0.0055369964,0.432447692,-0.0424237013,0.007152974,-0.0084620785,-0.0391565713,0.0282964826,-0.0002278218,-0.0598612719,-0.3216645228,0.0153659481]},{"label":"alkene_halogenation","reaction":"C=CC.ClCl>>ClCC(Cl)C","bits":[1426,1603,2088,2100,2173,2308,2390,3219,3492,3578,4510,5012,5193,6284,6467,6536,6586,6765,7086,7293,7599,7677],"weights":[0.0236324775,0.0015686951,0.618123509,-0.0370016286,0.0075931593,-0.0092461478,-0.0580898797,0.0488532657,0.0011178648,-0.1275185568,-0.232847685,0.0188662991]},{"label":"alkene_halogenation","reaction":"CC=CC.BrBr>>CC(Br)C(Br)C","bits":[667,759,2072,2100,3219,3265,3499,4369,4713,5012,5298,6629,6878,7599],"weights":[-0.0238870232,0.0006842862,0.6164624816,-0.088490619,0.002539081,-0.0018764474,0.0007584821,0.0176146107,-0.0035950754,-0.0784515116,-0.164161304,0.0054444939]},{"label":"alkene_halogenation","reaction":"C=C(C)C.ClCl>>ClCC(C)(Cl)C","bits":[1179,1662,1860,1961,2088,2173,2438,2496,3026,3492,4805,5193,5471,5986,6284,6675,6838,7202,7823,7889,8112,8179],"weights":[0.0185965964,-0.0003164093,0.7298702259,-0.0474476562,0.0019485989,-0.002590446,-0.0381681399,0.0477413351,-0.0004690007,-0.1535915233,-0.1746942177,0.0051013873]},{"label":"alkene_halogenation","reaction":"C1=CCCCC1.BrBr>>BrC1C(Br)CCCC1","bits":[208,667,744,1414,1722,2072,2503,4065,4124,5154,5695,5850,6124,6608,7196,7621],"weights":[-0.0011889623,-0.0039588609,0.7177346876,-0.0916600435,0.0025341326,-0.0024968177,-0.0280534838,0.0241617246,0.0015058714,-0.1425002957,-0.237528396,0.0068064434]},{"label":"alkene_halogenation","reaction":"C1=CCCC1.ClCl>>ClC1C(Cl)CCC1","bits":[208,744,1414,1813,2173,2503,3492,4065,5221,5665,5703,5781,6519,6608,7196,7430],"weights":[0.0247832716,-0.0063426993,0.7378116904,-0.0614011241,0.0043040018,-0.0035418699,-0.0388570842,0.0337762081,0.0010477253,-0.1343253885,-0.195894172,0.008643233]},{"label":"alkene_halogenation","reaction":"C=Cc1ccccc1.BrBr>>BrCC(Br)c1ccccc1","bits":[157,667,1426,1427,2072,2088,2100,2801,2828,3833,4013,4438,4687,5193,6081,6199,6874,6878,7248,7593,7599,7725,7749,7854],"weights":[0.0103429213,-0.0060842347,0.5263988793,-0.0432116521,0.0051492012,0.0013969517,-0.05058243,0.0255766013,-0.0000846389,-0.1018764363,-0.1383720171,0.0016717872]},{"label":"alkene_halogenation","reaction":"CC=CCC.ClCl>>CC(Cl)C(Cl)CC","bits":[702,722,1392,1522,1963,2100,2173,3219,3265,3492,3499,4221,4548,5012,6193,6297,6414,6467,7254,7338,7402,7496,7599],"weights":[0.0187380811,0.0025995312,0.7643284805,-0.0468739346,0.0107281123,0.0000778076,-0.0006496005,0.0424587642,-0.0277845039,-0.1575491097,-0.287177081,-0.0069751173]},{"label":"alkene_halogenation","reaction":"C=CCC.BrBr>>BrCC(Br)CC","bits":[142,667,834,1085,1176,1392,1426,1466,2072,2088,2100,4687,4703,5978,6081,6266,6297,6878,7254,7583,7599,7749,7801],"weights":[0.0051368347,-0.0053396054,0.5634858295,-0.0504134102,0.0033634853,0.00125046,-0.0502002477,0.0276631943,0.0047823257,-0.1141654611,-0.1635315648,0.0021390695]},{"label":"hydration","reaction":"C=C.O>>CCO","bits":[73,158,816,2026,2088,3789,4260,5193,5703,5923,6365,6902,6935,6943,7207],"weights":[-0.0600931232,-0.0094290011,-0.0842329881,0.0197352788,-0.0303853941,0.096372351,-0.0531668259,-0.4315638881,-0.0034600663,0.6530147017,-0.049365968,-0.1584460663]},{"label":"hydration","reaction":"C=CC.O>>CC(O)C","bits":[158,1426,1603,2026,2088,2100,2308,2390,3219,3578,3789,5012,5311,5923,6988,7174,7599,7675,8107],"weights":[0.004158511,-0.0128033044,-0.182405175,0.014361851,-0.0251171474,0.0708044283,-0.0557356842,-0.219629097,0.0006670436,0.5312231004,-0.1768416335,-0.1106774436]},{"label":"hydration","reaction":"C=CCC.O>>CC(O)CC","bits":[142,158,834,1085,1176,1392,1426,1466,2026,2088,2100,3789,4595,4597,5012,5264,5923,6297,7254,7411,7599,7675,7712],"weights":[0.0039763459,0.0067068403,-0.0910210679,0.0067702467,0.0006452147,0.0041964605,-0.0617510412,-0.0853987406,0.0019987906,0.3688811649,-0.1247411981,-0.0062194036]},{"label":"hydration","reaction":"CC=CC.O>>CC(O)CC","bits":[158,759,2026,2100,3219,3265,3499,3789,4595,4597,5012,5193,5264,5703,5923,6297,7254,7411,7599,7675,7712],"weights":[0.0058133775,-0.0013847464,-0.1540112518,0.0158144461,-0.0068197145,-0.0013312909,0.0423518131,-0.081918108,0.0120225474,0.3261015586,-0.0716560162,-0.0023350025]},{"label":"hydration","reaction":"C=C(C)C.O>>CC(C)(O)C","bits":[158,1179,1662,1860,1961,2026,2088,2438,2496,3026,3789,4805,5471,5518,5923,6145,6352,7217,8069],"weights":[-0.0020472797,-0.0178761189,-0.1003043605,0.0056414444,0.0016047743,0.0051056835,-0.0307737867,-0.1508325178,0.0024342773,0.5200152399,-0.122579141,-0.0081204469]},{"label":"hydration","reaction":"C1=CCCCC1.O>>OC1CCCCC1","bits":[208,744,1414,1722,2026,2503,3789,4065,4644,4914,5756,5850,5923,5944,6608,7196,7803],"weights":[0.002039148,-0.0049845448,-0.1190464308,0.0147339916,-0.0035700588,0.0125990827,-0.0149422489,-0.0809124102,0.0002774852,0.4638546535,-0.1326680736,-0.0224374781]},{"label":"hydration","reaction":"C1=CCCC1.O>>OC1CCCC1","bits":[208,744,1414,1813,2026,2503,3789,4065,4644,4914,5756,5850,5923,5944,6608,7196],"weights":[-0.0023202509,-0.0067457821,-0.1548665676,0.0151243554,-0.0047356969,0.015363844,-0.0125834047,-0.0945729595,0.0003670178,0.4567421244,-0.1322770611,-0.0272616909]},{"label":"hydration","reaction":"C=Cc1ccccc1.O>>CC(O)c1ccccc1","bits":[157,158,1426,1427,2026,2088,2100,2801,2828,3789,3833,4013,4438,5012,5455,5923,6026,6935,7599,7675,7854,8032,8117,8163],"weights":[-0.0041020518,0.0033574695,-0.1036873084,0.0090952511,0.0014203301,0.00380866,-0.0485469899,-0.1080741456,0.0000256231,0.510906914,-0.1647431202,-0.0055771075]},{"label":"hydration","reaction":"CC=CCC.O>>CCC(O)CC","bits":[158,702,722,834,1392,1522,1963,2026,2100,3219,3265,3499,3789,4505,5923,5971,6297,6617,7134,7254,7599,7675],"weights":[0.0001724974,0.0028051575,-0.1435455795,0.0095186186,0.0087783045,0.0100694406,0.0104533238,-0.1446878119,-0.0392594256,0.5354805116,-0.1647630472,-0.0157280639]},{"label":"hydration","reaction":"C=C(C)CC.O>>CC(C)(O)CC","bits":[158,174,354,1179,2026,2088,2496,2507,2743,3026,3375,3789,3991,4079,4512,4805,4888,5284,5471,5518,5923,6407,7557,7664,7738],"weights":[-0.0011207197,-0.0037729345,-0.0018961215,-0.0003148723,0.0020858158,0.0035861058,-0.0544265362,-0.1093484657,-0.0005210261,0.5097080387,-0.0034624477,-0.005623029]},{"label":"diels_alder","reaction":"C=CC=C.C=C>>C1CC=CCC1","bits":[73,816,1065,1426,1825,2088,2100,2408,4304,4790,4840,5510,5818,6271,6599,8161],"weights":[-0.0686252037,0.0350954713,-0.0850230239,0.0196769145,-0.1002941107,-0.0598496946,0.3731656514,0.0170323733,0.0291053836,-0.0614359004,-0.0578297092,0.0164204793]},{"label":"diels_alder","reaction":"C=CC=C.C=CC=O>>O=CC1CC=CCC1","bits":[354,1065,1426,1825,2088,2232,2408,3120,3607,4304,4468,4790,4813,5290,5510,6144,6599,6608,6863,7093,7196,7738,8085,8138,8161,8175],"weights":[0.0087250451,0.0028789988,-0.0120390121,0.0009025436,-0.0261669908,-0.018732436,0.3376477119,0.0133658508,0.0110639478,-0.0363521027,-0.0159547405,0.0103753287]},{"label":"diels_alder","reaction":"C=CC=C.C=CC#N>>N#CC1CC=CCC1","bits":[1065,1177,1423,1426,1699,1825,2088,2100,2196,2372,2408,3555,4236,4304,4790,4813,5322,5510,5730,5887,6282,6550,6599,6608,7093,7196,7461,8161,8175],"weights":[0.0044430742,0.0058813718,-0.0242128936,0.0029508009,-0.0233014474,-0.0172533346,0.1912423369,0.0079383485,0.0104442347,-0.0131469979,-0.0202907406,0.0095010284]},{"label":"diels_alder","reaction":"C=CC=C.C=CC(=O)OC>>COC(=O)C1CC=CCC1","bits":[482,1065,1186,1426,1734,1825,2088,2100,2408,3099,3383,3448,3817,4178,4304,4790,4813,5095,5266,5510,6056,6064,6599,6608,6725,6781,7093,7196,7708,8161,8175],"weights":[0.0045959553,0.000580551,-0.0142793729,-0.0002146442,-0.0113736077,-0.0067789882,0.1528870428,0.0028279544,0.0095193506,-0.0099621912,-0.0147731568,0.0078283357]},{"label":"diels_alder","reaction":"C=CC=C.C=CC(=O)O>>OC(=O)C1CC=CCC1","bits":[612,929,1065,1426,1734,1825,2088,2100,2408,3080,3099,3135,3463,4145,4304,4790,4813,5510,6056,6064,6084,6183,6263,6599,6608,6725,6764,7093,7196,8161,8175],"weights":[0.0075459817,0.0074711069,-0.0142983023,-0.0014186188,0.003540594,-0.0080894211,0.2078687553,0.0160164056,-0.0396927067,-0.0190352058,-0.0209643415,0.0129364271]},{"label":"diels_alder","reaction":"C=CC=C.C=CC(=O)C>>CC(=O)C1CC=CCC1","bits":[933,1065,1199,1426,1472,1568,1734,1825,2088,2100,2408,3099,3222,4304,4790,4813,5093,5510,6056,6064,6211,6599,6608,6725,7086,7093,7196,7414,8096,8161,8175],"weights":[0.005165388,0.0026115224,-0.0367938351,0.000751877,-0.0108587233,-0.0209750638,0.2096647998,0.0150465688,0.0137478516,-0.0134906317,-0.0128849017,-0.0221972518]},{"label":"diels_alder","reaction":"C=C(C)C=C.C=C>>CC1=CCCCC1","bits":[73,316,323,816,1179,1348,1426,1734,2088,2100,2496,3026,3099,3359,3927,4161,4190,4790,4927,5510,5818,6137,6271,6438,6599,6757,6760,6995,7681,8077,8080],"weights":[-0.0492080188,0.0022103222,-0.0637663401,0.0104304671,-0.0113101328,-0.0042216491,0.4760841795,0.0145826151,0.0047427339,-0.0613785584,-0.0594063539,-0.0006928915]},{"label":"diels_alder","reaction":"C=C(C)C=C.C=CC#N>>N#CC1CC=C(C)CC1","bits":[316,323,1177,1179,1348,1423,1426,1699,1734,2088,2100,2196,2372,2496,3026,3099,3359,3555,3927,4190,4236,4790,4795,5322,5775,5887,6137,6282,6550,6599,6608,6760,6995,7093,7109,7196,7314,7681,8077,8080],"weights":[0.0163080976,-0.0131882042,-0.0492917101,0.0009029234,0.015356418,0.0068168198,0.4233450903,0.0134023484,-0.0023392237,-0.0433999823,-0.0523333399,0.0007293855]},{"label":"diels_alder","reaction":"C=CC=C.O=C1OC(=O)C=C1>>O=C1OC(=O)C2CC=CCC12","bits":[513,1065,1426,1458,1751,1825,2088,2100,2408,2452,2602,3861,4304,4790,4837,4911,6373,6382,6578,7093,7196,7685,8008,8175],"weights":[0.008236016,-0.0106382405,-0.0481766379,0.0039886946,0.0120486534,0.0140170632,0.4567744192,0.0152017321,-0.0016018751,-0.0356401121,-0.0445063758,-0.0002200595]},{"label":"diels_alder","reaction":"C=CC=C.C=CC(=O)OCC>>CCOC(=O)C1CC=CCC1","bits":[617,1065,1186,1426,1734,1825,2088,2100,2318,2408,3099,3383,3448,4178,4304,4790,4813,5095,5510,5776,6056,6064,6599,6608,6725,7093,7196,7708,8161,8169,8175],"weights":[0.0037796254,0.0010115073,-0.0202668992,0.000409137,-0.0100412197,-0.009733936,0.153297631,-0.0501346757,0.0095479565,0.0147203019,-0.0209455012,0.0128406224]},{"label":"aromatic_halogenation","reaction":"c1ccccc1.BrBr>>Brc1ccccc1.Br","bits":[667,2072,4102,4302,4306,4460,4762,4908,6115,7507,7532,7769,7964],"weights":[-0.0360631817,0.0002117543,-0.124574424,0.4935827345,-0.0040503329,0.0006471949,0.013387836,-0.0057791134,0.010024114,0.0200657758,0.0344698495,-0.0003759917]},{"label":"aromatic_halogenation","reaction":"Cc1ccccc1.BrBr>>Cc1ccc(Br)cc1.Br","bits":[206,667,1734,1818,2072,3610,4102,4460,4762,4908,5478,6115,7026,7507,7769],"weights":[0.0150641333,0.0003975558,-0.0079938818,0.1205202635,0.0017705615,0.002817915,-0.0575422514,0.002883653,-0.0037591732,0.0057347949,0.0112669952,-0.0022011783]},{"label":"aromatic_halogenation","reaction":"Oc1ccccc1.ClCl>>Oc1ccc(Cl)cc1.Cl","bits":[206,1167,1818,2173,3492,3610,5054,5187,6174,6390,6428,6439,6678,6959,7607],"weights":[-0.0993743401,-0.0013282057,-0.0467740692,0.353963821,-0.0039664174,0.0006127847,0.0042565979,-0.0041283694,0.0113376435,0.0110916684,0.0148481158,0.0032952606]},{"label":"aromatic_halogenation","reaction":"COc1ccccc1.BrBr>>COc1ccc(Br)cc1.Br","bits":[206,667,1017,1818,2072,3610,4102,4460,4761,4762,4908,6115,7026,7507,7769],"weights":[0.0143987413,0.0005301141,-0.0167162521,0.1210107177,0.0005229299,0.0007976796,0.0135527782,0.0033190129,-0.0039461923,-0.0000034406,0.003364096,-0.0016826811]},{"label":"aromatic_halogenation","reaction":"CCc1ccccc1.ClCl>>CCc1ccc(Cl)cc1.Cl","bits":[206,1033,1818,2173,3492,3610,5054,5105,5187,6174,6390,6428,6439,6678,7607],"weights":[-0.0993782874,0.0033560398,-0.046883344,0.3541968706,0.0029261263,0.001905412,0.0037915944,-0.0039817073,-0.0148168335,0.0111086989,0.0147933416,0.0033316878]},{"label":"aromatic_halogenation","reaction":"Nc1ccccc1.BrBr>>Nc1ccc(Br)cc1.Br","bits":[206,667,1818,2072,3610,4102,4460,4762,4908,6115,6312,7026,7507,7769],"weights":[0.0157803515,0.0004210817,-0.0094056607,0.0150368201,0.000442642,0.0007954813,0.0172732623,0.0050242699,-0.0039411376,-0.0020561397,0.0004015238,-0.0020342977]},{"label":"aromatic_halogenation","reaction":"Brc1ccccc1.BrBr>>Brc1ccc(Br)cc1.Br","bits":[206,210,667,1818,2072,3610,4460,4762,7026,7769],"weights":[0.0404544425,0.0023039638,-0.1238497861,0.2969323461,0.0009244953,0.0014677406,0.0134996594,-0.0044522341,-0.007930807,0.0171885415,0.0321549593,-0.0027276897]},{"label":"aromatic_halogenation","reaction":"Clc1ccccc1.ClCl>>Clc1ccc(Cl)cc1.Cl","bits":[206,726,1818,2173,3492,3610,5187,6174,6390,6428],"weights":[-0.2083013164,-0.0002343118,-0.0955819837,0.4374579154,-0.0044366362,0.0019680254,0.0084802558,-0.0084171116,0.0092002067,0.022862933,0.0302865744,0.0068927602]},{"label":"aromatic_halogenation","reaction":"c1ccc2ccccc2c1.BrBr>>Brc1cccc2ccccc12.Br","bits":[667,2072,3751,4132,4310,4460,4762,5067,6153,6337,6404,7440,7507,7769,7812,8156],"weights":[-0.005681003,0.0047491636,-0.1172709607,0.5911240253,-0.0044382425,-0.0103085911,0.008538701,-0.0066862372,-0.0002760453,0.0184458226,0.0337224081,0.0046098048]},{"label":"aromatic_halogenation","reaction":"CC(=O)Nc1ccccc1.BrBr>>CC(=O)Nc1ccc(Br)cc1.Br","bits":[206,667,1818,2072,3610,4072,4096,4102,4460,4762,4908,6115,7026,7507,7769],"weights":[0.015083653,0.0007367157,-0.0181490313,0.1212599514,0.0021417827,-0.0019936603,0.0131416614,-0.0181585293,-0.0039793602,0.0060419568,0.0019762981,0.0044538007]},{"label":"aldol_condensation","reaction":"CC=O.CC=O>>CC=CC=O.O","bits":[346,1764,1996,3360,4254,4450,4937,5399,6122,7058,7361,7494,7595,7703,7885],"weights":[0.0032479478,0.5974929786,0.0090162188,-0.0006905811,-0.1476000486,-0.1244623512,0.0070963743,-0.0026209823,-0.0908858821,-0.003561094,0.0086930608,0.0534107685]},{"label":"aldol_condensation","reaction":"CC(C)=O.CC(C)=O>>CC(=O)C=C(C)C.O","bits":[556,1460,3638,4066,4254,5029,5295,5655,5664,5733,6034,6043,6122,6196,6295,7073,7885],"weights":[0.0023978983,0.5845138718,0.0056190387,0.0004294851,-0.1319315543,-0.1318249864,0.0063479811,-0.0057029256,-0.0746976658,-0.0012004512,-0.0096237466,0.0594869671]},{"label":"aldol_condensation","reaction":"CCC=O.CCC=O>>CCC=C(C)C=O.O","bits":[1904,2342,2450,2862,4254,4623,4734,5037,6081,6122,6143,6592,6875,7040,7122,7354,7639,7885],"weights":[-0.0010343024,0.5632359399,-0.0504998101,0.0069628474,-0.1160857167,-0.1005658943,0.0141382903,-0.0087172764,-0.0739020346,0.0060610478,0.0006240746,0.0445286439]},{"label":"aldol_condensation","reaction":"CCCC=O.CCCC=O>>CCCC=C(CC)C=O.O","bits":[466,2342,2450,3286,4155,4254,4623,4835,4953,6122,6143,6253,6592,6603,6790,7122,7354,7885,8087],"weights":[-0.0031562161,0.5768209024,0.013117811,-0.0006991347,-0.1483623253,-0.0914037382,0.0079453017,-0.0020739609,-0.0656200287,-0.006544535,0.001989053,0.0429205615]},{"label":"aldol_condensation","reaction":"CC=O.O=Cc1ccccc1>>O=CC=Cc1ccccc1.O","bits":[346,1089,1341,1764,1996,2839,3219,3360,3632,3807,4254,4450,4592,5399,5777,6101,6122,7494,7526,7703,7885],"weights":[0.0016714618,0.3213722556,-0.022355189,0.0022815142,-0.0567137857,-0.0483397727,0.0123658462,-0.000286093,-0.0252931496,-0.0113605948,-0.0185780296,0.0286878238]},{"label":"aldol_condensation","reaction":"CC(=O)C.O=Cc1ccccc1>>CC(=O)C=Cc1ccccc1.O","bits":[556,1089,1169,1341,1460,3632,3638,3807,4066,4254,4407,4504,4592,5029,5295,5664,5777,6122,6352,6896,7885],"weights":[0.0036970871,0.1019043559,-0.0075482241,0.0006466347,0.0015615063,-0.0090551354,0.0052179236,0.0039959764,-0.0236636833,-0.0129647569,0.0548108407,0.0054406273]},{"label":"aldol_condensation","reaction":"CC(=O)c1ccccc1.O=Cc1ccccc1>>O=C(C=Cc1ccccc1)c1ccccc1.O","bits":[331,969,1089,1169,1341,2192,2839,3026,3434,3546,3632,3807,4254,4504,4562,4592,5486,5777,5888,6122,6896,7043,7368,7885],"weights":[0.004041448,0.4979340709,-0.0015847313,-0.0002019036,-0.0772307475,-0.0813254424,-0.0038529086,-0.0019127901,-0.0492854661,-0.0118835723,-0.0043134625,0.0403371082]},{"label":"aldol_condensation","reaction":"CC(=O)C.O=Cc1ccco1>>CC(=O)C=Cc1ccco1.O","bits":[556,1169,1341,1460,1862,3632,3638,3673,4066,4254,4407,4614,4891,5029,5295,5664,5777,6122,6352,6896,7885],"weights":[0.0013178492,0.3677604233,0.0309847493,-0.0028095977,-0.0395958006,-0.0487756476,0.0109596636,-0.00451977,-0.0510971503,0.0053412809,-0.0821736915,0.0233580233]},{"label":"aldol_condensation","reaction":"O=C1CCCCC1.O=Cc1ccccc1>>O=C1C(=Cc2ccccc2)CCCC1.O","bits":[307,428,529,1089,1169,1267,1341,3632,3707,3807,4116,4254,4412,4695,4872,4886,5169,6122,6886,7131,7196,7885,8030],"weights":[-0.0147047219,0.3312627973,-0.0088962574,0.0029599746,-0.0591036666,-0.0575679195,-0.0061977269,-0.0019792827,-0.041633418,-0.0056213154,-0.0058160924,0.0239454446]},{"label":"aldol_condensation","reaction":"O=C1CCCC1.O=Cc1ccccc1>>O=C1C(=Cc2ccccc2)CCC1.O","bits":[65,307,428,529,1089,1169,1267,1341,3632,3807,4116,4254,4412,4695,4872,4886,5169,6122,6886,7131,7196,7531,7885,8030],"weights":[-0.0115419496,0.3439666915,-0.0054890328,0.0022646326,-0.0244724614,-0.035680824,-0.0201063385,-0.0012513333,-0.0448212697,-0.002392974,-0.0034315339,0.0143946278]},{"label":"acyl_amination","reaction":"CC(=O)Cl.N>>CC(N)=O.Cl","bits":[73,428,1253,1508,1839,2226,2620,3285,3379,3683,4581,5127,5187,6051,6174,6428,6733,6855,7259,7887],"weights":[0.2100809336,-0.0111279383,0.0034539416,-0.0245103558,-0.0017777973,-0.0068875327,-0.0022671397,0.0041230783,0.0255107877,-0.0021947083,0.0009885517,0.0002061396]},{"label":"acyl_amination","reaction":"CC(=O)Cl.CN>>CC(=O)NC.Cl","bits":[73,428,1508,1839,2226,2399,3112,3285,3379,3502,3791,4069,4271,4306,4369,4756,5081,5187,5580,6174,6393,6428,6635,6845],"weights":[0.152916068,0.0053558225,-0.0061560452,-0.0239998463,0.0215144314,0.0037491721,-0.0038822271,-0.0034036446,-0.056028062,0.0032059027,0.0025692594,-0.0300083677]},{"label":"acyl_amination","reaction":"CCC(=O)Cl.CCN>>CCC(=O)NCC.Cl","bits":[73,249,1265,1642,1842,2171,2226,2647,2797,3005,3466,3791,4054,4237,5187,5455,5633,5964,6174,6428,6446,6635,7303,7641,7888,8011],"weights":[0.4861376267,0.0023659662,0.0064210616,-0.0393912499,0.0032665035,-0.010077373,-0.0059780969,0.0087217695,0.0079124805,-0.0149028602,0.0022509627,-0.0078708356]},{"label":"acyl_amination","reaction":"CCCC(=O)Cl.N>>CCCC(N)=O.Cl","bits":[73,250,1253,1842,2171,2226,2620,2797,3037,3683,4108,5187,5791,6051,6174,6240,6428,6741,7887,8079],"weights":[0.3405674875,0.0019003496,0.002355114,-0.0393256455,0.0046155253,-0.0087955613,-0.0048533128,0.0055320344,0.0054534231,-0.0046693133,-0.0010842455,-0.009099988]},{"label":"acyl_amination","reaction":"CC(=O)Cl.Nc1ccccc1>>CC(=O)Nc1ccccc1.Cl","bits":[73,428,1508,1839,1928,1982,2220,2226,2450,3285,3379,3791,4271,4306,5187,6174,6428,6635,6845,6963,7171,7605,7649,7940,8168],"weights":[0.3813995511,-0.0235149047,0.0112354912,-0.0418709042,0.0265938522,0.0016882262,-0.0070418799,0.0061006178,-0.0493619798,-0.0037903199,-0.0011835378,-0.0245360613]},{"label":"acyl_amination","reaction":"CC(=O)Cl.CNC>>CC(=O)N(C)C.Cl","bits":[73,365,428,985,1164,1381,1508,1839,2226,2539,3285,3379,4325,4783,5187,5471,6174,6202,6232,6345,6428,6528,7410,7695],"weights":[0.4618328112,-0.0050851424,-0.0053243954,-0.0390674557,0.0017039602,-0.0080436112,-0.003068932,0.0103943456,0.0095079646,-0.0200205484,-0.0103576523,-0.0072966525]},{"label":"acyl_amination","reaction":"O=C(Cl)c1ccccc1.N>>O=C(N)c1ccccc1.Cl","bits":[73,580,1241,1253,1937,2052,2226,2620,3121,3683,4161,5006,5018,5187,6051,6174,6428,7709,7737,7887],"weights":[0.3298244968,0.0103882868,0.0063542064,-0.0388552113,0.0024069581,-0.0018737965,-0.0161963478,0.0061396488,-0.0310868815,-0.0040857543,0.0000449912,-0.0082184031]},{"label":"acyl_amination","reaction":"O=C(Cl)c1ccccc1.CN>>O=C(NC)c1ccccc1.Cl","bits":[73,580,1241,1937,2052,2226,2399,3112,3121,3502,3791,4069,4369,5081,5090,5100,5187,6074,6174,6393,6428,6635,7225,7991],"weights":[0.3304667487,0.001310111,-0.0092059822,-0.0252483303,-0.0154583368,-0.0000666896,-0.0034222593,0.000752452,0.0261023401,-0.0007494889,0.0015120666,-0.0115005741]},{"label":"acyl_amination","reaction":"CC(C)C(=O)Cl.N>>CC(C)C(N)=O.Cl","bits":[73,408,878,920,1253,1271,2097,2226,2620,3683,4566,5092,5187,5612,5814,6051,6174,6428,7464,7887],"weights":[0.3873738968,0.0016043708,0.0027059062,-0.0430858181,0.002332443,-0.0033430067,-0.0057686086,0.0065421281,0.0059352792,-0.0052057517,-0.0010259548,-0.0218125251]},{"label":"acyl_amination","reaction":"C=CC(=O)Cl.CN>>C=CC(=O)NC.Cl","bits":[73,905,2226,2399,2526,3112,3502,3571,3776,3791,4011,4069,4369,4558,4948,5081,5187,6174,6393,6428,6635,7499,7871,7954],"weights":[0.3960020403,0.0027395806,-0.0077048727,-0.0326619899,-0.0079582894,0.0011470815,-0.006555235,0.0019835237,0.0094358616,-0.001110703,0.0013115061,-0.0150203392]},{"label":"ester_hydrolysis","reaction":"CC(=O)OCC.O>>CC(=O)O.CCO","bits":[158,539,1747,1824,1857,1875,2026,2749,3613,3666,3789,3896,4008,4260,4470,4801,5374,5472,5473,5618,5923,6365,6902,6943,7207],"weights":[0.015853395,0.0021089676,-0.0001492238,-0.0011975097,-0.0113805061,-0.0032497825,0.0115694377,0.0356730909,0.004447063,-0.0353167983,0.0005847224,0.0096458184]},{"label":"ester_hydrolysis","reaction":"CC(=O)OC.O>>CC(=O)O.CO","bits":[158,400,662,1857,1875,1923,1927,2026,2749,2819,3789,3896,4404,4470,4506,4801,5374,5472,5473,5618,5923,6271,6549],"weights":[0.0010058611,0.0028902171,0.0132018799,-0.0006447877,-0.0108400498,0.0040797543,-0.0103006555,0.177547032,0.0000379347,-0.0490847753,0.0133111955,-0.0057776275]},{"label":"ester_hydrolysis","reaction":"CCC(=O)OCC.O>>CCC(=O)O.CCO","bits":[95,158,971,1824,2026,2749,3132,3260,3613,3666,3789,3968,4008,4260,4458,4801,5369,5923,6365,6902,6943,6973,7074,7207,7833],"weights":[0.007759201,-0.0039696706,0.0320049538,-0.0039920361,-0.0060943734,0.0177434238,0.0138451708,0.2962702889,0.0001414915,-0.1255767205,0.0112534347,-0.033079292]},{"label":"ester_hydrolysis","reaction":"CCCC(=O)OCC.O>>CCCC(=O)O.CCO","bits":[127,158,1277,1824,2026,2749,3132,3260,3613,3666,3789,3968,4008,4260,4458,4801,5369,5923,6013,6365,6902,6943,7074,7207,7987],"weights":[0.0077941742,-0.0038521954,0.0251399663,-0.0034339221,-0.0059758984,0.0176668014,0.0119956566,0.2976485158,0.0001076596,-0.1315856768,0.0337374803,-0.0328459505]},{"label":"ester_hydrolysis","reaction":"CC(=O)OCCC.O>>CC(=O)O.CCCO","bits":[158,539,1246,1857,1875,2026,2749,3613,3685,3789,3896,3963,4072,4260,4329,4470,4801,5081,5374,5472,5473,5618,5731,5923,7908],"weights":[-0.0129629615,-0.0039102387,0.0271174533,-0.0047171138,-0.0306391699,0.0528302126,0.0077809897,0.4064940699,0.000627751,-0.1144180364,0.0262661163,-0.1161419418]},{"label":"ester_hydrolysis","reaction":"CC(=O)OC(C)C.O>>CC(=O)O.CC(O)C","bits":[158,252,668,823,1462,1857,1867,1875,2026,2318,2749,3789,3896,4470,4801,5311,5374,5472,5473,5618,5923,6988,7174,7675,8107],"weights":[-0.0009586891,0.0011406778,0.0715543827,-0.0056567294,-0.0226306738,0.02077813,0.0174903291,0.4959510926,0.0032132011,-0.2637233937,0.0737404058,-0.0272249995]},{"label":"ester_hydrolysis","reaction":"O=C(OC)c1ccccc1.O>>O=C(O)c1ccccc1.CO","bits":[158,284,487,1923,1927,2026,2431,2749,2819,2894,2930,3789,4404,4506,4801,5923,6044,6215,6271,6549,7435,7523,7540],"weights":[0.0020479924,-0.0037893521,0.0436695809,-0.0041993329,-0.0034588893,0.0204766085,0.002021103,0.4679069622,-0.0026829971,-0.1793385053,0.0451411869,-0.0308001673]},{"label":"ester_hydrolysis","reaction":"O=COCC.O>>O=CO.CCO","bits":[44,158,504,1094,2026,2749,3160,3458,3666,3738,3789,4008,4120,4260,5923,6365,6828,6902,6943,7103,7207,7575,8063],"weights":[0.0144498633,-0.0064195002,0.0576489389,-0.0076132135,-0.015148887,0.0360798829,0.0212733364,0.5414225205,0.0005599968,-0.2591991427,0.03781309,-0.0669833191]},{"label":"ester_hydrolysis","reaction":"CC(C)C(=O)OC.O>>CC(C)C(=O)O.CO","bits":[158,159,302,581,1009,1923,1927,2026,2749,2819,3582,3789,4139,4404,4506,4801,5923,6204,6271,6549,6835,6841,7705],"weights":[0.0020479924,-0.0037893521,0.0436695809,-0.0041993329,-0.0034588893,0.0204766085,0.002021103,0.4679069622,-0.0026829971,-0.1793385053,0.0451411869,-0.0308001673]},{"label":"ester_hydrolysis","reaction":"O=C(OCC)C=C.O>>O=C(O)C=C.CCO","bits":[158,617,1186,1824,2026,2318,2749,3383,3448,3613,3666,3789,4008,4260,4708,4801,5025,5923,6365,6902,6943,7176,7207,7231,7559],"weights":[0.009849125,-0.0054779912,0.0377568119,-0.0047223886,-0.0054585169,0.0250116647,-0.0124169498,0.3940855491,-0.0017403412,-0.1693565897,0.0389322022,-0.045944657]},{"label":"dehydration","reaction":"CCO>>C=C.O","bits":[164,1097,1607,1827,2269,2806,2839,2847,3111,4169,4254,4912,6122,6184,7885],"weights":[0.0031816435,-0.0990529707,0.0043393961,0.0013738415,0.7230267899,-0.2115511573,0.0077749257,-0.015859843,-0.4267329515,-0.0127316131,0.0028709523,0.1645526656]},{"label":"dehydration","reaction":"CC(O)C>>C=CC.O","bits":[916,1215,1827,2892,3078,3503,3579,4011,4254,5522,5699,6122,6184,6196,6404,6486,7315,7674,7885],"weights":[-0.0030664895,-0.0544657881,0.0114196844,-0.012038713,0.5515123812,-0.3207441804,0.0045335134,-0.0106161695,-0.1661547091,-0.0206739667,0.0045719635,0.1621818114]},{"label":"dehydration","reaction":"CC(O)CC>>C=CCC.O","bits":[499,501,916,1168,1827,2201,3158,3315,3503,3579,3616,4238,4254,4930,5181,5272,5488,5522,5562,6122,6184,6196,7885],"weights":[0.0021138464,-0.0125506654,0.0022592532,0.0016471649,0.3496350111,-0.1875457014,0.0024910961,-0.0016539392,-0.0490843004,-0.0102465008,0.0031272303,0.0764518738]},{"label":"dehydration","reaction":"CC(O)CC>>CC=CC.O","bits":[499,501,916,1097,1168,1607,1827,2201,3158,3315,3503,3579,3616,4254,4855,6122,6196,7315,7361,7595,7885],"weights":[0.003293717,-0.0889357568,0.0023589699,0.0013667966,0.4016508148,-0.1850869797,0.0016757075,0.0003917819,-0.0505542995,-0.0115296077,0.0030617118,0.0787267927]},{"label":"dehydration","reaction":"CC(C)(O)C>>C=C(C)C.O","bits":[709,1375,1422,1827,2049,2256,3121,3973,4254,5275,5758,5956,6057,6122,6184,6534,6592,7122,7885],"weights":[-0.0012107721,-0.1320266461,0.0027109356,0.0008083973,0.5991798364,-0.2340348178,0.0129454666,-0.0070351923,-0.1036623178,-0.0076937005,0.0013454667,0.0846970475]},{"label":"dehydration","reaction":"OC1CCCCC1>>C1=CCCCC1.O","bits":[548,818,1660,1754,1827,1848,2512,3100,3707,4304,4840,5510,5818,6122,6599,7885,8161],"weights":[0.0089376477,-0.0378644703,0.0191540251,-0.0028112039,0.4923155476,-0.169106182,-0.1079746903,-0.0101742265,-0.0553325308,0.0061515055,0.0154144816,0.0734502157]},{"label":"dehydration","reaction":"OC1CCCC1>>C1=CCCC1.O","bits":[548,818,1660,1754,1827,1848,2512,3100,4304,4840,5510,5909,6122,6599,7885,8161],"weights":[-0.0001312556,-0.0228456928,0.0088327064,-0.0003922443,0.4657267818,-0.1691369499,-0.0664560093,-0.0055567546,-0.0662367922,0.0016898567,0.0080550665,0.0616902639]},{"label":"dehydration","reaction":"CC(O)c1ccccc1>>C=Cc1ccccc1.O","bits":[342,916,1359,1827,1930,2839,3503,3579,3758,3936,4021,4067,4253,4254,5522,5523,6122,6184,6196,6897,6924,7885,7929,8109],"weights":[0.0007710555,-0.075528961,0.0031528306,0.0020773275,0.5659398649,-0.2653365185,0.0033703329,-0.0088317331,-0.0658841648,-0.0117539914,0.004162999,0.1071451112]},{"label":"dehydration","reaction":"CCC(O)CC>>CC=CCC.O","bits":[409,1827,1875,2201,2521,3038,3158,3503,3579,4254,4798,4818,4930,5488,5618,6059,6122,6196,7315,7361,7595,7885],"weights":[0.0159103114,-0.100579334,-0.0029800227,-0.0000102088,0.5986563865,-0.2738739146,0.0035653429,-0.0522349911,-0.1006332104,0.0123531743,-0.0029117308,0.0833049014]},{"label":"dehydration","reaction":"CC(C)(O)CC>>C=C(C)CC.O","bits":[416,709,792,1188,1375,1422,1827,2311,3461,3568,3642,4254,4270,4450,5275,6122,6184,6592,6603,6839,7122,7471,7885,8087,8175],"weights":[0.0074395458,-0.1756843152,0.0046579174,-0.000184249,0.5929163295,-0.0862434432,-0.0243262526,-0.0035147867,-0.0805548458,-0.0016587286,0.003900922,0.0210803398]}]};
   $('rx-workflow').onclick=function(){
     dlFile('workflow.json','application/json',JSON.stringify({schema:'ocg-workflow/1',reactions:[$('rx').value.trim()]},null,2));
+  };
+  $('rx-command').onclick=async function(){
+    var cmd='ochem research --input workflow.json --map --reshiki --nmr -o report.zip';
+    try{
+      await navigator.clipboard.writeText(cmd);
+      $('rx-message').textContent='命令已复制';
+      $('rx-fallback').hidden=true;
+    }catch(e){
+      $('rx-message').textContent='请手动复制命令';
+      $('rx-fallback').querySelector('code').textContent=cmd;
+      $('rx-fallback').hidden=false;
+    }
   };
   if(rxex&&rxex.appendChild){
     RXEX.forEach(function(e){var b=document.createElement('button');b.type='button';b.textContent=e[0];b.onclick=function(){$('rx').value=e[1];runRx()};rxex.appendChild(b)});
@@ -4514,7 +4636,7 @@ function externalResources(html) {
       try{
         var pred=classifyReaction(raw,model);
         $('family-name').textContent='离线分类 · '+families[pred.label||pred.reason][0];
-        $('family-detail').textContent='教学模型仅对已知反应分类，相似度不能预测反应成功率。'+pred.neighbors.map(function(n){return '　'+Math.round(n.similarity*100)+'%  '+n.reaction}).join('');
+        $('family-detail').textContent='教学模型仅对已知反应分类，相似度不能预测反应成功率。'+pred.neighbors.map(function(n){return '\n'+Math.round(n.similarity*100)+'%  '+n.reaction}).join('');
         $('family').hidden=false;
       }catch(ignored){}
     }catch(e){$('rxo').innerHTML='<p class="err">'+esc(e.message)+'</p>'}
@@ -4610,8 +4732,9 @@ function externalResources(html) {
   $('rx').addEventListener('input',runRx);
   if($('cmpA'))$('cmpA').addEventListener('input',runCmp);
   if($('cmpB'))$('cmpB').addEventListener('input',runCmp);
-  if(location.hash.length>1){try{$('smi').value=decodeURIComponent(location.hash.slice(1))}catch(e){}}
-  run();runRx();runCmp();runMech();
+  var section=['#molecules','#reactions','#mechanisms'].includes(location.hash);
+  if(!section&&location.hash.length>1){try{$('smi').value=decodeURIComponent(location.hash.slice(1))}catch(e){}}
+  run(section);runRx();runCmp();runMech();
 })();
 </script>
 </body>

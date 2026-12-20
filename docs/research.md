@@ -18,7 +18,7 @@ ochem research --verify study.zip
 ochem research --spec topics/fischer-esterification/spec.json --reshiki --nmr -o fischer.zip
 ```
 
-解压 `study.zip`。打开 `report.html` 查看断键、成键、分子性质和 NMR 位移。用 ReShiki 修改 `schemes/1.rsk`，另存为 `edited.rsk`。在解压目录可以重新检查编辑结果或复跑原始工作流。
+解压 `study.zip`。打开 `report.html` 查看断键、成键、分子性质和 NMR 位移。在工作台的结构画布修改 `schemes/1.rsk`，另存为 `edited.rsk`。在解压目录可以重新检查编辑结果或复跑原始工作流。
 
 ```bash
 ochem research --input edited.rsk --reshiki --nmr -o edited.zip
@@ -101,7 +101,7 @@ MCP 的 `classify_reaction` 可用于 stdio、HTTP 与 SSE。`research_reaction`
 python -m pip install build ".[mapping,reshiki,train]"
 python -m build --outdir dist/packages
 python tests/test_research.py -v
-python tools/build-research-kit.py dist/packages/organic_chemistry_reaction-2.3.0-py3-none-any.whl
+python tools/build-research-kit.py dist/packages/organic_chemistry_reaction-2.4.0-py3-none-any.whl
 ```
 
 开发参考还包括 Kassis, T., Agarwal, V., He, Y., Patel, D., & Brueckner, A. M. (2026). [Scientific Agent Skills](https://doi.org/10.48550/arXiv.2609.00065) 中的 RDKit 操作指南。

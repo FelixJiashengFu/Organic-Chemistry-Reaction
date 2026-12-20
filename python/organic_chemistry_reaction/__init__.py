@@ -24,7 +24,7 @@ from typing import Any, Iterable, Optional
 from ._node import NodeNotFoundError, find_node, node_env
 from ._paths import mcp_dir, mcp_server_script, ochem_script, skill_dir
 
-__version__ = "2.3.0"
+__version__ = "2.4.0"
 
 __all__ = [
     "__version__",

@@ -15,7 +15,7 @@ test('机理页默认只含原图，NVKChem 图层按需加入且原图不变', 
   const html = buildPage(spec, { report, nvkchem });
   assert.doesNotMatch(plain, /NVKChem|view-mode|nvk-fig/);
   assert.match(html, /type="radio" name="view" id="view-ocg" checked/);
-  assert.match(html, /<label for="view-nvkchem">NVKChem<\/label>/);
+  assert.match(html, /<label for="view-nvkchem">精绘<\/label>/);
   assert.match(html, /#view-nvkchem:checked~\.frame \.nvk-fig\{display:block/);
   for (const frame of report.frames) assert.ok(html.includes(frame.svg));
   assert.deepEqual(externalResources(html), []);
@@ -32,7 +32,7 @@ test('离线下载复用本帧图像，文件名和局部提醒不会插入 HTML
   const links = frames.map(([, content], i) => {
     const src = content.match(/src="(data:image\/svg\+xml;charset=utf-8,[^"]+)"/)[1];
     assert.equal(decodeURIComponent(src.split(',')[1]), nvkchem[i]);
-    assert.equal(content.match(/download="([^"]+)"/)[1], 'path-bad-nvkchem-' + (i + 1) + '.svg');
+    assert.equal(content.match(/download="([^"]+)"/)[1], 'path-bad-detail-' + (i + 1) + '.svg');
     assert.equal(content.includes('Br⁺ &lt;script&gt; &amp; &quot;注意&quot;'), i === 1);
     return { hidden: true, previousElementSibling: { src } };
   });

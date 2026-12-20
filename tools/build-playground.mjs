@@ -28,67 +28,153 @@ const page = `<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="在浏览器里输入 SMILES：现场画骨架式、导出 SVG、算分子式 / 分子量 / 不饱和度 / Ertl TPSA / 官能团 / 红外与 pKa 参考、检查反应守恒、双分子 Morgan 对比，以及在线核验并导出离线机理页。">
-<title>结构式与机理工作台｜有机化学图解</title>
+<title>结构工作台 · Organic Chemistry Graph · 有机化学图解</title>
 <style>
-:root{--paper:#f6f5f1;--surface:#fff;--surface-2:#efede7;--ink:#1c1e22;--ink-soft:#5c6068;--rule:#dbd7cc;--accent:#c23b28;--wash:#f6e3de;--link:#2a66ad;--arrow:#e24b4a;--ok:#1f7a4d;--warn:#a5640b;--bad:#c23b28;
---p-fill:#eeedfe;--p-line:#534ab7;--t-fill:#e1f5ee;--t-line:#0f6e56;--a-fill:#fdf1d8;--a-line:#a5640b;--b-fill:#e3eefc;--b-line:#2a66ad;
---display:"Songti SC","Noto Serif CJK SC","Source Han Serif SC",Georgia,serif;--body:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:ui-monospace,SFMono-Regular,Consolas,Menlo,monospace;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--paper:#111316;--surface:#181b20;--surface-2:#1f2329;--ink:#e9e7e2;--ink-soft:#9ca1a9;--rule:#2c3138;--accent:#ff7b62;--wash:#2f1a16;--link:#6ea8ff;--arrow:#ff6b66;--ok:#5dcaa5;--warn:#f0b45a;--bad:#ff7b62;--p-fill:#3c3489;--p-line:#afa9ec;--t-fill:#085041;--t-line:#5dcaa5;--a-fill:#4a3510;--a-line:#f0b45a;--b-fill:#173459;--b-line:#6ea8ff;color-scheme:dark}}
+:root{
+  --paper:#eef7ff; --ink:#073466; --ink-soft:#3b5877; --accent:#005fc9; --link:#0059bc; --aqua:#09aeaf;
+  --surface:rgba(255,255,255,.65); --surface-2:rgba(219,237,255,.64); --rule:rgba(40,100,154,.17);
+  --rim:rgba(255,255,255,.9); --wash:rgba(0,103,228,.09); --glow:rgba(255,255,255,.76);
+  --shade:0 12px 36px -15px rgba(7,52,102,.22),0 2px 5px rgba(7,52,102,.04);
+  --lens:radial-gradient(ellipse 63% 93% at 104% 0%,#68c9ff77,transparent 72%),radial-gradient(ellipse 70% 62% at 4% 94%,#6de5d839,transparent 70%),linear-gradient(145deg,#fcfeff,#e1f1ff 62%,#f1fbff);
+  --glass:linear-gradient(142deg,var(--glow),transparent 55%),var(--surface);
+  --body:-apple-system,BlinkMacSystemFont,"Segoe UI Variable","Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;
+  --mono:ui-monospace,"SFMono-Regular","Cascadia Mono",Consolas,Menlo,monospace;
+  color-scheme:light;
+}
+@media(prefers-color-scheme:dark){:root{
+  --paper:#06162a; --ink:#ecf6ff; --ink-soft:#b2cbe2; --accent:#86cbff; --link:#88d9ff;
+  --surface:rgba(11,35,62,.71); --surface-2:rgba(41,80,116,.46); --rule:rgba(163,210,249,.19);
+  --rim:rgba(209,238,255,.19); --wash:rgba(73,166,255,.16); --glow:rgba(129,201,255,.09);
+  --shade:0 15px 35px -12px #020b1799,0 1px 5px #020b1722;
+  --lens:radial-gradient(ellipse 63% 93% at 104% 0%,#0059b487,transparent 72%),radial-gradient(ellipse 70% 62% at 4% 94%,#006f6e50,transparent 70%),linear-gradient(145deg,#08111e,#092443 65%,#071b30);
+  color-scheme:dark;
+}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.7}
-.wrap{max-width:980px;margin:0 auto;padding-inline:16px}
-header{padding-block:40px 24px;border-bottom:1px solid var(--rule)}
-.brand{font-family:var(--mono);font-size:11.5px;letter-spacing:.16em;color:var(--accent);margin:0 0 18px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}.brand a{color:inherit;text-decoration:none}
-h1{font-family:var(--display);font-weight:600;font-size:clamp(26px,5vw,40px);margin:0 0 8px}
-header p{color:var(--ink-soft);margin:0;max-width:68ch}
-h2{font-family:var(--display);font-weight:600;font-size:20px;margin:34px 0 10px}
-h3{font-size:14.5px;margin:16px 0 6px;color:var(--ink)}
-label{display:block;font-size:13px;color:var(--ink-soft);margin:0 0 4px}
-input[type=text],textarea{width:100%;font:14px var(--mono);padding:9px 12px;border:1px solid var(--rule);border-radius:6px;background:var(--surface);color:var(--ink)}
-textarea{min-height:170px;resize:vertical;line-height:1.45;font-size:12.5px}
-input[type=text]:focus,textarea:focus{outline:2px solid var(--link);outline-offset:1px}
-.row{display:grid;grid-template-columns:1fr 220px;gap:12px}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media (max-width:640px){.row,.row2{grid-template-columns:1fr}}
-.opts{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:10px 0 0;font-size:13px;color:var(--ink-soft)}
-.ex{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
-.ex button,.btn{font:12.5px var(--body);border:1px solid var(--rule);background:var(--surface);color:var(--ink);border-radius:999px;padding:3px 12px;cursor:pointer}
-.ex button:hover,.btn:hover{background:var(--surface-2)}
-.btn-pri{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
-.btn-pri:hover{opacity:.9;background:var(--accent)}
-.card{background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:16px;margin-top:14px}
-.fig{text-align:center;overflow-x:auto;min-height:120px}
-.fig svg{max-width:100%;height:auto}
-.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:12px}
-.kv div{background:var(--surface-2);border-radius:6px;padding:8px 10px}.kv b{display:block;font-size:11px;color:var(--ink-soft);font-weight:400}.kv span{font-family:var(--mono);font-size:15px}
-.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.pill{font-size:12px;background:var(--surface-2);border:1px solid var(--rule);border-radius:999px;padding:2px 10px}
+html{scroll-padding-block-start:20px;background:var(--paper)}
+body{margin:0;color:var(--ink);font:15px/1.7 var(--body);-webkit-font-smoothing:antialiased;isolation:isolate}
+.optics{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:-1;background:var(--lens)}
+.optics::before,.optics::after{content:"";position:absolute;border-radius:50%;border:1.5px solid var(--rim);background:linear-gradient(155deg,#0067e426 8%,transparent 35%,#ffffff12 53%,#09aeaf22 91%);box-shadow:inset 3px 4px 9px var(--rim),inset 0 15px 40px #4ca5fc21,inset -4px -3px 12px #09aeaf25,0 7px 50px #0067e414;transform:rotate(-32deg)}
+.optics::before{width:119vw;height:52vw;right:-40vw;top:-22vw}
+.optics::after{width:118vw;height:48vw;left:-73vw;top:42vh;transform:rotate(-39deg)}
+.wrap{max-width:1160px;margin:auto;padding-inline:clamp(16px,4vw,48px)}
+a{color:var(--link);text-underline-offset:3px}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.6}
+:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+code,pre{font-family:var(--mono);font-size:.93em}
+code{border-radius:5px;padding:1px 4px;background:var(--surface-2);overflow-wrap:anywhere}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;padding:26px 0 30px}
+.identity,.links{display:flex;align-items:center;gap:12px}
+.identity{font-weight:700;color:var(--ink);line-height:1.25;text-decoration:none;letter-spacing:-.02em}
+.identity small{display:block;color:var(--ink-soft);font-weight:500;letter-spacing:.09em;margin-top:3px;font-size:12px}
+.identity svg{width:40px;height:40px;color:var(--accent);flex:none}
+.links{gap:clamp(12px,2vw,26px);font-size:14px;font-weight:550;flex-wrap:wrap}
+.links a{color:var(--ink);text-decoration:none}
+.links a:hover{color:var(--link);text-decoration:underline}
+.links [aria-current]{color:var(--accent)}
+h1,h2,h3{line-height:1.3;text-wrap:balance}
+h1{font-size:clamp(32px,4.5vw,49px);line-height:1.22;letter-spacing:-.025em;margin:10px 0 14px}
+header p{margin:0;color:var(--ink-soft);max-width:64ch;font-size:16px}
+main{padding-block:24px 12px}
+.card,.pane,.toolbar,.codebox,.tw.box{background:var(--glass);box-shadow:inset 0 1px 0 var(--rim),var(--shade);border:1px solid var(--rim);border-radius:24px;min-width:0}
+@supports((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .pane,.toolbar,.codebox,.card{-webkit-backdrop-filter:blur(23px) saturate(135%);backdrop-filter:blur(23px) saturate(135%)}
+}
+.note{margin:24px 0 0;color:var(--ink-soft);font-size:13px}
+footer{margin-top:30px;border-top:1px solid var(--rule);padding-block:22px 44px;font-size:13px;color:var(--ink-soft)}
+@media(max-width:680px){
+  .topline{padding:20px 0;gap:16px}
+  .identity svg{width:36px;height:36px}
+  .links{font-size:13px;gap:20px}
+  .links a{padding-block:4px}
+  header p{font-size:15px}
+  .card,.pane,.toolbar,.codebox,.tw.box{border-radius:20px}
+  .optics::before{width:170vw;height:100vw;top:-30vw;right:-60vw}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+@media(prefers-reduced-transparency:reduce){.optics{display:none}.card,.pane,.toolbar,.codebox,.tw.box{background:var(--paper);border-color:var(--rule)}}
+@media print{.optics{display:none}.wrap{max-width:none;padding:0}.card,.codebox,.pane{break-inside:avoid;box-shadow:none;border-color:var(--rule)}}
+:root{--arrow:#d64838;--ok:#006b55;--warn:#8c4c02;--bad:#ad2f2e;--p-fill:#eeedfe;--p-line:#534ab7;--t-fill:#e1f5ee;--t-line:#0f6e56;--a-fill:#fdf1d8;--a-line:#a5640b;--b-fill:#e3eefc;--b-line:#2a66ad}
+@media(prefers-color-scheme:dark){:root{--arrow:#ff8176;--ok:#74e7bd;--warn:#f6c47c;--bad:#ff9880;--p-fill:#3c3489;--p-line:#afa9ec;--t-fill:#085041;--t-line:#5dcaa5;--a-fill:#4a3510;--a-line:#f0b45a;--b-fill:#173459;--b-line:#6ea8ff}}
+h1{font-size:clamp(30px,4vw,42px)}
+.quick{display:flex;gap:12px 24px;flex-wrap:wrap;margin:18px 0 0}
+.quick a{text-decoration:none;font-size:14px;font-weight:550}
+.quick a:hover{text-decoration:underline}
+.pane{padding:clamp(18px,3vw,32px);margin:10px 0 28px}
+h2{display:flex;align-items:center;gap:12px;font-size:clamp(19px,2.4vw,24px);margin:0 0 18px}
+h2 span{font:600 15px/1.2 var(--mono);color:var(--accent);padding:8px 10px;border-radius:12px;background:var(--wash)}
+h3{font-size:17px;margin:24px 0 12px}
+label{display:block;font-size:13px;color:var(--ink-soft);font-weight:550;margin:0 0 5px}
+input[type=text],textarea{width:100%;font:15px var(--mono);padding:12px 16px;border:1px solid var(--rule);border-radius:15px;background:var(--surface);box-shadow:inset 0 2px 4px #0734660c,0 1px var(--rim)}
+textarea{min-height:205px;resize:vertical;line-height:1.5;font-size:13px;margin-top:12px}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+input::placeholder{color:var(--ink-soft)}
+.row,.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,26%);gap:14px}
+.row2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.opts,.ex,.bar,.pills{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 0}
+.opts{gap:10px 16px}
+.opts label{display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer;min-height:36px}
+.ex button,.btn,.bar button,.pill{font:550 13px/1.45 var(--body);border:1px solid var(--rule);background:var(--surface);border-radius:99px;padding:7px 14px}
+.ex button:hover,.btn:hover,.bar button:hover{border-color:var(--accent);color:var(--accent)}
+.btn-pri,.bar button.on{background:linear-gradient(170deg,#0b74e7,#0057bd);color:#fff;border-color:#0067e4;box-shadow:inset 0 1px 2px #aedcff,0 4px 10px #0067e429}
+.btn-pri:hover,.bar button.on:hover{background:#004db0;color:white}
+.card{border-radius:18px;box-shadow:inset 0 1px 2px var(--glow);padding:clamp(14px,2vw,22px);margin-top:18px}
+.analysis{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:center;gap:20px}
+.fig{display:grid;place-items:center;min-height:170px;overflow-x:auto;background:radial-gradient(circle at 1px 1px,var(--rule) .7px,transparent 1px) 0 0/18px 18px;border-radius:12px}
+.fig svg,.rx-vis svg{max-width:100%;height:auto}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:8px}
+.kv div{background:var(--surface-2);border-radius:12px;padding:10px 14px;overflow-wrap:anywhere}
+.kv b{display:block;font-size:12px;color:var(--ink-soft);font-weight:500;margin-bottom:2px}
+.kv span{font:600 16px/1.35 var(--mono)}
+.pill{font-weight:400;border:0;background:var(--surface-2)}
 .pill b{font-weight:600;color:var(--accent)}
-ul.is{list-style:none;padding:0;margin:12px 0 0;font-size:13.5px}
-ul.is li{padding:3px 0 3px 22px;position:relative}ul.is li::before{position:absolute;left:4px;font-weight:700}
-ul.is .error::before{content:"✗";color:var(--bad)}ul.is .warning::before{content:"!";color:var(--warn)}ul.is .info::before{content:"i";color:var(--link)}ul.is .pass::before{content:"✓";color:var(--ok)}
-ul.nt{margin-top:4px;font-size:12.5px;color:var(--ink-soft)}ul.nt:empty{display:none}
-.err{color:var(--bad);font-size:14px}
-table{border-collapse:collapse;width:100%;font-size:13px;margin-top:10px}th,td{border:1px solid var(--rule);padding:5px 8px;text-align:left;vertical-align:top}th{background:var(--surface-2);font-weight:600}
+ul.is{list-style:none;padding:0;margin:12px 0 0;font-size:14px}
+ul.is li{padding:3px 0 3px 24px;position:relative;overflow-wrap:anywhere}
+ul.is li::before{position:absolute;left:4px;font-weight:700}
+ul.is .error::before{content:"✗";color:var(--bad)}
+ul.is .warning::before{content:"!";color:var(--warn)}
+ul.is .info::before{content:"i";color:var(--link)}
+ul.is .pass::before{content:"✓";color:var(--ok)}
+ul.nt{margin-top:4px;font-size:13px;color:var(--ink-soft)}
+ul.nt:empty{display:none}
+.err{color:var(--bad);font-size:14px;overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:13px;margin-top:10px}
+th,td{border-bottom:1px solid var(--rule);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--surface-2);font-weight:600}
 .tw{overflow-x:auto}
-.rx-vis{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;margin-top:12px;padding-top:10px;border-top:1px dashed var(--rule)}
-.rx-arrow{font-size:20px;color:var(--accent);font-weight:600}
-.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px;padding:8px 10px;background:var(--surface-2);border-radius:6px}
-.bar button{font:12.5px var(--body);border:1px solid var(--rule);background:var(--surface);color:var(--ink);border-radius:6px;padding:3px 10px;cursor:pointer}
-.bar button.on{border-color:var(--accent);color:var(--accent);font-weight:600}
-.muted{font-size:12.5px;color:var(--ink-soft)}
-code{font-family:var(--mono);font-size:.9em;background:var(--surface-2);padding:0 4px;border-radius:3px}
-footer{border-top:1px solid var(--rule);margin-top:44px;padding-block:20px 44px;font-size:12px;color:var(--ink-soft)}
+details{border-top:1px solid var(--rule);margin-top:14px;padding-top:14px}
+summary{font-size:14px;font-weight:550;cursor:pointer;color:var(--link)}
+.rx-vis{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:14px;margin-top:14px;padding-top:14px;border-top:1px solid var(--rule)}
+.rx-vis>div{max-width:100%}
+.rx-arrow{font-size:24px;color:var(--accent);font-weight:600}
+.bar{padding-bottom:14px;border-bottom:1px solid var(--rule);margin:0 0 16px}
+.bar button{min-width:36px;padding:7px 10px}
+.muted{font-size:14px;color:var(--ink-soft);overflow-wrap:anywhere}
+#family-name{color:var(--accent)}
+#family-detail{white-space:pre-line}
+@media(max-width:740px){.row,.row2,.analysis{grid-template-columns:minmax(0,1fr)}.kv{grid-template-columns:repeat(2,minmax(0,1fr))}.ex button,.btn{font-size:13px;padding:8px 10px}.rx-arrow{width:100%;text-align:center;transform:rotate(90deg)}input[type=text]{font-size:16px}.analysis{gap:12px}.opts{gap:8px}.kv div{padding-inline:9px}.topline{padding-bottom:12px}}
+@media(max-width:400px){.card{padding:12px}.ex{gap:6px}.pane{padding:14px}.quick{gap:12px}.opts label{gap:3px}}
 </style>
 </head>
 <body>
+<div class="optics" aria-hidden="true"></div>
 <header><div class="wrap">
-<p class="brand"><a href="../index.html">← ORGANIC CHEMISTRY GRAPH</a><a href="../mcp/index.html">MCP 服务器与开源化学工具 →</a></p>
-<h1>结构式与机理工作台</h1>
-<p>输入 SMILES，现场画出骨架式，并由同一份数据算出分子式、分子量、不饱和度（与共振式写法无关）、逐原子电子账，以及开源化学信息学描述符（官能团、Ertl TPSA、Lipinski、潜在立体中心、参考 IR 与 pKa）。支持反应守恒、双分子 Morgan 对比与在线核验生成离线机理页，全程在本页完成，零网络依赖。</p>
+  <div class="topline">
+    <a class="identity" href="../index.html"><svg viewBox="0 0 1024 1024" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <defs><linearGradient id="ocg-tile" x1=".17" y1="0" x2=".76" y2="1"><stop stop-color="#51cfff"/><stop offset=".44" stop-color="#107af0"/><stop offset="1" stop-color="#003dba"/></linearGradient><radialGradient id="ocg-glow" cx=".45" cy=".27" r=".68"><stop stop-color="white"/><stop offset="1" stop-color="#00c2cc"/></radialGradient></defs>
+      <rect x="45" y="45" width="934" height="934" rx="246" fill="url(#ocg-tile)"/><path d="M57 300Q53 57 300 57H724Q936 57 963 249Q787 135 569 300T57 495Z" fill="#e2ffff" opacity=".21"/>
+      <path d="M499 231 742 371 742 652 499 793 256 652 256 371Z" stroke="white" stroke-width="64"/><path d="M348 425V600M459 664l84 48M560 353l80 46M389 554Q457 381 647 487L598 489M647 487l-24-47" stroke="white" stroke-width="35"/><circle cx="742" cy="371" r="105" fill="url(#ocg-glow)" stroke="white" stroke-width="14"/>
+    </svg><span>Organic Chemistry Graph<small>有机化学图解</small></span></a>
+    <nav class="links" aria-label="主导航"><a href="../index.html">专题库</a><a href="../playground/index.html" aria-current="page">结构工作台</a><a href="../mcp/index.html">MCP 工具</a></nav>
+  </div>
+  <h1>结构式与机理工作台</h1>
+  <p>输入 SMILES 或选取示例，查看结构式与分子性质。反应守恒、分类与机理核验均在本页计算。</p>
+  <nav class="quick" aria-label="工作台分区"><a href="#molecules">分子分析 ↓</a><a href="#reactions">反应与对比 ↓</a><a href="#mechanisms">机理核验 ↓</a></nav>
 </div></header>
 <main class="wrap">
-<h2>01 / 单分子分析与波谱描述符</h2>
+<section class="pane" id="molecules">
+<h2><span>01</span>分子结构与性质</h2>
 <div class="row">
 <div><label for="smi">SMILES</label><input type="text" id="smi" value="COc1ccccc1C(=O)O" spellcheck="false" autocomplete="off" autocapitalize="off"></div>
 <div><label for="hl">追踪圈（映射号:颜色）</label><input type="text" id="hl" value="" placeholder="1:purple,4:teal" spellcheck="false"></div>
@@ -96,29 +182,35 @@ footer{border-top:1px solid var(--rule);margin-top:44px;padding-block:20px 44px;
 <div class="opts">
   <label><input type="checkbox" id="lp" checked> 孤对电子</label>
   <label><input type="checkbox" id="mp"> 显示映射号</label>
-  <button type="button" class="btn" id="dlsvg">下载 SVG</button>
+  <button type="button" class="btn btn-pri" id="dlsvg">下载 SVG</button>
 </div>
 <div class="ex" id="ex"></div>
 <div class="card">
-  <div class="fig" id="fig"></div>
-  <div class="kv" id="kv"></div>
+  <div class="analysis"><div class="fig" id="fig"></div><div class="kv" id="kv"></div></div>
   <ul class="is" id="is"></ul>
   <ul class="is nt" id="nt"></ul>
   <div id="fg"></div>
-  <details><summary style="cursor:pointer;font-size:13px;color:var(--ink-soft);margin-top:12px">物化描述符与教学参考 IR / pKa</summary><div id="desc"></div></details>
-  <details><summary style="cursor:pointer;font-size:13px;color:var(--ink-soft);margin-top:10px">逐原子电子账与杂化</summary><div class="tw"><table id="tb"></table></div></details>
+  <details><summary>物化描述符与教学参考 IR / pKa</summary><div id="desc"></div></details>
+  <details><summary>逐原子电子账与杂化</summary><div class="tw"><table id="tb"></table></div></details>
 </div>
 
-<h2 id="reactions">02 / 反应守恒、离线分类与结构对比</h2>
+</section>
+<section class="pane" id="reactions">
+<h2><span>02</span>反应守恒、分类与结构对比</h2>
 <label for="rx">反应 SMILES（反应物&gt;&gt;产物，或 反应物&gt;试剂&gt;产物）</label>
 <input type="text" id="rx" value="CC(=O)O.OCC>>CC(=O)OCC.O" spellcheck="false" autocomplete="off">
 <div class="ex" id="rxex"></div>
 <div class="card" id="rxo"></div>
 <div id="family" class="card" hidden>
-  <strong id="family-name"></strong>
+  <strong id="family-name" aria-live="polite"></strong>
   <p class="muted" id="family-detail"></p>
-  <button type="button" id="rx-workflow">下载工作流 JSON</button>
-  <p class="muted">在本地运行 <code>ochem research --input workflow.json --map --reshiki --nmr -o report.zip</code> 可生成可编辑反应图和产物 NMR 预测。需要安装 mapping 与 reshiki 扩展。</p>
+  <div class="opts">
+    <button type="button" class="btn btn-pri" id="rx-workflow">下载工作流 JSON</button>
+    <button type="button" class="btn" id="rx-command">复制本地分析命令</button>
+    <span class="muted" role="status" id="rx-message"></span>
+  </div>
+  <div class="muted" id="rx-fallback" hidden><code></code></div>
+  <p class="muted">安装本地研究扩展后，在下载目录运行分析命令，生成包含自动原子映射、可编辑反应图和产物 NMR 预测的 report.zip。</p>
 </div>
 
 <h3>双分子 Morgan 指纹相似度与差异</h3>
@@ -129,18 +221,21 @@ footer{border-top:1px solid var(--rule);margin-top:44px;padding-block:20px 44px;
 <div class="ex" id="cmpex"></div>
 <div class="card" id="cmpo"></div>
 
-<h2>03 / 机理规格核验与单文件导出（Mechanism Studio）</h2>
-<p class="muted">把机理规格 JSON 贴入下方，实时运行 <code>verifyMechanism</code> 逐帧核验弯箭头电子账并预览每帧 SVG，通过后一键导出单文件离线 HTML。</p>
+</section>
+<section class="pane" id="mechanisms">
+<h2><span>03</span>机理核验与导出</h2>
+<p class="muted">选择示例或粘贴机理 JSON，逐帧检查弯箭头的电子去向，预览并导出单文件离线页面。</p>
 <div class="ex" id="meex"></div>
 <textarea id="spec" spellcheck="false" aria-label="机理规格 JSON"></textarea>
 <div class="opts">
   <button type="button" class="btn btn-pri" id="runmech">核验并预览</button>
   <button type="button" class="btn" id="dlhtml">导出离线机理页 HTML</button>
-  <span class="muted" id="mestatus"></span>
+  <span class="muted" id="mestatus" role="status"></span>
 </div>
 <div class="card" id="mecho"></div>
+</section>
 </main>
-<footer><div class="wrap">Organic Chemistry Graph 机理引擎 v2.3.0 · 与 MCP 服务器、Agent Skill 共用同一份代码（core/）</div></footer>
+<footer><div class="wrap">Organic Chemistry Graph 机理引擎 v2.4.0 · 与 MCP 服务器、Agent Skill 共用同一份代码（core/）</div></footer>
 <script>
 ${lib}
 (function(){
@@ -165,7 +260,7 @@ ${lib}
     setTimeout(function(){URL.revokeObjectURL(url)},1000);
   }
   var lastSvg='';
-  function run(){
+  function run(keepSection){
     var s=$('smi').value.trim();
     try{
       var svg=renderMolecule(s,{highlight:hl(),lonePairs:$('lp').checked?undefined:false,showMaps:$('mp').checked});
@@ -195,7 +290,7 @@ ${lib}
       var hybMap=d.hybridization||[];
       $('tb').innerHTML='<tr><th>#</th><th>元素</th><th>杂化</th><th>映射号</th><th>电荷</th><th>H</th><th>孤对</th><th>单电子</th><th>价层电子</th></tr>'+a.atoms.map(function(t,idx){var hy=hybMap[idx]?hybMap[idx].hybridization:'';return '<tr><td>'+t.index+'</td><td>'+t.el+'</td><td>'+esc(hy||'—')+'</td><td>'+(t.map==null?'':t.map)+'</td><td>'+t.charge+'</td><td>'+t.h+'</td><td>'+(t.lonePairs==null?'—':t.lonePairs)+'</td><td>'+(t.unpaired||'')+'</td><td>'+(t.shellElectrons==null?'—':t.shellElectrons)+'</td></tr>'}).join('');
     }catch(e){lastSvg='';$('fig').innerHTML='<p class="err">'+esc(e.message)+'</p>';$('kv').innerHTML='';$('is').innerHTML='';$('nt').innerHTML='';$('tb').innerHTML='';if($('fg'))$('fg').innerHTML='';if($('desc'))$('desc').innerHTML=''}
-    try{history.replaceState(null,'','#'+encodeURIComponent(s))}catch(e){}
+    if(keepSection!==true){try{history.replaceState(null,'','#'+encodeURIComponent(s))}catch(e){}}
   }
   var dlsvg=$('dlsvg');
   if(dlsvg)dlsvg.onclick=function(){if(lastSvg)dlFile('structure.svg','image/svg+xml;charset=utf-8',lastSvg)};
@@ -213,6 +308,18 @@ ${lib}
   var model=${embedded('skills/organic-chemistry-graph/assets/reaction-model.json')};
   $('rx-workflow').onclick=function(){
     dlFile('workflow.json','application/json',JSON.stringify({schema:'ocg-workflow/1',reactions:[$('rx').value.trim()]},null,2));
+  };
+  $('rx-command').onclick=async function(){
+    var cmd='ochem research --input workflow.json --map --reshiki --nmr -o report.zip';
+    try{
+      await navigator.clipboard.writeText(cmd);
+      $('rx-message').textContent='命令已复制';
+      $('rx-fallback').hidden=true;
+    }catch(e){
+      $('rx-message').textContent='请手动复制命令';
+      $('rx-fallback').querySelector('code').textContent=cmd;
+      $('rx-fallback').hidden=false;
+    }
   };
   if(rxex&&rxex.appendChild){
     RXEX.forEach(function(e){var b=document.createElement('button');b.type='button';b.textContent=e[0];b.onclick=function(){$('rx').value=e[1];runRx()};rxex.appendChild(b)});
@@ -235,7 +342,7 @@ ${lib}
       try{
         var pred=classifyReaction(raw,model);
         $('family-name').textContent='离线分类 · '+families[pred.label||pred.reason][0];
-        $('family-detail').textContent='教学模型仅对已知反应分类，相似度不能预测反应成功率。'+pred.neighbors.map(function(n){return '　'+Math.round(n.similarity*100)+'%  '+n.reaction}).join('');
+        $('family-detail').textContent='教学模型仅对已知反应分类，相似度不能预测反应成功率。'+pred.neighbors.map(function(n){return '\\n'+Math.round(n.similarity*100)+'%  '+n.reaction}).join('');
         $('family').hidden=false;
       }catch(ignored){}
     }catch(e){$('rxo').innerHTML='<p class="err">'+esc(e.message)+'</p>'}
@@ -331,8 +438,9 @@ ${lib}
   $('rx').addEventListener('input',runRx);
   if($('cmpA'))$('cmpA').addEventListener('input',runCmp);
   if($('cmpB'))$('cmpB').addEventListener('input',runCmp);
-  if(location.hash.length>1){try{$('smi').value=decodeURIComponent(location.hash.slice(1))}catch(e){}}
-  run();runRx();runCmp();runMech();
+  var section=['#molecules','#reactions','#mechanisms'].includes(location.hash);
+  if(!section&&location.hash.length>1){try{$('smi').value=decodeURIComponent(location.hash.slice(1))}catch(e){}}
+  run(section);runRx();runCmp();runMech();
 })();
 </script>
 </body>

@@ -6,8 +6,8 @@ build-backend = "setuptools.build_meta"
 name = "organic-chemistry-reaction"
 # Keep in step with package.json, mcp/package.json, core/index.js VERSION and SKILL.md
 # (tests/pypi.test.mjs checks this).
-version = "2.3.0"
-description = "Verified organic reaction mechanisms: curved-arrow electron bookkeeping, conservation checks, skeletal SVG, ChemDraw CDXML and an MCP server · 有机化学图解：逐帧核验的反应机理与合成路线"
+version = "2.4.0"
+description = "Organic Chemistry Graph · 有机化学图解 — verified mechanisms, offline reaction classification, editable CDXML and RSK schemes, research reports and MCP tools"
 readme = "docs/PYPI.md"
 requires-python = ">=3.10"
 license = "AGPL-3.0-only AND CC-BY-SA-4.0"

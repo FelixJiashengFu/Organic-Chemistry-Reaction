@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="有机化学图解（Organic Chemistry Graph）独立 App：8 个逐帧核验的反应机理专题、分子工作台、反应守恒与结构对比、机理工作室与 ChemDraw 可编辑导出。单文件，离线可用。">
+<meta name="description" content="有机化学图解（Organic Chemistry Graph）独立 App：8 个逐帧核验的反应机理专题、分子工作台、反应守恒与结构对比、机理工作室与 CDXML 可编辑导出。单文件，离线可用。">
 <title>有机化学图解 · Organic Chemistry Graph</title>
 <link rel="icon" href="__FAVICON__">
 <script>if(window.__OCG_SHELL__==='mac')document.documentElement.classList.add('mac')</script>
@@ -39,35 +39,35 @@
     <section class="view" id="view-home" aria-label="概览">
       <div class="hero">
         <div class="hero-copy">
-          <p class="eyebrow">Organic Chemistry Graph · v__VERSION__</p>
-          <h1 data-i18n>每一根弯箭头，<br>都要对得上<em>电子账</em>。</h1>
-          <p>把反应机理拆成逐帧结构：脚本从画出的分子重新读回每个原子，核对价键、孤对与电荷，再逐根检查弯箭头的电子去向。核验通过，就能导出离线页面和 ChemDraw 可编辑文件。</p>
+          <p class="hero-name">Organic Chemistry Graph</p>
+          <h1>有机化学图解</h1>
+          <p>从手绘结构到逐帧机理，追踪每一对电子的去向。</p>
           <div class="hero-actions">
-            <a class="btn pri lg" href="#library">浏览机理专题 __I_RIGHT__</a>
-            <a class="btn lg" href="#studio">打开机理工作室</a>
+            <button class="btn pri lg" type="button" id="home-draw">__I_PEN__打开画布</button>
+            <a class="btn lg" href="#library">浏览机理专题 __I_RIGHT__</a>
           </div>
         </div>
+        <button class="ethanol" type="button" id="home-ethanol" aria-label="分析乙醇"><span>C₂H₆O __I_RIGHT__</span></button>
+      </div>
+      <form class="quick" id="quick">
+        <label for="quick-smi">__I_ATOM__快速分析</label>
+        <input class="input" id="quick-smi" value="CC(=O)Oc1ccccc1C(=O)O" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="SMILES">
+        <button class="btn lg" type="submit">分析 __I_RIGHT__</button>
+      </form>
+      <div class="home-grid">
         <div class="hero-stage" id="stage">
           <div class="stage-top"><span class="tag" id="stage-tag">Fischer 酯化 · 逐帧</span><div class="dots-nav" id="stage-dots"></div></div>
           <div class="stage-fig" id="stage-fig"></div>
           <div class="stage-cap"><b id="stage-title"></b><span id="stage-cap"></span></div>
         </div>
-      </div>
-      <div class="stats" id="stats"></div>
-
-      <h2 class="sec">快速分析 <small>SMILES → 结构与电子账</small></h2>
-      <form class="quick" id="quick">
-        <input class="input" id="quick-smi" value="CC(=O)Oc1ccccc1C(=O)O" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="SMILES">
-        <button class="btn pri lg" type="submit">分析 __I_RIGHT__</button>
-      </form>
-
-      <h2 class="sec">工具 <small>与 MCP 服务器、Agent Skill 共用一套引擎</small></h2>
       <div class="tools-grid">
         <a class="tool-card" href="#molecule"><span class="ico">__I_ATOM__</span><b>分子工作台</b><span>骨架式、分子式、不饱和度、逐原子电子账、30+ 官能团、TPSA、参考 IR 与 pKa。</span></a>
         <a class="tool-card" href="#reaction"><span class="ico">__I_RXN__</span><b>反应与对比</b><span>反应式元素、电荷、电子与映射号守恒；双分子 Morgan 指纹相似度。</span></a>
-        <a class="tool-card" href="#studio"><span class="ico">__I_ARROW__</span><b>机理工作室</b><span>编辑机理规格，逐帧核验弯箭头；导出离线页面、每帧 SVG 与 ChemDraw CDXML。</span></a>
+        <a class="tool-card" href="#studio"><span class="ico">__I_ARROW__</span><b>机理工作室</b><span>编辑机理规格，逐帧核验弯箭头；导出离线页面、每帧 SVG 与 CDXML。</span></a>
       </div>
 
+      </div>
+      <div class="stats" id="stats"></div>
       <h2 class="sec">精选专题 <small><a href="#library">全部 →</a></small></h2>
       <div class="cards" id="featured"></div>
     </section>
@@ -89,7 +89,7 @@
         <a class="btn ghost icon-btn" href="#library" aria-label="返回专题列表" title="返回专题列表">__I_LEFT__</a>
         <div class="t"><b id="rd-title"></b><span id="rd-meta"></span></div>
         <button class="btn" type="button" id="rd-studio" hidden>__I_ARROW__在工作室打开</button>
-        <button class="btn" type="button" id="rd-cdxml" hidden>__I_DOWN__ChemDraw</button>
+        <button class="btn" type="button" id="rd-cdxml" hidden>__I_DOWN__CDXML</button>
         <button class="btn" type="button" id="rd-html">__I_DOWN__HTML</button>
         <button class="btn ghost icon-btn" type="button" id="rd-prev" aria-label="上一个专题" title="上一个专题">__I_UP__</button>
         <button class="btn ghost icon-btn" type="button" id="rd-next" aria-label="下一个专题" title="下一个专题">__I_DOWNARR__</button>
@@ -112,12 +112,12 @@
             <div class="field"><label for="m-hl">追踪圈（映射号:颜色）</label><input class="input sm" id="m-hl" placeholder="1:purple,4:teal" spellcheck="false" autocomplete="off" style="height:44px"></div>
           </div>
           <div class="chips" id="m-ex"></div>
-          <div><button class="btn pri" id="m-draw" type="button">编辑结构 · ReShiki</button></div>
+          <div><button class="btn pri" id="m-draw" type="button">__I_PEN__编辑结构</button></div>
           <div class="figure" id="m-fig">
             <div class="fig-tools">
               <button class="btn icon-btn" type="button" id="m-copy" title="拷贝 SMILES" aria-label="拷贝 SMILES">__I_COPY__</button>
               <button class="btn" type="button" id="m-svg">__I_DOWN__SVG</button>
-              <button class="btn" type="button" id="m-cdxml">__I_DOWN__ChemDraw</button>
+              <button class="btn" type="button" id="m-cdxml">__I_DOWN__CDXML</button>
             </div>
             <div id="m-svgbox"></div>
           </div>
@@ -134,8 +134,8 @@
             <div class="groups" id="m-groups"></div>
           </div>
           <div class="panel pad pc" id="m-pc" hidden>
-            <div class="pc-h"><p class="tag" style="margin:0">PubChem 核对</p><button class="btn sm" type="button" id="m-pc-go">__I_GLOBE__查询</button></div>
-            <div id="m-pc-body"><p class="tiny" style="margin:8px 0 0">用 PubChem 的记录核对本地算出的分子式、分子量与描述符。</p></div>
+            <div class="pc-h"><p class="tag" style="margin:0">数据库核对</p><button class="btn sm" type="button" id="m-pc-go">__I_GLOBE__查询</button></div>
+            <div id="m-pc-body"><p class="tiny" style="margin:8px 0 0">用数据库记录核对本地算出的分子式、分子量与描述符。</p></div>
           </div>
         </div>
       </div>
@@ -159,7 +159,7 @@
       <div class="field"><label for="r-rx">反应 SMILES（反应物&gt;&gt;产物，或 反应物&gt;试剂&gt;产物）</label><input class="input" id="r-rx" value="CC(=O)O.OCC>>CC(=O)OCC.O" spellcheck="false" autocomplete="off" autocapitalize="off"></div>
       <div class="chips" id="r-ex" style="margin-top:12px"></div>
       <div class="rs-actions">
-        <button class="btn pri" type="button" id="r-draw">编辑反应图 · ReShiki</button>
+        <button class="btn pri" type="button" id="r-draw">__I_PEN__编辑反应图</button>
         <button class="btn" type="button" id="rs-resume">打开画布</button>
         <span class="muted">本地编辑 · RSK / CDXML / SVG</span>
       </div>
@@ -174,12 +174,12 @@
           <p class="rx-hint">把下载的 JSON 放在研究包或源码根目录，在该目录运行下方命令生成 ZIP 报告。首次安装 Python 扩展需要联网，分析在本地完成。</p>
           <div class="rx-options">
             <label class="switch"><input id="r-map" type="checkbox">自动原子映射</label>
-            <label class="switch"><input id="r-edit" type="checkbox">ReShiki 可编辑图</label>
+            <label class="switch"><input id="r-edit" type="checkbox">可编辑反应图 (.rsk)</label>
             <label class="switch"><input id="r-nmr" type="checkbox">产物 NMR 预测</label>
           </div>
           <div class="rx-options"><button type="button" class="btn pri" id="r-workflow">下载工作流</button>
             <button type="button" class="btn" id="r-command">拷贝执行命令</button></div>
-          <pre id="r-command-text"></pre>
+          <pre>ochem research --input workflow.json -o report.zip</pre>
         </details>
       </div>
 
@@ -195,7 +195,7 @@
 
     <!-- 机理工作室 -->
     <section class="view" id="view-studio" aria-label="机理工作室">
-      <div class="page-h"><div><p class="eyebrow" data-i18n>Mechanism Studio</p><h1>机理工作室</h1><p>编辑机理规格 JSON，逐帧核验弯箭头的电子账。全部通过后，可导出单文件离线页面、每帧 SVG 和 ChemDraw 可编辑的 CDXML。</p></div></div>
+      <div class="page-h"><div><p class="eyebrow" data-i18n>Mechanism Studio</p><h1>机理工作室</h1><p>编辑机理规格 JSON，逐帧核验弯箭头的电子账。全部通过后，可导出单文件离线页面、每帧 SVG 和 可编辑的 CDXML。</p></div></div>
       <form class="ai-bar" id="s-ai" hidden autocomplete="off">
         <span class="ai-mark">__I_SPARK__</span>
         <input id="s-ai-task" placeholder="描述一个反应，让模型起草机理规格，例如：乙醛在稀 NaOH 中的羟醛加成，画到 3-羟基丁醛" spellcheck="false" aria-label="反应描述">
@@ -243,14 +243,14 @@
         <div class="panel set-card" id="set-lk-card">
           <div class="set-head">
             <span class="set-ic">__I_GLOBE__</span>
-            <div><h3>化学数据库查询</h3><p>按名称查结构，并用 PubChem 的记录核对分子式、分子量与描述符。只发送你输入的名称或 SMILES，不需要账号。</p></div>
+            <div><h3>化学数据库查询</h3><p>按名称查结构，并用数据库记录核对分子式、分子量与描述符。只发送你输入的名称或 SMILES，不需要账号。</p></div>
             <label class="switch big" title="化学数据库查询"><input type="checkbox" id="set-lk" aria-label="打开化学数据库查询"></label>
           </div>
           <ul class="srcs">
-            <li><b>OPSIN</b><span>EMBL-EBI · IUPAC 系统命名 → 结构</span><code>www.ebi.ac.uk</code></li>
-            <li><b>PubChem</b><span>NIH / NCBI · 俗名查找与性质核对</span><code>pubchem.ncbi.nlm.nih.gov</code></li>
+            <li><b>系统命名</b><span>EMBL-EBI · IUPAC 系统命名 → 结构</span><code>www.ebi.ac.uk</code></li>
+            <li><b>物性记录</b><span>NIH / NCBI · 俗名查找与性质核对</span><code>pubchem.ncbi.nlm.nih.gov</code></li>
           </ul>
-          <p class="tiny" style="margin:0">打开后：分子工作台顶部出现「按名称查结构」，右侧多一张「PubChem 核对」。</p>
+          <p class="tiny" style="margin:0">打开后：分子工作台顶部出现「按名称查结构」，右侧多一张「数据库核对」。</p>
         </div>
 
         <div class="panel set-card" id="set-ai-card">
@@ -261,8 +261,8 @@
           </div>
           <div class="set-body" id="set-ai-body">
             <div class="seg" role="radiogroup" aria-label="模型来源" id="set-prov">
-              <button type="button" role="radio" data-p="anthropic">Claude</button>
-              <button type="button" role="radio" data-p="openai">OpenAI 兼容接口</button>
+              <button type="button" role="radio" data-p="anthropic">Messages API</button>
+              <button type="button" role="radio" data-p="openai">聊天补全接口</button>
             </div>
             <div class="chips" id="set-presets"></div>
             <div class="set-fields">
@@ -290,7 +290,7 @@
 
     <!-- 关于 -->
     <section class="view" id="view-about" aria-label="关于与许可">
-      <div class="panel about-hero">__LOGO__<div><p class="eyebrow" style="margin-bottom:6px">Version __VERSION__ · Build __BUILD__</p><h1>有机化学图解</h1><p>Organic Chemistry Graph：逐帧核验的有机反应机理、零依赖化学引擎、MCP 服务器、Agent Skill 与 ChemDraw 可编辑导出。整个 App 是一个离线文件，不联网也能用；联网查询与模型 API 都是可选的，默认关闭。</p></div></div>
+      <div class="panel about-hero">__LOGO__<div><p class="eyebrow" style="margin-bottom:6px">Version __VERSION__ · Build __BUILD__</p><h1>有机化学图解</h1><p>绘制分子，核对反应守恒，逐帧检查弯箭头和电子去向。绘图和分析默认离线运行。</p></div></div>
       <h2 class="sec">许可 <small data-i18n>LICENSING</small></h2>
       <div class="cols">
         <div class="panel lic"><h3>代码 · AGPL-3.0-only</h3><p>引擎（core/）、MCP 服务器、Skill 脚本、工具与本 App 的代码。修改后通过网络提供服务，也要公开对应源码。v1.0.0 及更早版本仍按 MIT 许可。</p></div>
@@ -298,25 +298,16 @@
       </div>
       <h2 class="sec">在终端里使用 <small>同一套引擎</small></h2>
       <div class="cols">
-        <div class="panel lic"><h3>MCP 服务器（21 个工具）</h3><p>Claude、Codex、Cursor、Gemini 等客户端可直接调用核验与导出。</p><div class="cmd"><code>claude mcp add --scope user organic-chemistry-graph -- node /ABS/PATH/mcp/server.mjs</code><button type="button" data-copy>拷贝</button></div></div>
-        <div class="panel lic"><h3>Agent Skill 与 ChemDraw Skill</h3><p>在仓库里一条命令安装两个 Skill 和 ChemDraw 运行环境。</p><div class="cmd"><code>node tools/install.mjs --with-chemdraw</code><button type="button" data-copy>拷贝</button></div></div>
+        <div class="panel lic"><h3>MCP 服务器（21 个工具）</h3><p>连接本地客户端，直接调用结构分析、核验和导出。</p><div class="cmd"><code>organic-chemistry-reaction-mcp</code><button type="button" data-copy>拷贝</button></div></div>
+        <div class="panel lic"><h3>工作流安装</h3><p>在项目根目录安装本地工作流。</p><div class="cmd"><code>node tools/install.mjs</code><button type="button" data-copy>拷贝</button></div></div>
       </div>
-      <h2 class="sec">致谢 <small data-i18n>Credits</small></h2>
-      <ul class="credits panel pad">
-        <li><b>ReShiki 0.18.0</b><span class="muted">© 2026 Ameyanagi and ReShiki contributors · MIT<br>
-          <button class="btn" type="button" id="rs-notices">下载许可与第三方声明</button>
-          <a href="https://github.com/Ameyanagi/ReShiki/tree/v0.18.0">ReShiki</a> ·
-          <a href="https://github.com/Ameyanagi/ReShiki/tree/v0.18.0/data/nmr">nmrshiftdb2</a> ·
-          <a href="https://raw.githubusercontent.com/Ameyanagi/ReShiki/v0.18.0/data/nmr/index.tsv">index.tsv</a> ·
-          <a href="https://github.com/Ameyanagi/ReShiki/blob/v0.18.0/licenses/nmrshiftdb2/DATABASE-LICENSE.txt">Database License</a>
-        </span></li>
-        <li><b>ChemDraw Skill</b><span class="muted">ZiChenWang114514/chemdraw-skill（AGPL-3.0 / CC BY-SA 4.0），合并在仓库 chemdraw/，提供 CDXML 读回与期刊样式。</span></li>
-        <li><b>NVKChem</b><span class="muted">专题页的第二套矢量画法。</span></li>
-        <li><b>OPSIN · PubChem</b><span class="muted">命名解析与公共化合物数据。MCP 服务器使用；App 里要在「联网与模型」打开后才会调用。</span></li>
-        <li><b>RDKit / Ertl</b><span class="muted">官能团、TPSA 与 Morgan 指纹算法的思路来源（本库为独立实现）。</span></li>
-      </ul>
+
+      <div class="notices panel pad">
+        <div><h3>第三方许可</h3><p>绘图组件、字体与光谱参考数据保留各自的许可和署名。</p></div>
+        <button class="btn" type="button" id="rs-notices">__I_DOWN__下载许可与第三方声明</button>
+      </div>
       <div style="display:flex;gap:10px;margin-top:22px;flex-wrap:wrap">
-        <a class="btn" href="https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction">__I_EXT__GitHub 仓库</a>
+        <a class="btn" href="https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction">__I_EXT__项目源码</a>
         <a class="btn" href="https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases">__I_EXT__版本发布</a>
         <a class="btn" href="https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/">__I_EXT__在线网站</a>
       </div>
@@ -331,26 +322,26 @@
   </div>
 </div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
-<dialog id="rs-dialog" aria-label="ReShiki">
+<dialog id="rs-dialog" aria-label="结构画布">
   <div class="rs-bar">
-    <button type="button" id="rs-close" class="btn">返回工作台</button>
-    <strong>ReShiki <span id="rs-dirty" hidden>●</span></strong>
+    <button type="button" id="rs-close" class="btn">__I_LEFT__返回工作台</button>
+    <strong>__LOGO__<span>有机化学图解</span> <span id="rs-dirty" hidden>●</span></strong>
     <output id="rs-analysis" aria-live="polite"></output>
     <input type="file" id="rs-file" accept=".rsk,.cdxml,.cdx,.mol,.rxn,.smi,.rsmi" hidden>
-    <button type="button" id="rs-open" data-rs-action class="btn">打开文件</button>
+    <button type="button" id="rs-open" data-rs-action class="btn">__I_FOLDER__打开文件</button>
     <div class="rs-formats">
       <select id="rs-output" data-rs-action aria-label="导出格式">
         <option value="rsk">.rsk</option><option value="svg">SVG</option><option value="cdxml">CDXML</option>
         <option value="cdx">CDX</option><option value="png">PNG</option><option value="mol">MOL</option>
         <option value="rxn">RXN</option><option value="rsmi">RSMI</option>
       </select>
-      <button type="button" id="rs-save" data-rs-action class="btn">导出</button>
+      <button type="button" id="rs-save" data-rs-action class="btn">__I_DOWN__导出</button>
     </div>
     <button type="button" id="rs-use-smiles" data-rs-action class="btn">分析分子</button>
     <button type="button" id="rs-use-rsmi" data-rs-action class="btn pri">核对反应</button>
   </div>
   <div role="status" id="rs-note"></div>
-  <div class="rs-viewport"><iframe id="rs-frame" title="ReShiki"></iframe></div>
+  <div class="rs-viewport"><iframe id="rs-frame" title="结构画布"></iframe></div>
 </dialog>
 <!--__EDITOR_PAYLOAD__-->
 

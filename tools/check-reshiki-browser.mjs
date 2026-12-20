@@ -1,5 +1,5 @@
 // Optional end-to-end smoke test. Install Playwright and its Chromium binary first.
-// node tools/check-reshiki-browser.mjs dist/OCG-ReShiki-2.3.0/app.html
+// node tools/check-reshiki-browser.mjs dist/Organic-Chemistry-Studio-2.4.0/app.html
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
@@ -39,8 +39,11 @@ async function closeAfter(id) {
 
 try {
   await page.goto(href + '#reaction');
+  const visible = await page.locator('body').innerText();
+  assert.doesNotMatch(visible, /ReShiki|ChemDraw|NVKChem|RDKit|Chython/);
   await click('r-draw');
   await waitReady();
+  assert.doesNotMatch(await page.locator('#rs-dialog').innerText(), /ReShiki|ChemDraw|NVKChem/);
   await page.waitForFunction(() => document.querySelector('#rs-analysis').textContent.includes('酯化'));
   const native = await save('rsk');
   assert.ok(JSON.parse(native.toString()).drawing_style);

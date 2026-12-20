@@ -77,7 +77,7 @@
       }, 450);
     }
     const status = (message = '', error = false) => {
-      note.textContent = message;
+      note.textContent = message.replace(/ReShiki/gi, 'OCG').replace(/ChemDraw/gi, 'CDXML');
       note.classList.toggle('rs-error', error);
     };
     const setBusy = value => {
@@ -171,7 +171,7 @@
     }
     $('#rs-notices').onclick = async () => {
       const text = await unpack(payload('licenses'));
-      download('ReShiki-0.18.0-LICENSES.txt', 'text/plain;charset=utf-8', text);
+      download('OCG-LICENSES.txt', 'text/plain;charset=utf-8', text);
     };
     setBusy(false);
     return { open };

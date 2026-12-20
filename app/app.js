@@ -29,7 +29,7 @@
   const SEP = () => (isEN() ? ', ' : '、');
   const tx = (o, k) => (isEN() && o.en && o.en[k] != null ? o.en[k] : o[k]); // 数据里带英文版的字段
   const gname = g => (isEN() && g.en) || g.zh;
-  const appName = () => T('有机化学图解');
+  const appName = () => isEN() ? 'Organic Chemistry Graph' : 'Organic Chemistry Graph · ' + T('有机化学图解');
   function applyLang() {
     document.documentElement.lang = isEN() ? 'en' : 'zh-CN';
     O.setLang(I18.lang);
@@ -143,10 +143,10 @@
   const totalChecks = DATA.topics.reduce((n, t) => n + t.checks.split(/\s*·\s*/).reduce((m, p) => m + (+p.split('/')[0] || 0), 0), 0);
   function renderHome() {
     $('#stats').innerHTML = [
-      [DATA.topics.length, T('个逐帧核验的机理专题')],
-      [totalChecks, T('项结构与弯箭头核验')],
-      [21, T('个 MCP 工具，共用同一引擎')],
-      [0, T('个网络请求：完全离线')],
+      [DATA.topics.length, T('核验专题')],
+      [totalChecks, T('结构与弯箭头核验')],
+      [21, T('本地工具')],
+      [0, T('网络请求')],
     ].map((s, i) => '<div class="stat"' + (i === 3 ? ' id="stat-net"' : '') + '><b>' + s[0] + '<small></small></b><span>' + s[1] + '</span></div>').join('');
     $('#featured').innerHTML = DATA.featured.map(id => card(byId[id])).join('');
   }
@@ -272,6 +272,11 @@
     $('#m-hl').value = /:\d/.test(ex[1]) ? '1:purple,4:teal' : '';
     runMol();
   });
+  $('#home-ethanol').onclick = () => {
+    $('#m-smi').value = 'CCO';
+    $('#m-hl').value = '';
+    go('molecule');
+  };
   let molShown = false;
   let mol = { svg: '', smi: '', a: null, d: null, tab: 'ir' };
   function highlights() {
@@ -350,11 +355,12 @@
   function workflowOptions() {
     return { map: $('#r-map').checked, reshiki: $('#r-edit').checked, nmr: $('#r-nmr').checked };
   }
+  let runCommands = '';
   function workflowCommand() {
     const opts = workflowOptions();
     const extras = [opts.map && 'mapping', (opts.reshiki || opts.nmr) && 'reshiki'].filter(Boolean).join(',') || 'rdkit';
     const pkg = DATA.kit ? './organic_chemistry_reaction-' + DATA.version + '-py3-none-any.whl' : '.';
-    $('#r-command-text').textContent = 'python -m pip install "' + pkg + '[node,' + extras + ']"\nochem research --input workflow.json -o report.zip';
+    runCommands = 'python -m pip install "' + pkg + '[node,' + extras + ']"\nochem research --input workflow.json -o report.zip';
   }
   $$('.rx-options input').forEach(el => el.addEventListener('change', workflowCommand));
   workflowCommand();
@@ -362,7 +368,7 @@
     const workflow = { schema: 'ocg-workflow/1', ...workflowOptions(), reactions: [$('#r-rx').value.trim()] };
     download('workflow.json', 'application/json', JSON.stringify(workflow, null, 2));
   });
-  $('#r-command').addEventListener('click', () => copy($('#r-command-text').textContent, T('命令')));
+  $('#r-command').addEventListener('click', () => copy(runCommands, T('命令')));
   $('#r-neighbors').addEventListener('click', e => {
     const b = e.target.closest('button');
     if (b) { $('#r-rx').value = b.dataset.rxn; runRx(); $('#r-rx').focus(); }
@@ -398,6 +404,7 @@
     } catch (e) { out.innerHTML = '<p class="err" style="color:var(--bad);margin:0">' + esc(errMsg(e)) + '</p>'; }
   }
   $('#r-rx').addEventListener('input', runRx);
+  $('#home-draw').onclick = () => canvasEditor.open();
   const canvasEditor = window.OCGEditor.install({
     $, T, download,
     inspect(format, value) {
@@ -542,7 +549,7 @@
     const can = rep.ok && rep.frames.length > 0;
     v.innerHTML = ring(rep.ok, s.total ? s.passed / s.total : 0) +
       '<div><b>' + (rep.ok ? T('核验通过') : T('核验未通过')) + '</b><span>' + esc((spec.title || spec.id || T('未命名机理')) + ' · ' + T('{passed}/{total} 项 · {errors} 错误 · {warnings} 提醒', s)) + '</span></div>' +
-      '<div class="acts"><button class="btn" type="button" id="s-dl-html"' + (can ? '' : ' disabled') + '>' + I.down + T('离线页面') + '</button><button class="btn" type="button" id="s-dl-cdx"' + (can ? '' : ' disabled') + '>' + I.down + 'ChemDraw</button><button class="btn" type="button" id="s-dl-svg"' + (rep.frames.length ? '' : ' disabled') + '>' + I.down + T('本帧 SVG') + '</button></div>';
+      '<div class="acts"><button class="btn" type="button" id="s-dl-html"' + (can ? '' : ' disabled') + '>' + I.down + T('离线页面') + '</button><button class="btn" type="button" id="s-dl-cdx"' + (can ? '' : ' disabled') + '>' + I.down + 'CDXML</button><button class="btn" type="button" id="s-dl-svg"' + (rep.frames.length ? '' : ' disabled') + '>' + I.down + T('本帧 SVG') + '</button></div>';
     $('#s-dl-html').onclick = exportHtml;
     $('#s-dl-cdx').onclick = exportCdxml;
     $('#s-dl-svg').onclick = exportFrameSvg;
@@ -659,12 +666,12 @@
     renderNet();
   }
   function netErr(e) {
-    const m = errMsg(e);
+    const m = errMsg(e).replace(/OPSIN|PubChem/g, T('数据库'));
     return /Failed to fetch|NetworkError|Load failed/i.test(m) ? T('网络不通，或请求被浏览器拦截') : m;
   }
   function renderNetStat() {
     const el = $('#stat-net');
-    if (el) el.innerHTML = '<b>' + net.count + '<small></small></b><span>' + (netOn() ? T('个网络请求：本次会话（联网功能已打开）') : T('个网络请求：完全离线')) + '</span>';
+    if (el) el.innerHTML = '<b>' + net.count + '<small></small></b><span>' + (netOn() ? T('本次网络请求') : T('网络请求')) + '</span>';
   }
   function fillModels() {
     const list = net.models[net.cfg.provider] || [];
@@ -821,13 +828,13 @@
   });
   onShow.settings = () => renderNet();
 
-  // 分子工作台：按名称查结构、PubChem 核对
+  // 分子工作台：按名称查结构、数据库核对
   let pc = { smi: '', data: undefined };
   function renderPc() {
     const box = $('#m-pc-body');
-    if (!box || pc.data === undefined || pc.smi !== mol.smi || !mol.a) { if (box) box.innerHTML = '<p class="tiny" style="margin:8px 0 0">' + T('用 PubChem 的记录核对本地算出的分子式、分子量与描述符。') + '</p>'; return; }
+    if (!box || pc.data === undefined || pc.smi !== mol.smi || !mol.a) { if (box) box.innerHTML = '<p class="tiny" style="margin:8px 0 0">' + T('用数据库记录核对本地算出的分子式、分子量与描述符。') + '</p>'; return; }
     const d = pc.data, a = mol.a, ds = mol.d;
-    if (!d) { box.innerHTML = '<p class="tiny" style="margin:10px 0 0">' + T('PubChem 里没有这个结构（离子、反应中间体或新化合物常查不到）。') + '</p>'; return; }
+    if (!d) { box.innerHTML = '<p class="tiny" style="margin:10px 0 0">' + T('数据库中没有这个结构（离子、反应中间体或新化合物常查不到）。') + '</p>'; return; }
     const tag = (ok, t) => '<span class="m ' + (ok == null ? 'neutral' : ok ? 'ok' : 'bad') + '">' + esc(t) + '</span>';
     const fOk = O.sameFormula(d.formula, a.formula);
     const dmw = d.mw != null ? Math.abs(d.mw - a.molecularWeight) : null;
@@ -844,7 +851,7 @@
   $('#m-pc-go').addEventListener('click', async () => {
     if (!mol.smi || !mol.a) { toast(T('先输入一个能解析的 SMILES'), 'bad'); return; }
     const btn = $('#m-pc-go'), s = mol.smi;
-    btn.disabled = true; $('#m-pc-body').innerHTML = '<p class="tiny" style="margin:10px 0 0">' + T('正在查询 PubChem…') + '</p>';
+    btn.disabled = true; $('#m-pc-body').innerHTML = '<p class="tiny" style="margin:10px 0 0">' + T('正在查询数据库…') + '</p>';
     try { const d = O.parsePubchem(await netFetch(O.pubchemSmilesRequest(s))); pc = { smi: s, data: d }; renderPc(); }
     catch (e) { $('#m-pc-body').innerHTML = '<p class="tiny bad" style="margin:10px 0 0">' + esc(netErr(e)) + '</p>'; }
     finally { btn.disabled = false; }
@@ -860,7 +867,7 @@
       $('#m-smi').value = r.smiles; $('#m-hl').value = '';
       if (r.source === 'PubChem') pc = { smi: r.smiles, data: r };
       runMol();
-      toast(T('{source} 找到了：{smiles}', r));
+      toast(T('已载入 {smiles}', r));
     } catch (err) { toast(netErr(err), 'bad'); }
     finally { btn.disabled = false; btn.textContent = T('查找'); }
   });

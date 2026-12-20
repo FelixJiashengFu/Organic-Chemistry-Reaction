@@ -5,73 +5,163 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="有机化学图解：反应机理与合成路线的单文件交互页。结构式与弯箭头手绘成 SVG，分子式、元素与电荷守恒由脚本从画出的结构核验，离线可开。">
-<title>Organic Chemistry Graph｜有机化学图解</title>
+<title>Organic Chemistry Graph · 有机化学图解</title>
 <style>
 :root{
-  --paper:#f6f5f1; --surface:#ffffff; --surface-2:#efede7;
-  --ink:#1c1e22; --ink-soft:#5c6068; --rule:#dbd7cc;
-  --accent:#c23b28; --wash:#f6e3de; --link:#2a66ad; --arrow:#e24b4a;
-  --p-fill:#eeedfe; --p-line:#534ab7; --t-fill:#e1f5ee; --t-line:#0f6e56;
-  --display:"Songti SC","Noto Serif CJK SC","Source Han Serif SC",Georgia,"Times New Roman","STSong","SimSun",serif;
-  --body:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC","Hiragino Sans GB",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --mono:ui-monospace,SFMono-Regular,"Cascadia Mono",Consolas,"Liberation Mono",Menlo,monospace;
+  --paper:#eef7ff; --ink:#073466; --ink-soft:#3b5877; --accent:#005fc9; --link:#0059bc; --aqua:#09aeaf;
+  --surface:rgba(255,255,255,.65); --surface-2:rgba(219,237,255,.64); --rule:rgba(40,100,154,.17);
+  --rim:rgba(255,255,255,.9); --wash:rgba(0,103,228,.09); --glow:rgba(255,255,255,.76);
+  --shade:0 12px 36px -15px rgba(7,52,102,.22),0 2px 5px rgba(7,52,102,.04);
+  --lens:radial-gradient(ellipse 63% 93% at 104% 0%,#68c9ff77,transparent 72%),radial-gradient(ellipse 70% 62% at 4% 94%,#6de5d839,transparent 70%),linear-gradient(145deg,#fcfeff,#e1f1ff 62%,#f1fbff);
+  --glass:linear-gradient(142deg,var(--glow),transparent 55%),var(--surface);
+  --body:-apple-system,BlinkMacSystemFont,"Segoe UI Variable","Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;
+  --mono:ui-monospace,"SFMono-Regular","Cascadia Mono",Consolas,Menlo,monospace;
+  color-scheme:light;
 }
-@media (prefers-color-scheme:dark){:root{
-  --paper:#111316; --surface:#181b20; --surface-2:#1f2329; --ink:#e9e7e2; --ink-soft:#9ca1a9; --rule:#2c3138;
-  --accent:#ff7b62; --wash:#2f1a16; --link:#6ea8ff; --arrow:#ff6b66;
-  --p-fill:#3c3489; --p-line:#afa9ec; --t-fill:#085041; --t-line:#5dcaa5; color-scheme:dark;
+@media(prefers-color-scheme:dark){:root{
+  --paper:#06162a; --ink:#ecf6ff; --ink-soft:#b2cbe2; --accent:#86cbff; --link:#88d9ff;
+  --surface:rgba(11,35,62,.71); --surface-2:rgba(41,80,116,.46); --rule:rgba(163,210,249,.19);
+  --rim:rgba(209,238,255,.19); --wash:rgba(73,166,255,.16); --glow:rgba(129,201,255,.09);
+  --shade:0 15px 35px -12px #020b1799,0 1px 5px #020b1722;
+  --lens:radial-gradient(ellipse 63% 93% at 104% 0%,#0059b487,transparent 72%),radial-gradient(ellipse 70% 62% at 4% 94%,#006f6e50,transparent 70%),linear-gradient(145deg,#08111e,#092443 65%,#071b30);
+  color-scheme:dark;
 }}
 *{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.75;-webkit-font-smoothing:antialiased}
-.wrap{max-width:920px;margin:0 auto;padding-inline:20px}
-i{font-style:italic}
-header{padding-block:54px 38px;border-bottom:1px solid var(--rule)}
-.brand{font-family:var(--mono);font-size:11.5px;letter-spacing:.16em;color:var(--accent);margin:0 0 26px}
-h1{font-family:var(--display);font-weight:600;font-size:clamp(30px,6.5vw,52px);line-height:1.15;letter-spacing:-.01em;margin:0 0 18px;text-wrap:balance}
-header p{color:var(--ink-soft);max-width:64ch;margin:0;font-size:16px}
-.legend{display:flex;flex-wrap:wrap;gap:10px;margin:24px 0 0;padding:0;list-style:none}
-.legend li{font-size:12.5px;background:var(--surface);border:1px solid var(--rule);border-radius:999px;padding:4px 13px 4px 10px;display:inline-flex;align-items:center;gap:8px}
-.sw{display:inline-block;width:13px;height:13px;border-radius:50%}
+html{scroll-padding-block-start:20px;background:var(--paper)}
+body{margin:0;color:var(--ink);font:15px/1.7 var(--body);-webkit-font-smoothing:antialiased;isolation:isolate}
+.optics{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:-1;background:var(--lens)}
+.optics::before,.optics::after{content:"";position:absolute;border-radius:50%;border:1.5px solid var(--rim);background:linear-gradient(155deg,#0067e426 8%,transparent 35%,#ffffff12 53%,#09aeaf22 91%);box-shadow:inset 3px 4px 9px var(--rim),inset 0 15px 40px #4ca5fc21,inset -4px -3px 12px #09aeaf25,0 7px 50px #0067e414;transform:rotate(-32deg)}
+.optics::before{width:119vw;height:52vw;right:-40vw;top:-22vw}
+.optics::after{width:118vw;height:48vw;left:-73vw;top:42vh;transform:rotate(-39deg)}
+.wrap{max-width:1160px;margin:auto;padding-inline:clamp(16px,4vw,48px)}
+a{color:var(--link);text-underline-offset:3px}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.6}
+:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+code,pre{font-family:var(--mono);font-size:.93em}
+code{border-radius:5px;padding:1px 4px;background:var(--surface-2);overflow-wrap:anywhere}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;padding:26px 0 30px}
+.identity,.links{display:flex;align-items:center;gap:12px}
+.identity{font-weight:700;color:var(--ink);line-height:1.25;text-decoration:none;letter-spacing:-.02em}
+.identity small{display:block;color:var(--ink-soft);font-weight:500;letter-spacing:.09em;margin-top:3px;font-size:12px}
+.identity svg{width:40px;height:40px;color:var(--accent);flex:none}
+.links{gap:clamp(12px,2vw,26px);font-size:14px;font-weight:550;flex-wrap:wrap}
+.links a{color:var(--ink);text-decoration:none}
+.links a:hover{color:var(--link);text-decoration:underline}
+.links [aria-current]{color:var(--accent)}
+h1,h2,h3{line-height:1.3;text-wrap:balance}
+h1{font-size:clamp(32px,4.5vw,49px);line-height:1.22;letter-spacing:-.025em;margin:10px 0 14px}
+header p{margin:0;color:var(--ink-soft);max-width:64ch;font-size:16px}
+main{padding-block:24px 12px}
+.card,.pane,.toolbar,.codebox,.tw.box{background:var(--glass);box-shadow:inset 0 1px 0 var(--rim),var(--shade);border:1px solid var(--rim);border-radius:24px;min-width:0}
+@supports((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .pane,.toolbar,.codebox,.card{-webkit-backdrop-filter:blur(23px) saturate(135%);backdrop-filter:blur(23px) saturate(135%)}
+}
+.note{margin:24px 0 0;color:var(--ink-soft);font-size:13px}
+footer{margin-top:30px;border-top:1px solid var(--rule);padding-block:22px 44px;font-size:13px;color:var(--ink-soft)}
+@media(max-width:680px){
+  .topline{padding:20px 0;gap:16px}
+  .identity svg{width:36px;height:36px}
+  .links{font-size:13px;gap:20px}
+  .links a{padding-block:4px}
+  header p{font-size:15px}
+  .card,.pane,.toolbar,.codebox,.tw.box{border-radius:20px}
+  .optics::before{width:170vw;height:100vw;top:-30vw;right:-60vw}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+@media(prefers-reduced-transparency:reduce){.optics{display:none}.card,.pane,.toolbar,.codebox,.tw.box{background:var(--paper);border-color:var(--rule)}}
+@media print{.optics{display:none}.wrap{max-width:none;padding:0}.card,.codebox,.pane{break-inside:avoid;box-shadow:none;border-color:var(--rule)}}
+:root{--p-line:#8465dd;--p-fill:#dacfffad;--t-line:#009a96;--t-fill:#6eecd7a1;--arrow:#dc503a}
+@media(prefers-color-scheme:dark){:root{--p-line:#c3b6ff;--p-fill:#6750b5;--t-line:#5ef6df;--t-fill:#086866;--arrow:#ff9179}}
+.hero{display:grid;grid-template-columns:1.14fr 1fr;gap:clamp(16px,3vw,56px);align-items:center;margin:12px 0 18px}
+.hero p{max-width:29em;line-height:1.85}
+.legend{display:flex;gap:12px 22px;flex-wrap:wrap;font-size:13px;color:var(--ink-soft);padding:0;margin:18px 0 0;list-style:none}
+.legend li{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%}
 .sw-p{background:var(--p-fill);border:1px solid var(--p-line)}
 .sw-t{background:var(--t-fill);border:1px solid var(--t-line)}
-.sw-a{width:22px;height:0;border-radius:0;border-top:2px solid var(--arrow)}
-main{padding-block:34px 20px}
-.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:26px}
-.toolbar input[type=search]{flex:1 1 220px;font:14px var(--body);padding:8px 12px;border:1px solid var(--rule);border-radius:7px;background:var(--surface);color:var(--ink)}
-.toolbar input[type=search]:focus{outline:2px solid var(--link);outline-offset:1px}
-.filters{display:flex;flex-wrap:wrap;gap:6px}
-.filters button{font:12.5px var(--body);border:1px solid var(--rule);background:var(--surface);color:var(--ink-soft);border-radius:999px;padding:4px 12px;cursor:pointer}
-.filters button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
-.section{margin-top:32px}.section:first-of-type{margin-top:0}
-.group{font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;color:var(--ink-soft);margin:0 0 14px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
-a.card{display:block;background:var(--surface);border:1px solid var(--rule);border-left:3px solid var(--accent);border-radius:7px;padding:22px 24px;text-decoration:none;color:inherit;min-width:0}
-a.card:hover{background:var(--surface-2)}
-a.card:focus-visible{outline:2px solid var(--link);outline-offset:3px}
-.tag{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;color:var(--accent);background:var(--wash);padding:3px 8px;border-radius:4px;display:inline-block}
-a.card h2{font-family:var(--display);font-weight:600;font-size:21px;line-height:1.4;margin:14px 0 8px}
-a.card p{color:var(--ink-soft);font-size:13.5px;margin:0 0 14px}
-.open{color:var(--accent);font-size:13px;font-weight:600}
+.sw-a{width:auto;height:auto;font-size:23px;line-height:1;font-weight:700;color:var(--arrow)}
+.feature{position:relative;isolation:isolate;display:grid;align-items:center;color:var(--ink);text-decoration:none;padding:12px 18px 15px;border-radius:34px;border:1px solid var(--rim);background:linear-gradient(125deg,var(--glow),#0067e408 52%,#09aeaf22);box-shadow:inset 0 2px 5px var(--rim),inset 1px -1px 9px #09aeaf3d,var(--shade);overflow:hidden}
+.feature::before,.feature::after{content:"";z-index:-1;position:absolute;inset:-35% -24% 6% 44%;border-radius:50%;border:2px solid var(--rim);transform:rotate(-36deg);background:linear-gradient(155deg,#68eae782,transparent 58%,#3397f12e);box-shadow:inset -6px 4px 18px var(--rim),inset 1px -3px 7px #a0d8ff6e,0 5px 40px #3a98da29}
+.feature::after{inset:51% 45% -16% -26%;background:linear-gradient(145deg,transparent 36%,#98d1ff55,#00c6cf54);transform:rotate(-24deg)}
+.feature svg{width:100%;max-height:206px;filter:drop-shadow(0 1px 2px var(--glow))}
+.feature span{display:flex;align-items:center;justify-content:space-between;padding:0 8px;letter-spacing:.015em;font-weight:600;font-size:14px}
+.feature b{display:grid;place-items:center;border-radius:50%;background:var(--surface);width:34px;height:34px;font-size:18px;color:var(--accent)}
+.feature:hover b{background:#0067e4;color:white}
+.toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:11px;margin:0 0 32px}
+.query{display:flex;align-items:center;flex:1 1 246px;min-width:0;gap:9px;padding-left:14px;background:var(--surface-2);border-radius:18px;box-shadow:inset 0 1px 3px #07346616}
+.query svg{width:18px;flex:none;color:var(--ink-soft)}
+.query:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+.toolbar input[type=search]{width:100%;min-width:0;font-size:14px;height:44px;padding:0 8px 0 0;border:0;background:none;outline:none}
+input::placeholder{color:var(--ink-soft)}
+.filters{display:flex;flex-wrap:wrap;gap:4px}
+.filters button{font:550 13px var(--body);border:0;background:transparent;color:var(--ink-soft);border-radius:999px;padding:10px 12px;min-height:40px}
+.filters button:hover{background:var(--wash);color:var(--accent)}
+.filters button.on{background:linear-gradient(164deg,#157af1,#0056c2);box-shadow:inset 0 1px 2px #b0dfff,0 3px 10px #0067e431;color:#fff;font-weight:600}
+.section{margin-top:34px}
+.group{font-size:16px;color:var(--ink);margin:0 0 14px;display:flex;align-items:center;gap:12px;font-weight:650}
+.group::before{content:"";width:22px;height:4px;flex:none;border-radius:2px;background:linear-gradient(95deg,#0067e4,#09aeaf)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
+a.card{display:flex;flex-direction:column;align-items:flex-start;padding:clamp(18px,2.5vw,28px);text-decoration:none;color:inherit;transition:transform .22s,box-shadow .22s}
+a.card:hover{transform:translateY(-3px);box-shadow:inset 0 1px 1px var(--rim),0 14px 30px #0067e41e,0 0 0 1px #0067e42b}
+.tag{color:var(--accent);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+a.card h2{font-size:clamp(18px,2vw,21px);line-height:1.42;margin:12px 0 8px}
+a.card p{color:var(--ink-soft);font-size:14px;margin:0 0 20px}
+.open{color:var(--accent);font-size:14px;font-weight:600;margin-top:auto}
 .hide{display:none!important}
-.count{font-family:var(--mono);font-size:11.5px;color:var(--ink-soft);margin:34px 0 0}
-.note{background:var(--surface-2);border-left:3px solid var(--rule);padding:14px 18px;margin:20px 0 0;font-size:13px;color:var(--ink-soft)}
-footer{border-top:1px solid var(--rule);margin-top:40px;padding-block:22px 48px;font-size:12px;color:var(--ink-soft)}
+.count{font-size:14px;color:var(--ink-soft);margin-top:32px}
+@media(max-width:760px){.hero{grid-template-columns:1fr;gap:22px;margin-bottom:0}.feature{padding:8px 12px 12px;border-radius:24px}.feature svg{max-height:162px}.feature span{font-size:13px}.filters{gap:2px}.filters button{padding-inline:10px}.toolbar{gap:8px}.topline{padding-bottom:14px}.section{margin-top:26px}}
 </style>
 </head>
 <body>
+<div class="optics" aria-hidden="true"></div>
 <header><div class="wrap">
-  <p class="brand">ORGANIC CHEMISTRY GRAPH</p>
-  <h1>每一根弯箭头，<br>都要对得上原子账。</h1>
-  <p>有机化学的反应机理与合成路线图解。脚本逐帧检查价键、分子式和电荷守恒。标有 NVKChem 的专题可切换两种画法，逐帧下载 SVG。每个专题都能离线打开。</p>
-  <ul class="legend">
-    <li><span class="sw sw-a"></span>弯箭头：一对电子的流向</li>
-    <li><span class="sw sw-p"></span><span class="sw sw-t"></span>紫 / 青圈：被追踪的原子</li>
-  </ul>
+  <div class="topline">
+    <a class="identity" href="./index.html"><svg viewBox="0 0 1024 1024" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <defs><linearGradient id="ocg-tile" x1=".17" y1="0" x2=".76" y2="1"><stop stop-color="#51cfff"/><stop offset=".44" stop-color="#107af0"/><stop offset="1" stop-color="#003dba"/></linearGradient><radialGradient id="ocg-glow" cx=".45" cy=".27" r=".68"><stop stop-color="white"/><stop offset="1" stop-color="#00c2cc"/></radialGradient></defs>
+      <rect x="45" y="45" width="934" height="934" rx="246" fill="url(#ocg-tile)"/><path d="M57 300Q53 57 300 57H724Q936 57 963 249Q787 135 569 300T57 495Z" fill="#e2ffff" opacity=".21"/>
+      <path d="M499 231 742 371 742 652 499 793 256 652 256 371Z" stroke="white" stroke-width="64"/><path d="M348 425V600M459 664l84 48M560 353l80 46M389 554Q457 381 647 487L598 489M647 487l-24-47" stroke="white" stroke-width="35"/><circle cx="742" cy="371" r="105" fill="url(#ocg-glow)" stroke="white" stroke-width="14"/>
+    </svg><span>Organic Chemistry Graph<small>有机化学图解</small></span></a>
+    <nav class="links" aria-label="主导航"><a href="./index.html" aria-current="page">专题库</a><a href="./playground/index.html">结构工作台</a><a href="./mcp/index.html">MCP 工具</a></nav>
+  </div>
+  <div class="hero">
+    <div>
+      <h1>看清结构，<br>读懂电子的流向。</h1>
+      <p>沿弯箭头学习 8 个反应专题，逐帧追踪原子、核对价键与电荷守恒。每个专题都能离线打开。</p>
+      <ul class="legend">
+        <li><span class="sw sw-a" aria-hidden="true">↷</span>一对电子的流向</li>
+        <li><span class="sw sw-p"></span><span class="sw sw-t"></span>追踪的原子</li>
+      </ul>
+    </div>
+    <a class="feature" href="./topics/diels-alder/index.html" aria-label="打开 Diels–Alder 协同环加成专题">
+      <svg viewBox="0 0 422 206" fill="none" aria-hidden="true">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 10 5 0 10 3 5Z" fill="var(--arrow)"/></marker>
+        </defs>
+        <g stroke-width="1.6">
+          <g fill="var(--p-fill)" stroke="var(--p-line)"><circle r="14" cx="102" cy="34"/><circle r="14" cx="316" cy="44"/></g>
+          <g fill="var(--t-fill)" stroke="var(--t-line)"><circle r="14" cx="164" cy="64"/><circle r="14" cx="366" cy="72"/></g>
+        </g>
+        <g stroke="currentColor" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m102 34-53 30v60l53 30m0-109L59 69m0 50 43 24M164 64v60m9-60v60m-4 0 42 24m-4 0v27m8-27v27"/>
+          <path d="M201 88h40m-10-6 10 6-10 6M316 44l50 28v57l-50 28-50-28V72Zm-39 34v45M366 129l36 21m-4 0v25m8-25v25"/>
+        </g>
+        <g fill="currentColor" font-size="21" font-weight="550" text-anchor="middle">
+          <text x="111" y="101">+</text><text x="211" y="197">O</text><text x="402" y="197">O</text>
+        </g>
+        <g stroke="var(--arrow)" stroke-width="2.8" stroke-linecap="round" marker-end="url(#arrow)">
+          <path d="M74 46Q20 32 40 91"/><path d="M77 145Q112 180 134 141"/><path d="M160 96Q129 81 135 50"/>
+        </g>
+      </svg>
+      <span>Diels–Alder 环加成 <b aria-hidden="true">↗</b></span>
+    </a>
+  </div>
 </div></header>
 
 <main class="wrap">
   <div class="toolbar" id="toolbar">
-    <input type="search" id="q" placeholder="搜索反应、试剂或关键词（如 Birch、E1cb、Diels、TPSA、PubChem…）" aria-label="检索专题与工具">
+    <label class="query"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" id="q" placeholder="搜索反应、试剂或关键词" aria-label="检索专题与工具"></label>
     <div class="filters" id="filters">
       <button type="button" data-cat="all" class="on">全部</button>
       <button type="button" data-cat="synth">合成与氧化</button>
@@ -116,13 +206,13 @@ footer{border-top:1px solid var(--rule);margin-top:40px;padding-block:22px 48px;
     <p class="group">03 / 羰基化学：酯化与羟醛缩合</p>
     <div class="cards">
       <a class="card" data-cat="carbonyl" data-kw="fischer 酯化 padped 乙酸 乙醇 乙酸乙酯 四面体中间体 酸催化 18o" href="./topics/fischer-esterification/index.html">
-        <span class="tag">分步机理 · 7 帧 · OCG / NVKChem · 核验 42/42</span>
+        <span class="tag">分步机理 · 7 帧 · 双视图 · 核验 42/42</span>
         <h2>PADPED 六步：乙酸 + 乙醇 → 乙酸乙酯</h2>
         <p>质子化、加成、去质子、质子化、消除、去质子。12 根弯箭头逐帧推出键级增减，并由脚本与下一帧的结构对照；青圈追踪乙醇氧，看它怎样留在酯里，而离去的水带走羧基上的氧。</p>
         <span class="open">打开专题 →</span>
       </a>
       <a class="card" data-cat="carbonyl" data-kw="aldol 羟醛 缩合 乙醛 巴豆醛 烯醇负离子 e1cb 脱水 共轭" href="./topics/aldol-condensation/index.html">
-        <span class="tag">分步机理 · 6 帧 · OCG / NVKChem · 核验 39/39</span>
+        <span class="tag">分步机理 · 6 帧 · 双视图 · 核验 39/39</span>
         <h2>烯醇负离子与 E1cb 脱水：乙醛 → 巴豆醛</h2>
         <p>碱催化下 α-去质子、C–C 亲核加成得 β-羟基醛，再经 E1cb 消除生成共轭 α,β-不饱和醛。6 帧 14 根弯箭头全部核对电子去向，紫 / 青 / 琥珀圈全程追踪 α-碳、羰基碳与离去羟基氧。</p>
         <span class="open">打开专题 →</span>
@@ -134,13 +224,13 @@ footer{border-top:1px solid var(--rule);margin-top:40px;padding-block:22px 48px;
     <p class="group">04 / 芳香取代与周环反应</p>
     <div class="cards">
       <a class="card" data-cat="arom" data-kw="eas 亲电芳香取代 苯 溴代 febr3 br2 wheland 芳鎓离子 凯库勒" href="./topics/eas-bromination/index.html">
-        <span class="tag">分步机理 · 4 帧 · OCG / NVKChem · 核验 21/21</span>
+        <span class="tag">分步机理 · 4 帧 · 双视图 · 核验 21/21</span>
         <h2>亲电芳香取代（EAS）：苯的 FeBr₃ 催化溴代</h2>
         <p>Lewis 酸极化 Br₂、苯环 π 键进攻形成 Wheland σ-络合物（芳鎓离子）、[FeBr₄]⁻ 夺质子恢复 6π 芳香六隅体。苯环采用凯库勒式逐键核验，5 根弯箭头全部对照通过。</p>
         <span class="open">打开专题 →</span>
       </a>
       <a class="card" data-cat="arom" data-kw="diels alder 环加成 4+2 丁二烯 丙烯醛 s-cis s-trans 协同 fmo woodward hoffmann" href="./topics/diels-alder/index.html">
-        <span class="tag">分步机理 · 3 帧 · OCG / NVKChem · 核验 11/11</span>
+        <span class="tag">分步机理 · 3 帧 · 双视图 · 核验 11/11</span>
         <h2>Diels–Alder [4+2] 协同环加成：丁二烯 + 丙烯醛</h2>
         <p>展示二烯体从优势 s-trans 转向活性 s-cis 构象，再经三根闭环弯箭头协同完成 [4πs + 2πs] 环加成生成环己-3-烯甲醛，重点示范成键端点写法 <code>to: [端, X]</code>。</p>
         <span class="open">打开专题 →</span>
@@ -152,7 +242,7 @@ footer{border-top:1px solid var(--rule);margin-top:40px;padding-block:22px 48px;
     <p class="group">05 / 烯烃亲电加成</p>
     <div class="cards">
       <a class="card" data-cat="alkene" data-kw="烯烃 亲电加成 丙烯 hbr 2-溴丙烷 马氏规则 markovnikov 超共轭 碳正离子" href="./topics/alkene-hbr-addition/index.html">
-        <span class="tag">分步机理 · 3 帧 · OCG / NVKChem · 核验 12/12</span>
+        <span class="tag">分步机理 · 3 帧 · 双视图 · 核验 12/12</span>
         <h2>烯烃亲电加成与马氏规则：丙烯 + HBr → 2-溴丙烷</h2>
         <p>对比标准教学示例：π 键质子化必须指明 C1 端成键（<code>to: ["ene:1", "hbr:3"]</code>）形成更稳定的仲碳正离子，再由 Br⁻ 捕获。3 帧 3 根弯箭头 100% 核验通过。</p>
         <span class="open">打开专题 →</span>
@@ -164,21 +254,21 @@ footer{border-top:1px solid var(--rule);margin-top:40px;padding-block:22px 48px;
     <p class="group">06 / 工具：工作台、开源化学描述符与 MCP 服务器</p>
     <div class="cards">
       <a class="card" data-cat="tools" data-kw="app 桌面 独立 下载 macos mac dmg 离线 单文件 release 联网 模型 api claude openai deepseek pubchem" href="https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/latest">
-        <span class="tag">独立 App · macOS · 单文件 HTML · v2.3.0</span>
-        <h2>离线绘图与机理核验 · 内置 ReShiki</h2>
+        <span class="tag">独立 App · macOS · 单文件 HTML · v2.4.0</span>
+        <h2>离线结构画布与机理核验</h2>
         <p>打开单文件 HTML 或 macOS App，直接画结构和反应式。编辑时查看分子式、守恒结果与反应类别，导出 RSK、CDXML 或 SVG。研究包另附六套可编辑案例和产物 NMR 预测。</p>
         <span class="open">前往下载 →</span>
       </a>
       <a class="card" data-cat="tools" data-kw="离线反应分类 工作流 结构式 工作台 playground smiles svg tpsa 官能团 ir pka lipinski morgan tanimoto 机理编辑器" href="./playground/index.html">
-        <span class="tag">在线工具 · 离线可用 · v2.3.0</span>
+        <span class="tag">在线工具 · 离线可用 · v2.4.0</span>
         <h2>结构式与机理工作台 · 离线反应分类与工作流导出</h2>
         <p>骨架式 SVG 渲染与导出、分子式 / 不饱和度 / Ertl TPSA、30+ 官能团识别、教学参考 IR 与 pKa、Lipinski 五规则、双分子 Morgan Tanimoto 相似度，以及网页版机理核验与单文件 HTML 导出。</p>
         <span class="open">打开工作台 →</span>
       </a>
       <a class="card" data-cat="tools" data-kw="mcp server opsin pubchem ghs 安全 开源 skill claude codex cursor gemini" href="./mcp/index.html">
         <span class="tag">MCP · 本地 21 个工具 · 远程 19 个工具</span>
-        <h2>MCP 服务器与开源化学服务集成（OPSIN / PubChem）</h2>
-        <p>零依赖 MCP 服务器（stdio / Streamable HTTP / SSE），除本地机理引擎与化学信息学工具外，还免 Key 集成 EMBL-EBI OPSIN 与 NCBI PubChem（属性 / GHS 安全 / 2D 相似检索），附客户端配置一键复制与外部开源 MCP 选型。</p>
+        <h2>MCP 工具与化学数据查询</h2>
+        <p>本地核对分子结构和反应机理，按需联网查物性、危险分类与相似化合物。支持 stdio、Streamable HTTP 和 SSE，附客户端配置与接入说明。</p>
         <span class="open">打开 MCP 专页 →</span>
       </a>
     </div>
@@ -196,8 +286,8 @@ footer{border-top:1px solid var(--rule);margin-top:40px;padding-block:22px 48px;
     </div>
   </section>
 
-  <p class="count" id="count">当前收录 8 个已核验专题 · 2 个交互与 MCP 工具页 · 1 门课程资料</p>
-  <div class="note">本库所有页面均不依赖在线资源：无 CDN、无在线字体、无第三方运行时库，结构式、3D 球棍模型与 2D 动画都由页内脚本现画成 SVG。参考文献外链除外。</div>
+  <p class="count" id="count" role="status">当前收录 8 个已核验专题 · 3 项工具 · 1 门课程</p>
+  <div class="note">专题与工作台可离线打开。公共数据库查询与外部参考链接需要网络。</div>
 </main>
 
 <footer><div class="wrap">Organic Chemistry Graph · 持续添加独立专题 · 机理引擎同时提供 Agent Skill 与 MCP 服务器</div></footer>
@@ -219,9 +309,9 @@ footer{border-top:1px solid var(--rule);margin-top:40px;padding-block:22px 48px;
       });
       sec.classList.toggle('hide',secMatch===0);
     });
-    if(cnt)cnt.textContent=cat==='all'&&!kw.length?'当前收录 8 个已核验专题 · 2 个交互与 MCP 工具页 · 1 门课程资料':'筛选命中 '+shownCards+' 项';
+    if(cnt)cnt.textContent=cat==='all'&&!kw.length?'当前收录 8 个已核验专题 · 3 项工具 · 1 门课程':'筛选命中 '+shownCards+' 项';
   }
-  btns.forEach(function(b){b.onclick=function(){cat=b.getAttribute('data-cat')||'all';btns.forEach(function(x){x.classList.toggle('on',x===b)});apply()}});
+  btns.forEach(function(b){b.setAttribute("aria-pressed",String(b.classList.contains("on")));b.onclick=function(){cat=b.getAttribute('data-cat')||'all';btns.forEach(function(x){x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',String(x===b))});apply()}});
   if(q)q.addEventListener('input',apply);
 })();
 </script>

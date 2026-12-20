@@ -242,7 +242,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
   @objc func openLink(_ sender: NSMenuItem) { NSWorkspace.shared.open([repoURL, releasesURL, siteURL][sender.tag]) }
 
   @objc func showAbout() {
-    let credits = NSMutableAttributedString(string: tr("逐帧核验的有机反应机理、分子工作台、机理工作室与 ChemDraw 可编辑导出。默认离线运行；联网查询与模型 API 需要在「联网与模型」里手动打开。\n\n代码：AGPL-3.0-only · 文字与图示：CC BY-SA 4.0\n合并了 ChemDraw Skill（ZiChenWang114514/chemdraw-skill）。", "Organic reaction mechanisms verified frame by frame, with Molecule Workbench, Mechanism Studio and editable ChemDraw export. Runs offline by default; turn on database lookups and the model API yourself in Online & Models.\n\nCode: AGPL-3.0-only · Text and figures: CC BY-SA 4.0\nIncludes ChemDraw Skill (ZiChenWang114514/chemdraw-skill)."), attributes: [
+    let credits = NSMutableAttributedString(string: tr("逐帧核验的有机反应机理、分子工作台、机理工作室与 CDXML 可编辑导出。默认离线运行；联网查询与模型 API 需要在「联网与模型」里手动打开。\n\n代码：AGPL-3.0-only · 文字与图示：CC BY-SA 4.0\n第三方声明可在「关于与许可」内下载。", "Organic reaction mechanisms verified frame by frame, with Molecule Workbench, Mechanism Studio and editable CDXML export. Runs offline by default; turn on database lookups and the model API yourself in Online & Models.\n\nCode: AGPL-3.0-only · Text and figures: CC BY-SA 4.0\nDownload third-party notices in About & License."), attributes: [
       .font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.secondaryLabelColor,
     ])
     NSApp.orderFrontStandardAboutPanel(options: [
@@ -482,7 +482,7 @@ enum Keychain {
     var q = base(provider)
     q[kSecValueData as String] = Data(key.utf8)
     q[kSecAttrComment as String] = host
-    q[kSecAttrLabel as String] = "Organic Chemistry Graph — " + (provider == "openai" ? tr("OpenAI 兼容接口 API 密钥", "OpenAI-compatible API key") : tr("Claude API 密钥", "Claude API key"))
+    q[kSecAttrLabel as String] = "Organic Chemistry Graph — " + (provider == "openai" ? tr("聊天补全接口密钥", "Chat completions API key") : tr("消息接口密钥", "Messages API key"))
     return SecItemAdd(q as CFDictionary, nil)
   }
 

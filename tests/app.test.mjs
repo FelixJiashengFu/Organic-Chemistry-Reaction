@@ -55,6 +55,13 @@ test('buildAppHTML：单文件、零外链、8 个专题齐全，占位符全部
   assert.equal(data.topics.length, 8);
   assert.match(html, /id="r-draw"/);
   assert.match(html, /id="m-draw"/);
+  const views = html.slice(html.indexOf('<body>'), html.indexOf('<template id="rs-sources">'));
+  const labels = views.replace(/<[^>]*>/g, ' ');
+  assert.doesNotMatch(labels, /ReShiki|ChemDraw|NVKChem|Chython|RDKit/);
+  assert.match(views, /id="home-draw"/);
+  assert.match(views, /id="home-ethanol"/);
+  assert.match(html, /prefers-reduced-transparency/);
+  assert.doesNotMatch(html, /__ART_\w+__/);
   assert.match(html, /connect-src .*none/);
   // Both Rust binaries and their attribution travel with the HTML, including file://.
   const payload = key => {
@@ -67,6 +74,11 @@ test('buildAppHTML：单文件、零外链、8 个专题齐全，占位符全部
     const binary = payload(key);
     assert.equal(binary.readUInt32LE(0), 0x6d736100);
     assert.ok(WebAssembly.validate(binary));
+    if (key === 'editor') {
+      assert.ok(binary.includes(Buffer.from('OCG 2D  molecular drawing editor')));
+      assert.ok(binary.includes(fs.readFileSync(path.join(root, 'app/canvas-mark.png'))));
+      assert.ok(!binary.includes(Buffer.from('About ReShiki')));
+    }
   }
   const modules = JSON.parse(payload('sources'));
   assert.match(modules['editor.js'], /globalThis.ocgWorkerURL/);

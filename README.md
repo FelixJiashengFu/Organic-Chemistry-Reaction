@@ -10,22 +10,22 @@
 
 **简体中文** · [English](README.en.md)
 
-[![Engine](https://img.shields.io/badge/engine-v2.3.0-9e2f1f)](package.json)
-[![Live Site](https://img.shields.io/badge/online-GitHub%20Pages-9e2f1f)](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/)
-[![License](https://img.shields.io/badge/license-AGPL--3.0%20%2B%20CC%20BY--SA%204.0-9e2f1f)](LICENSING)
+[![Engine](https://img.shields.io/badge/engine-v2.4.0-0067e4)](package.json)
+[![Live Site](https://img.shields.io/badge/online-GitHub%20Pages-0067e4)](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/)
+[![License](https://img.shields.io/badge/license-AGPL--3.0%20%2B%20CC%20BY--SA%204.0-0067e4)](LICENSING)
 ![Runtime](https://img.shields.io/badge/runtime-Node%20%E2%89%A5%2018%20%7C%20Deno%20%7C%20Browser-9e2f1f)
-[![MCP](https://img.shields.io/badge/MCP-21%20tools%20%2B%203%20prompts-9e2f1f)](mcp/README.md)
-[![ChemDraw](https://img.shields.io/badge/ChemDraw-CDXML%20export%20%2B%20Skill-9e2f1f)](#chemdraw-skill)
+[![MCP](https://img.shields.io/badge/MCP-21%20tools%20%2B%203%20prompts-0067e4)](mcp/README.md)
+[![CDXML](https://img.shields.io/badge/CDXML-editable-0067e4)](#cdxml)
 ![Core dependencies](https://img.shields.io/badge/%E6%A0%B8%E5%BF%83%E4%BE%9D%E8%B5%96-0-3a7d5c)
 ![No API Key Needed](https://img.shields.io/badge/API%20key-optional-3a7d5c)
 
-**[下载六案例研究包](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.3.0/Organic-Chemistry-Studio-2.3.0.zip) · [单文件 App](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.3.0/Organic-Chemistry-Graph-2.3.0.html) · [macOS 安装包](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.3.0/Organic-Chemistry-Graph-2.3.0-macOS.dmg) · [PyPI](https://pypi.org/project/organic-chemistry-reaction/2.3.0/)**
+**[下载六案例研究包](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.4.0/Organic-Chemistry-Studio-2.4.0.zip) · [单文件 App](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.4.0/Organic-Chemistry-Graph-2.4.0.html) · [macOS 安装包](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.4.0/Organic-Chemistry-Graph-2.4.0-macOS.dmg) · [PyPI](https://pypi.org/project/organic-chemistry-reaction/2.4.0/)**
 
-[在线阅读](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/) · [下载 App](#独立-app) · [改图与分类](#在画布上修改并核对反应) · [专题图库](#专题图库) · [快速开始](#快速开始) · [核心能力](#核心能力) · [工作原理](#工作原理) · [ChemDraw Skill](#chemdraw-skill) · [MCP 与开源生态](#mcp-与开源生态) · [课程资料](#课程资料) · [本库规则](#本库规则)
+[在线阅读](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/) · [下载 App](#独立-app) · [改图与分类](#在画布上修改并核对反应) · [专题图库](#专题图库) · [快速开始](#快速开始) · [核心能力](#核心能力) · [工作原理](#工作原理) · [CDXML](#cdxml) · [MCP 与开源生态](#mcp-与开源生态) · [课程资料](#课程资料) · [本库规则](#本库规则)
 
-<img src="docs/assets/hero-preview.svg" width="880" alt="Organic Chemistry Graph 界面示意：左侧为单文件离线机理页与逐帧电子账核验，右侧为结构式工作台与 MCP 服务器">
+<img src="docs/assets/app-home.png" width="960" alt="有机化学图解首页，展示玻璃分子模型、结构分析与机理预览">
 
-<sub>左侧为单文件离线机理页（红弯箭头、紫/青追踪圈与从绘图数据直接复算的守恒核验），右侧为共用同一套引擎的结构式工作台与 MCP 服务器。</sub>
+**2.4.0 新界面** · 从首页直接打开画布，或点乙醇模型查看分子结构。工作台、研究包与报告都支持随系统切换的浅色和深色玻璃主题。
 
 </div>
 
@@ -37,13 +37,13 @@
 
 | 你想怎么用 | 入口 | 需要什么 |
 | --- | --- | --- |
-| **从案例开始改图** | [六案例研究包](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.3.0/Organic-Chemistry-Studio-2.3.0.zip) | 解压后打开 `index.html`，在任一案例上点「编辑反应图」 |
-| **自己画结构和反应** | [单文件 HTML](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.3.0/Organic-Chemistry-Graph-2.3.0.html) · [macOS App](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.3.0/Organic-Chemistry-Graph-2.3.0-macOS.dmg) | 支持 WebGL 2 或 WebGPU 的桌面浏览器，或 macOS 13+ 原生应用 |
+| **从案例开始改图** | [六案例研究包](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.4.0/Organic-Chemistry-Studio-2.4.0.zip) | 解压后打开 `index.html`，在任一案例上点「编辑反应图」 |
+| **自己画结构和反应** | [单文件 HTML](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.4.0/Organic-Chemistry-Graph-2.4.0.html) · [macOS App](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.4.0/Organic-Chemistry-Graph-2.4.0-macOS.dmg) | 支持 WebGL 2 或 WebGPU 的桌面浏览器，或 macOS 13+ 原生应用 |
 | **直接看反应机理与动画** | [在线专题目录](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/)（[本地索引](index.html)） | 现代浏览器即可，单文件下载后离线可看 |
-| **下载机理矢量图** | [试读 Diels–Alder 第 2 帧](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/diels-alder/?view=nvkchem#s2) | 选择 **NVKChem**，点击 **下载本帧 SVG**。5 个专题共 23 帧，离线可用 |
+| **下载机理矢量图** | [试读 Diels–Alder 第 2 帧](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/diels-alder/?view=nvkchem#s2) | 选择 **精绘**，点击 **下载本帧 SVG**。5 个专题共 23 帧，离线可用 |
 | **画结构式、算性质与写机理页** | [结构式与机理工作台](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/playground/)（[`playground/`](playground/index.html)） | 浏览器本地算 SMILES / TPSA / 官能团 / IR / pKa / Morgan 对比并导出页面 |
 | **接进 AI 智能体协作** | [MCP 服务器（21 工具）](mcp/README.md) · [Agent Skill](skills/organic-chemistry-graph/SKILL.md) | Node ≥ 18（或 Deno / Bun）；可选免 Key 联网查 OPSIN & PubChem |
-| **在 ChemDraw 里继续改、出期刊图** | 每个专题的 `.cdxml` · `ochem cdxml` · [ChemDraw Skill](chemdraw/README.zh-cn.md) | 导出零依赖；读回核对、期刊样式、图片识别结构等需要 Python 运行环境（`npm run chemdraw:install`） |
+| **编辑 CDXML 与期刊排版** | 每个专题的 `.cdxml` · `ochem cdxml` · [ChemDraw Skill](chemdraw/README.zh-cn.md) | 导出零依赖；读回核对、期刊样式、图片识别结构等需要 Python 运行环境（`npm run chemdraw:install`） |
 | **接进命令行或本地脚本** | `ochem` 命令行（[`core/`](core/) 零依赖引擎） | Node ≥ 18；零第三方 npm 运行时依赖 |
 
 三条不会让步的原则：
@@ -56,9 +56,9 @@
 
 ## 在画布上修改并核对反应
 
-[下载六案例研究包](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.3.0/Organic-Chemistry-Studio-2.3.0.zip)，解压后打开 `index.html`。在 Diels–Alder 环加成案例上点「编辑反应图」，试着删除一根键再撤销，观察顶部的守恒状态和分类变化。点「核对反应」把反应 SMILES 送回工作台，逐项检查元素、同位素、电荷和原子映射号。
+[下载六案例研究包](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.4.0/Organic-Chemistry-Studio-2.4.0.zip)，解压后打开 `index.html`。在 Diels–Alder 环加成案例上点「编辑反应图」，试着删除一根键再撤销，观察顶部的守恒状态和分类变化。点「核对反应」把反应 SMILES 送回工作台，逐项检查元素、同位素、电荷和原子映射号。
 
-<p align="center"><img src="docs/assets/reshiki-zh.png" width="940" alt="离线 ReShiki 画布中的 Diels–Alder 反应，顶部工具栏显示守恒结果和反应分类"></p>
+<p align="center"><img src="docs/assets/canvas-zh.png" width="940" alt="离线 结构画布中的 Diels–Alder 反应，顶部工具栏显示守恒结果和反应分类"></p>
 
 - **保留布局。** 导出 `.rsk` 保存文字、箭头和坐标。下次在画布上点「打开文件」继续编辑。手绘反应要先在箭头的 **Reaction roles** 中指定反应物和产物。
 - **查找相似样例。** [网页工作台](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/playground/#reactions) 和 App 都能对已知反应物与产物进行离线分类，覆盖 12 个教学类别。绘图画布随独立 App 和研究包提供。工作台和顶部工具栏支持中英文，编辑器内部控件为英文，研究包首页和报告为中文。
@@ -66,10 +66,10 @@
 
 ### 复跑一次分析
 
-命令行使用 Python 3.10 以上版本。下方命令同时安装 Node 运行时、原子映射和 ReShiki 扩展。已有 Node.js 18 以上版本时可去掉 `node`。
+命令行使用 Python 3.10 以上版本。下方命令同时安装 Node 运行时、原子映射和 绘图与谱图扩展。已有 Node.js 18 以上版本时可去掉 `node`。
 
 ```bash
-python -m pip install "organic-chemistry-reaction[node,mapping,reshiki]==2.3.0"
+python -m pip install "organic-chemistry-reaction[node,mapping,reshiki]==2.4.0"
 ochem classify "CCBr.[OH-]>>CCO.[Br-]"
 ochem research "CCBr.[OH-]>>CCO.[Br-]" --map --reshiki --nmr -o study.zip
 ochem research --verify study.zip
@@ -77,7 +77,7 @@ ochem research --verify study.zip
 
 解压 `study.zip` 后打开 `report.html`，查看 RDKit 核验、成键与断键、产物 ¹H 和 ¹³C 位移预测及可编辑文件。在解压目录运行 `ochem research --input workflow.json -o replay.zip` 即可复跑。压缩包校验只能确认文件完整性，化学解释仍需人工判断。
 
-[编辑器说明](docs/embedded-editor.md) · [方法与验证范围](docs/research.md) · [Python 安装包](https://pypi.org/project/organic-chemistry-reaction/2.3.0/)
+[编辑器说明](docs/embedded-editor.md) · [方法与验证范围](docs/research.md) · [Python 安装包](https://pypi.org/project/organic-chemistry-reaction/2.4.0/)
 
 ## 专题图库
 
@@ -124,20 +124,20 @@ ochem research --verify study.zip
 
 ## 独立 App
 
-独立 App 集成八个机理专题、分子工作台、ReShiki 画布和机理工作室。绘图、核验和导出都能离线完成。数据库查询与远程模型调用默认关闭。
+独立 App 集成八个机理专题、分子工作台、结构画布和机理工作室。绘图、核验和导出都能离线完成。数据库查询与远程模型调用默认关闭。
 
-<p align="center"><img src="docs/assets/app-home.png" width="860" alt="独立 App 概览页：左侧毛玻璃侧栏，右侧逐帧轮播 Fischer 酯化机理"></p>
+<p align="center"><img src="docs/assets/app-reaction-zh.png" width="920" alt="深色反应工作台，展示反应式、守恒检查和反应分类"></p>
 
 <table><tr>
 <td width="50%"><img src="docs/assets/app-library.png" alt="机理专题页：8 个专题卡片，封面是带弯箭头的机理帧"></td>
 <td width="50%"><img src="docs/assets/app-studio.png" alt="机理工作室：左侧编辑机理规格 JSON，右侧逐帧核验并导出"></td>
 </tr></table>
 
-| 形式 | 在 [Releases](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/tag/v2.3.0) 下载 | 说明 |
+| 形式 | 在 [Releases](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/tag/v2.4.0) 下载 | 说明 |
 | --- | --- | --- |
-| **macOS App** | [通用 DMG](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.3.0/Organic-Chemistry-Graph-2.3.0-macOS.dmg) · [ZIP](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.3.0/Organic-Chemistry-Graph-2.3.0-macOS.zip) | 支持 Apple 芯片和 Intel，需 macOS 13+。使用临时签名，未经 Apple 公证。 |
-| **单文件 HTML** | [Organic-Chemistry-Graph-2.3.0.html](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.3.0/Organic-Chemistry-Graph-2.3.0.html) | 下载后用新版桌面浏览器打开，绘图引擎按需加载。 |
-| **研究包** | [Organic-Chemistry-Studio-2.3.0.zip](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.3.0/Organic-Chemistry-Studio-2.3.0.zip) | 包含 App、六套可编辑反应图、五个逐帧机理、报告、工作流输入与 Python 安装包。 |
+| **macOS App** | [通用 DMG](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.4.0/Organic-Chemistry-Graph-2.4.0-macOS.dmg) · [ZIP](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.4.0/Organic-Chemistry-Graph-2.4.0-macOS.zip) | 支持 Apple 芯片和 Intel，需 macOS 13+。使用临时签名，未经 Apple 公证。 |
+| **单文件 HTML** | [Organic-Chemistry-Graph-2.4.0.html](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.4.0/Organic-Chemistry-Graph-2.4.0.html) | 下载后用新版桌面浏览器打开，绘图引擎按需加载。 |
+| **研究包** | [Organic-Chemistry-Studio-2.4.0.zip](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.4.0/Organic-Chemistry-Studio-2.4.0.zip) | 包含 App、六套可编辑反应图、五个逐帧机理、报告、工作流输入与 Python 安装包。 |
 
 App 里能做的事：
 
@@ -340,7 +340,7 @@ flowchart LR
 
 ---
 
-## ChemDraw Skill
+## CDXML
 
 <a id="chemdraw-skill"></a>[`chemdraw/`](chemdraw/) 是合并进来的 [ChemDraw Skill](https://github.com/ZiChenWang114514/chemdraw-skill)（作者 ZiChenWang114514，用 `git subtree` 并入，保留上游的目录结构与测试）。它用 `cdxml_toolkit` 生成和检查可编辑的 ChemDraw 文件：按 28 种期刊与课题组样式（JACS、Angew、Nature、Science……）出图、从结构图片或 PDF 识别结构（DECIMER 等 OCSR）、Markush、Excel 驱动的 SAR / 底物范围表、化学计量，以及 Word / PowerPoint 里的 ChemDraw 对象。详细说明见 [`chemdraw/README.zh-cn.md`](chemdraw/README.zh-cn.md)。
 
@@ -381,7 +381,7 @@ node skills/organic-chemistry-graph/scripts/ochem.mjs chemdraw draw --name aspir
 | | `render_structure` | 按本库画风生成骨架式 SVG（浅色/深色、孤对/自由基/电荷与追踪圈） | 离线 |
 | **反应与机理** | `check_reaction` | 检查反应 SMILES（`>>` / `>`）元素、电荷、总电子数与原子映射守恒 | 离线 |
 | | `classify_reaction` | 本地分类、最近教学样例与拒判原因 | 离线 |
-| | `research_reaction` | RDKit 双重检查、分子性质、键变化，可选 Chython 映射和 ReShiki NMR 预测 | 本地 stdio |
+| | `research_reaction` | RDKit 双重检查、分子性质、键变化，可选 Chython 映射和 产物 NMR 预测 | 本地 stdio |
 | | `check_stereochemistry` | 按映射号比对两侧构型：反应中心是否按预期翻转 / 保持、旁观中心有无变动、双键 `E`/`Z` 有无改变（需 `rdkit`） | 离线 |
 | | `verify_mechanism` | 逐帧电子账、守恒与弯箭头键级/孤对变化对照核验 | 离线 |
 | | `build_mechanism_page` | 核验规格并导出单文件、离线可开的交互式 HTML 机理页 | 离线 |

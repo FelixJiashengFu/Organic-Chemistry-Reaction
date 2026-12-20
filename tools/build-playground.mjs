@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { externalResources } from '../core/page.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const order = ['elements.js', 'smiles.js', 'chem.js', 'layout.js', 'svg.js', 'descriptors.js', 'mechanism.js', 'page.js'];
+const order = ['elements.js', 'smiles.js', 'chem.js', 'layout.js', 'svg.js', 'descriptors.js', 'reaction.js', 'mechanism.js', 'page.js'];
+const embedded = file => JSON.stringify(JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'))).replace(/</g, '\\u003c');
 // 先把换行统一成 LF（Windows 默认的 CRLF 检出会让按 \n 匹配的 import 行原样留下），再去掉 import / export。
 const lf = s => s.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
 const strip = s => s
@@ -108,11 +109,17 @@ footer{border-top:1px solid var(--rule);margin-top:44px;padding-block:20px 44px;
   <details><summary style="cursor:pointer;font-size:13px;color:var(--ink-soft);margin-top:10px">逐原子电子账与杂化</summary><div class="tw"><table id="tb"></table></div></details>
 </div>
 
-<h2>02 / 反应守恒与结构对比</h2>
+<h2 id="reactions">02 / 反应守恒、离线分类与结构对比</h2>
 <label for="rx">反应 SMILES（反应物&gt;&gt;产物，或 反应物&gt;试剂&gt;产物）</label>
 <input type="text" id="rx" value="CC(=O)O.OCC>>CC(=O)OCC.O" spellcheck="false" autocomplete="off">
 <div class="ex" id="rxex"></div>
 <div class="card" id="rxo"></div>
+<div id="family" class="card" hidden>
+  <strong id="family-name"></strong>
+  <p class="muted" id="family-detail"></p>
+  <button type="button" id="rx-workflow">下载工作流 JSON</button>
+  <p class="muted">在本地运行 <code>ochem research --input workflow.json --map --reshiki --nmr -o report.zip</code> 可生成可编辑反应图和产物 NMR 预测。需要安装 mapping 与 reshiki 扩展。</p>
+</div>
 
 <h3>双分子 Morgan 指纹相似度与差异</h3>
 <div class="row2">
@@ -133,7 +140,7 @@ footer{border-top:1px solid var(--rule);margin-top:44px;padding-block:20px 44px;
 </div>
 <div class="card" id="mecho"></div>
 </main>
-<footer><div class="wrap">Organic Chemistry Graph 机理引擎 v2.2.0 · 与 MCP 服务器、Agent Skill 共用同一份代码（core/）</div></footer>
+<footer><div class="wrap">Organic Chemistry Graph 机理引擎 v2.3.0 · 与 MCP 服务器、Agent Skill 共用同一份代码（core/）</div></footer>
 <script>
 ${lib}
 (function(){
@@ -202,10 +209,16 @@ ${lib}
     ['苯溴代','c1ccccc1.BrBr>>Brc1ccccc1.Br']
   ];
   var rxex=$('rxex');
+  var families=${embedded('app/reaction-labels.json')};
+  var model=${embedded('skills/organic-chemistry-graph/assets/reaction-model.json')};
+  $('rx-workflow').onclick=function(){
+    dlFile('workflow.json','application/json',JSON.stringify({schema:'ocg-workflow/1',reactions:[$('rx').value.trim()]},null,2));
+  };
   if(rxex&&rxex.appendChild){
     RXEX.forEach(function(e){var b=document.createElement('button');b.type='button';b.textContent=e[0];b.onclick=function(){$('rx').value=e[1];runRx()};rxex.appendChild(b)});
   }
   function runRx(){
+    $('family').hidden=true;
     try{
       var raw=$('rx').value.trim();
       var r=checkReaction(raw);
@@ -219,6 +232,12 @@ ${lib}
         }
       }catch(e2){}
       $('rxo').innerHTML='<ul class="is"><li class="'+(r.balanced?'pass':'error')+'">'+(r.balanced?'守恒':'不守恒')+'：左 '+esc(r.left.formula)+'（电荷 '+r.left.charge+'，电子 '+r.left.electrons+'） → 右 '+esc(r.right.formula)+'（电荷 '+r.right.charge+'，电子 '+r.right.electrons+'）</li>'+r.issues.map(function(x){return '<li class="'+x.level+'">'+esc(x.msg)+'</li>'}).join('')+'</ul>'+vis;
+      try{
+        var pred=classifyReaction(raw,model);
+        $('family-name').textContent='离线分类 · '+families[pred.label||pred.reason][0];
+        $('family-detail').textContent='教学模型仅对已知反应分类，相似度不能预测反应成功率。'+pred.neighbors.map(function(n){return '　'+Math.round(n.similarity*100)+'%  '+n.reaction}).join('');
+        $('family').hidden=false;
+      }catch(ignored){}
     }catch(e){$('rxo').innerHTML='<p class="err">'+esc(e.message)+'</p>'}
   }
 

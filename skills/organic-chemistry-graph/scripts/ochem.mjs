@@ -18,6 +18,14 @@ const HELP = `ochem ${VERSION} — Organic Chemistry Graph
   ochem render  <SMILES> [-o a.svg] [--hl 1:purple,4:teal] [--maps] [--no-lp] [--nvkchem]
   ochem check   <反应 SMILES>                元素 / 电荷 / 电子 / 映射号守恒；写成 "反应物>>产物" 或 "反应物>试剂>产物"
                                              例：ochem check "CC(=O)O.OCC>>CC(=O)OCC.O"
+  ochem classify <反应 SMILES> [--model 文件]  离线反应分类、近邻和拒判原因
+  ochem research <反应 SMILES> [--expect inversion|retention|racemize|any] [选项]
+  ochem research --input <批量.json|批量.jsonl|反应.rsk> [选项]
+  ochem research --spec <机理.json> [选项]     核验机理后分析总反应
+  ochem research --verify <结果.zip>           离线校验工作流包
+    选项：--map 用 Chython 补全无编号反应，--nmr 预测含碳产物的 ¹H/¹³C 位移
+          -o 新文件.zip 打包结果，--reshiki 同时导出可编辑的 .rsk 反应图
+    依赖：pip install "organic-chemistry-reaction[mapping,reshiki]"，基础分析只需要 [rdkit]
   ochem stereo  <反应 SMILES> [--expect inversion|retention|racemize|any]
                                              按映射号比对两侧构型：参与反应的中心是否按预期翻转 / 保持，
                                              旁观的中心有没有悄悄变，顺反双键的 E/Z 有没有动。需要 Python 与 rdkit
@@ -97,6 +105,12 @@ function checkDrawingOptions() {
 async function main() {
   if (!cmd || cmd === '-h' || cmd === '--help') { out(HELP); return 0; }
   if (cmd === '--version') { out(VERSION); return 0; }
+  if (cmd === 'classify' || cmd === 'research') {
+    const { runWorkflow } = await import('./workflow.mjs');
+    const result = runWorkflow(cmd, argv.slice(1));
+    out(result);
+    return result.ok === false || result.reason === 'unbalanced' ? 2 : 0;
+  }
   if (cmd === 'chemdraw') {
     // 原样转给 cdx.py，输出与退出码也原样返回
     const { cdxScript, INSTALL_HINT } = await import('./chemdraw.mjs');

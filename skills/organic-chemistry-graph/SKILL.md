@@ -3,7 +3,7 @@ name: organic-chemistry-graph
 description: 把有机反应机理画成逐帧核验过的单文件交互 HTML（骨架式 SVG、红色弯箭头、⊕/⊖、孤对电子、追踪圈），并用脚本核对每个结构的价键与电子账、每一步的元素/电荷/电子守恒、以及弯箭头推出的键级变化是否与下一帧一致。也能单独分析 SMILES（分子式、分子量、不饱和度、自由基）、画结构式 SVG、检查反应式配平，把核验过的机理导出成 ChemDraw 可编辑的 CDXML 并读回比对，或读出 .cdxml/.cdx/.mol/.sdf 里的结构。用户说“画机理”“弯箭头”“反应机理图解”“推电子”“这一步电荷守恒吗”“画个结构式”“检查这个反应配平”“arrow pushing”“draw the mechanism”“导出 ChemDraw / cdxml”，或给出一道有机机理题、合成路线题时使用。
 license: AGPL-3.0-only（代码）与 CC-BY-SA-4.0（文字），见 LICENSING
 metadata:
-  version: 2.2.0
+  version: 2.3.0
   homepage: https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/
 ---
 
@@ -65,15 +65,22 @@ metadata:
 - 输出里的 `notes` 说明本次用到的约定（离子、自由基、负值、同位素、过渡金属等情况怎么记）；引用这些数字时把相应的说明一起转述。
 - 同位素标记写 `[13C]`、`[2H]`：`formula` 里会写成 `[13C]H4` 这样，`elementalFormula` 是不分同位素的元素组成，`isotopes` 是标记原子计数，分子量按同位素精确质量算。
 
+## 离线分类与研究包
+
+对已知反应物和产物用 `node scripts/ochem.mjs classify "CCBr.[OH-]>>CCO.[Br-]"` 查看反应类别与近邻。看 `label` 和 `reason`，拒判时保留不确定性。相似度和排名分数不能用作产率或成功率。
+
+安装了 RDKit 的环境可以运行 `node scripts/ochem.mjs research --spec assets/fischer-esterification.json -o study.zip`。按需加 `--map`（Chython ONNX，仅未编号反应）、`--reshiki`（可编辑方案）和 `--nmr`（预测含碳产物的氢谱、碳谱）。用 `research --verify study.zip` 复核完整性。给出自动映射时标明推测性质，结合显式质子检查，不从映射直接推断弯箭头。引用位移时保留核种、溶剂、参考数及来源。
+
 ## 已有专题
 
 [references/catalog.json](references/catalog.json) 列出库里已有的专题（Birch 还原–烷基化、RuO₄ 芳环降解、Fischer 酯化……）及在线地址；用户问到这些反应时先指给他们看。
 
 ## 也有 MCP 服务器
 
-同一引擎还打包成 MCP 服务器（仓库 `mcp/`），本地 stdio 共 19 个工具（HTTP 18 个）：
+同一引擎还打包成 MCP 服务器（仓库 `mcp/`），本地 stdio 共 21 个工具（HTTP 19 个）：
 - 本地核心：`analyze_molecule`、`analyze_functional_groups`、`compare_molecules`、`render_structure`、`check_reaction`、`verify_mechanism`、`build_mechanism_page`
 - 立体化学：`check_stereochemistry`（需要 RDKit）
+- 离线反应分类 `classify_reaction` 和研究分析 `research_reaction`（后者仅 stdio，需要 RDKit）
 - ChemDraw：`export_cdxml`（本地可加 `check`）、`read_structure_file`（仅本地 stdio）
 - 专题检索：`list_topics`、`get_topic`、`get_style_guide`、`search`、`fetch`
 - 开源公共服务（OPSIN / PubChem，免 Key）：`name_to_smiles`、`lookup_compound`、`get_compound_safety`、`search_similar_compounds`

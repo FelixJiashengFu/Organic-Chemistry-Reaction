@@ -1,0 +1,22 @@
+{
+  "version": "0.18.0",
+  "gitHead": "aada73784491be25d80f9780b25db5370087c750",
+  "npmIntegrity": "sha512-9HHn9OC6aRwW94Pb0XwzarzsCljQLehsPVvTYNx+LZR2HCBmEaBmK8C8cmPUv4Sl1GlCqGozN8gaMNx3MqwBqg==",
+  "sha256": {
+    "src/editor.js": "bfa426236465242c4cd5e47320a9dd7f28c4390681410a4d1a9de17765768ace",
+    "src/editor.d.ts": "5e703eaed8695122b12449cae4c5a9ae58a88e38e26fb18d6e68423853740456",
+    "src/initialization.js": "a5a762cc4a02d58aacb8cbe78459743d964caa4058cabd4119403c649999f86b",
+    "src/fonts.js": "8dfbf19ed8de202497e440d12f9476760f42d8cd661cb5dfac4ce4df10dfd725",
+    "src/worker.js": "cb01ad47f069c4310b0b952f98227f725917136050d948d3a1c7f442ef1b17fd",
+    "src/worker-handler.js": "106e58d5f22fc77e3911d91e50ce98cbec961239d4a239ed657e8b4f788afb57",
+    "runtime/editor/reshiki.js": "937560656b5f2881ad5f86dc67bfcc91808ec067b6fd8f8942051b3471c8bb1f",
+    "runtime/editor/reshiki_bg.wasm.gz": "8646d778d9a007e2d941ef2cc3dd10bd4e7ebbab15c31ff3c0c4ae4c190b71fa",
+    "runtime/worker/reshiki_web_worker.js": "494e43b4c89fbd275f3827170760619cd2ca198d7306f0276214d2e5573dbb51",
+    "runtime/worker/reshiki_web_worker_bg.wasm.gz": "14806ec6ff50be1211bd9690543d80b4d0d9f63aff41490e395f0417e1cddb23",
+    "licenses/LICENSE": "a9cbbd9e4164d9a5aee5720793c5a4b42a95881adbce10b5f1bb3ea2af3044b2",
+    "licenses/LICENSE-MIT": "bae49402c0915b6d843f1d27eec3220ce4cb515019e46d35602d1b965325b891",
+    "licenses/LICENSE-APACHE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "licenses/NOTICE": "3d463501e1a503b5e1c07bd24e4319a9762ec877a69ff87b13cf3366d9eb25bf",
+    "licenses/THIRD-PARTY-NOTICES.txt": "8b555d498dd5c3572a58386d6245ceafcf5003c70880979627c7460f1bcf8aa7"
+  }
+}

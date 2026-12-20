@@ -11,4 +11,5 @@ export {
   aromaticRings, hybridization, ertlTPSA, detectFunctionalGroups, predictIR, estimatePkaSites,
   stereocenters, descriptors, morganFingerprint, compareMolecules,
 } from './descriptors.js';
-export const VERSION = '2.2.0';
+export { reactionFeatures, classifyReaction, REACTION_ENCODING } from './reaction.js';
+export const VERSION = '2.3.0';

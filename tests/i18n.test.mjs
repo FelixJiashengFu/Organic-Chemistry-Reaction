@@ -26,7 +26,7 @@ function templateKeys() {
   return keys;
 }
 // 去掉注释，再找单引号字符串
-const code = read('app/app.js').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
+const code = [read('app/app.js'), read('app/editor.js')].join('\n').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
 const literals = [...code.matchAll(/'((?:[^'\\\n]|\\.)*)'/g)].map(m => ({ text: m[1], marked: /\b[TN]\($/.test(code.slice(Math.max(0, m.index - 3), m.index)) }));
 
 test('模板与 app.js 里的中文都有英文，字典里没有多余的键', () => {

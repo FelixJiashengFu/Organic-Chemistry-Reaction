@@ -31,6 +31,7 @@ ANY WARRANTY; see the GNU Affero General Public License for more details.
   - README.md、README.en.md、LICENSING 以外的 Markdown 文档、docs/
   - skills/organic-chemistry-graph/SKILL.md、references/、assets/
   - mcp/README.md、mcp/docs/、mcp/catalog.json
+  - data/reaction-families.csv、app/reaction-labels.json（本项目编写的教学样例与类别名称）
   - topics/ 中的机理规格（spec.json）、说明、核验报告与页面中的文字和图示
   - index.html、mcp/index.html、playground/index.html 的文字与样式
   - chemdraw/ 中按 chemdraw/LICENSING 第二部分列出的内容
@@ -38,6 +39,13 @@ ANY WARRANTY; see the GNU Affero General Public License for more details.
 ===============================================================================
 第三部分 · Part III —— 不在上述许可范围内 Excluded material
 ===============================================================================
+
+  - third_party/reshiki/ 以及独立 App 中的对应嵌入模块保留上游条款。
+    ReShiki 0.18.0, Copyright (c) 2026 Ameyanagi and ReShiki contributors.
+    Original ReShiki code is used under the MIT option. Third-party components
+    retain their own terms. See third_party/reshiki/licenses/ and the notices
+    embedded in the offline app under About. This includes the nmrshiftdb2
+    Database License and attribution for the NMR reference index.
 
   - courses/ 下的课程资料（教学大纲、讲义、往年试题、模板等）版权归原作者与
     所在学校所有；本仓库作者自己的实验报告按第二部分发布。

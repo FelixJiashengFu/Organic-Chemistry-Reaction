@@ -36,12 +36,12 @@ node tools/install.mjs            # 安装 skill，并打印本机绝对路径�
 | `OCG_CHEMDRAW_CDX` | 可选。合并进来的 ChemDraw Skill 的 `cdx.py` 路径。未设置时依次查找仓库里的 `chemdraw/skill/chemdraw/scripts/cdx.py`、`~/.claude/skills/chemdraw`、`~/.agents/skills/chemdraw`。本地 stdio 的 `export_cdxml`（`check: true`）与 `read_structure_file` 使用；导出 CDXML 本身不需要 |
 | `OCG_CHEMDRAW_PYTHON` | 可选。运行 `cdx.py` 的 Python（默认 `python3`，Windows 为 `python`）；`cdx.py` 会自行切换到 ChemDraw Skill 的运行环境（`npm run chemdraw:install` 安装） |
 | `OCG_NVKCHEM_PYTHON` | 可选。指向装有 `nvkchem==1.0.6` 的 Python ≥ 3.10 可执行文件。本地 stdio 的 `render_structure` 和 `build_mechanism_page` 支持传 `"renderer": "nvkchem"`。默认 `ocg` 无需 Python，HTTP / SSE 只支持 `ocg` |
-| `OCG_RDKIT_PYTHON` | 可选。指向装有 `rdkit` 的 Python ≥ 3.10 可执行文件，供 `check_stereochemistry` 与 `ochem stereo` 使用。未装时这两个入口返回安装提示，其余工具不受影响 |
+| `OCG_RDKIT_PYTHON` | 可选。指向装有 `rdkit` 的 Python ≥ 3.10 可执行文件，供立体检查和研究工作流使用。需要映射或 NMR 时在同一环境安装对应扩展 |
 | `OCG_ALLOW_ANY_PATH` | `1` 时允许 `output_path` / `save_path` 指向 `OCG_OUTPUT_DIR` 以外（只建议本机 stdio 使用） |
 | `OCG_TOKEN` | HTTP 模式的访问令牌：请求头 `Authorization: Bearer <令牌>`，或者地址里带 `?token=<令牌>`（给不能自定义请求头的平台用，见第 4 节）。除健康检查 `/`、`/health` 外，`/mcp`、`/sse`、`/messages` 都要过令牌（设了令牌时，不带令牌访问健康检查只回 `{"ok":true}`）。**暴露到公网时必须设置** |
 | `OCG_HTTP_WRITE` | `1` 时 HTTP 模式也写文件（默认远程模式只把 HTML / SVG 放在返回结果里） |
 | `OCG_ALLOWED_HOSTS` | **没设 `OCG_TOKEN` 时** HTTP 模式接受的 `Host`，逗号分隔：`mcp.example.com`、`*.trycloudflare.com`（任意子域名）、`host:8443`（限定端口）；`*` 表示不检查。没设令牌、监听本机地址（默认 `127.0.0.1`）时，默认只接受 `127.0.0.1` / `localhost` / `[::1]` 加本端口，其余返回 403 `forbidden host`（防 DNS 重绑定）；监听非本机地址（如 `--host 0.0.0.0`）又没设本变量时不检查。**设了 `OCG_TOKEN` 就完全不检查 `Host`**（重绑定的网页拿不到令牌），本变量不起作用。经隧道 / 反向代理访问时见第 4 节 |
-| `OCG_TOOL_TIMEOUT_MS` | 单次重计算工具（`analyze_molecule`、`analyze_functional_groups`、`compare_molecules`、`render_structure`、`check_reaction`、`verify_mechanism`、`build_mechanism_page`）的时限，毫秒，默认 `15000`；不是正数时按默认。这些工具在 worker 线程里跑，超时就终止那个线程、返回错误（`isError`），健康检查和别的请求不受影响（运行时建不了 worker 线程时退回主线程计算，此时没有时限）。机器慢、确实要算大分子时调大 |
+| `OCG_TOOL_TIMEOUT_MS` | 单次重计算工具（`analyze_molecule`、`analyze_functional_groups`、`compare_molecules`、`render_structure`、`check_reaction`、`classify_reaction`、`research_reaction`、`verify_mechanism`、`build_mechanism_page`）的时限，毫秒，默认 `15000`；不是正数时按默认。这些工具在 worker 线程里跑，超时就终止那个线程、返回错误（`isError`），健康检查和别的请求不受影响（运行时建不了 worker 线程时退回主线程计算，此时没有时限）。机器慢、确实要算大分子时调大 |
 | `OCG_ALLOWED_ORIGINS` | 允许跨域调用的浏览器来源，逗号分隔（如 `https://app.example.com`）；`*` 表示任意来源。默认只放行本机来源（`http(s)://` 加 `localhost`、`*.localhost`、`127.x.x.x`、`[::1]`，任意端口），其余带 `Origin` 头的请求返回 403 `forbidden origin`。不带 `Origin` 的请求（命令行客户端、平台的服务器端连接器）不受影响 |
 | `OCG_OFFLINE` | `1` 时禁用所有外部联网查询工具（`name_to_smiles`、`lookup_compound`、`get_compound_safety`、`search_similar_compounds`），仅使用本地零依赖引擎 |
 | `OCG_NET_TIMEOUT_MS` | 外部开源化学服务（OPSIN / PubChem）单次请求超时毫秒数，默认 `10000`（不是正数时回退默认） |
@@ -270,6 +270,8 @@ claude.ai、ChatGPT、Dify 等的连接器从它们自己的服务器发请求�
 
 ## 5. 工具一览
 
+本地 stdio 提供 21 个工具。HTTP 和 SSE 提供其中 19 个，不含本地文件读入和研究工作流。
+
 | 工具 | 作用 |
 |---|---|
 | `analyze_molecule` | SMILES → 分子式、分子量、不饱和度、电子总数、逐原子电子账与价键错误 |
@@ -277,6 +279,11 @@ claude.ai、ChatGPT、Dify 等的连接器从它们自己的服务器发请求�
 | `compare_molecules` | 半径-2 Morgan 指纹 Tanimoto 相似度、同分异构/同系物判定、物化与官能团差异 |
 | `render_structure` | SMILES → 骨架式 SVG（追踪圈、孤对、⊕/⊖） |
 | `check_reaction` | 反应 SMILES 的元素 / 电荷 / 电子 / 映射号守恒 |
+| `classify_reaction` | 12 类离线教学模型、相似样例和拒判原因 |
+| `research_reaction` | 仅 stdio。RDKit 结构、键变化和构型复核，可选 Chython 自动映射与 ReShiki NMR 预测 |
+| `check_stereochemistry` | RDKit 比较映射中心与双键立体化学 |
+| `export_cdxml` | 从分子或逐帧机理导出可编辑 ChemDraw 文件 |
+| `read_structure_file` | 仅 stdio。通过 ChemDraw Skill 读回本机结构文件 |
 | `verify_mechanism` | 逐帧核验机理规格（含弯箭头推出的键级变化与电子对去向；键 → 别的原子要写成 `to: [端点, X]`） |
 | `build_mechanism_page` | 生成单文件离线机理页 |
 | `name_to_smiles` | 开源 EMBL-EBI OPSIN + NCBI PubChem 名称转 SMILES（自动经本地引擎复算核验） |

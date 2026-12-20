@@ -249,7 +249,40 @@ table.data code{font:12px var(--mono);background:var(--sunk);padding:1px 6px;bor
 .ledger h4{margin:0 0 8px;font:600 10.5px var(--mono);letter-spacing:.12em;color:var(--ink-3);text-transform:uppercase}
 .cmp{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .cmp .figure{min-height:200px;padding:18px}
+.rx-model{margin-top:16px}
+.rs-actions,.rs-bar,.rs-formats{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.rs-actions{margin-top:16px;font-size:12px}
+#rs-dialog{padding:0;border:none;width:100%;max-width:100%;height:100%;max-height:100%;background:var(--panel-2);color:var(--ink);overflow:hidden}
+#rs-dialog[open]{display:flex;flex-direction:column}
+.mac #rs-dialog{padding-top:50px}
+.rs-bar{padding:12px 18px;border-bottom:1px solid var(--line-2);background:var(--panel)}
+.rs-bar strong{letter-spacing:.02em}
+#rs-analysis{margin-right:auto;max-width:42ch;overflow-wrap:anywhere;color:var(--teal);font:600 13px var(--body)}
+#rs-analysis.warn{color:var(--warn)}
+.rs-bar select{background:var(--panel-2);border:1px solid var(--line-2);border-radius:var(--r-sm);height:34px;padding:0 8px;font:13px var(--mono)}
+.rs-formats{gap:4px}
+.rs-viewport{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+#rs-frame{border:0;display:block;width:100%;height:100%;min-width:1040px;min-height:680px}
+#rs-note:not(:empty){padding:8px 18px;font-size:13px;color:var(--teal);overflow-wrap:anywhere}
+#rs-note.rs-error:not(:empty),#rs-dirty{color:var(--bad)}
+@media(max-width:760px){.rs-bar{padding:8px;gap:7px}.rs-bar .btn{padding:0 9px}.rs-bar strong{display:none}}
+.rx-top,.rx-options{display:flex;align-items:center;flex-wrap:wrap;gap:14px}
+.rx-top{justify-content:space-between}
+.rx-top h3{display:inline;margin-left:12px;font-size:18px;font-weight:600}
+.rx-hint{font-size:13px;color:var(--ink-2);margin:10px 0 14px;line-height:1.65}
+.rx-match{width:100%;display:grid;grid-template-columns:minmax(0,1fr) 90px 54px;align-items:center;gap:10px;border:0;border-top:1px solid var(--line);padding:10px 0;text-align:left;color:var(--ink);background:transparent;cursor:pointer}
+.rx-match:hover{color:var(--accent)}
+.rx-match code{font:13px var(--mono);overflow-wrap:anywhere}
+.rx-match strong{font:600 13px var(--mono);text-align:right}
+.rx-match i{display:block;height:5px;border-radius:4px;background:var(--sunk)}
+.rx-match i b{display:block;height:100%;background:var(--teal);border-radius:inherit}
+.rx-export{margin-top:12px;border-top:1px solid var(--line);padding-top:14px;font-size:14px}
+.rx-export summary{font-weight:600;color:var(--teal);cursor:pointer}
+.rx-options{margin:16px 0 0}
+.rx-export pre{font:12px/1.7 var(--mono);padding:12px;border-radius:var(--r-sm);background:var(--panel-2);white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:620px){.rx-match{grid-template-columns:minmax(0,1fr) 54px}.rx-match i{display:none}.rx-top h3{display:block;margin:8px 0 0}}
 .gauge{display:flex;align-items:center;gap:18px}
+.comparison-summary{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center}
 .gauge svg{width:104px;height:104px}
 .gauge .v{font:600 26px var(--display)}
 
@@ -413,7 +446,7 @@ table.data code{font:12px var(--mono);background:var(--sunk);padding:1px 6px;bor
 }
 @media (max-width:760px){
   body{overflow:auto}
-  .app{grid-template-columns:1fr;height:auto}
+  .app{grid-template-columns:minmax(0,1fr);height:auto}
   .side{position:sticky;top:0;z-index:10;flex-direction:row;align-items:center;overflow-x:auto;padding:10px;border-right:0;border-bottom:1px solid var(--line)}
   .brand small,.nav-h,.side-foot>:not(.lang-btn),.search-btn span,.search-btn kbd{display:none}
   .side-foot{order:1;margin:0;padding:0}
@@ -422,6 +455,14 @@ table.data code{font:12px var(--mono);background:var(--sunk);padding:1px 6px;bor
   .main{overflow:visible}
   .view{padding:26px 18px 60px}
   .stats,.tools-grid,.cols,.cmp,.input-row{grid-template-columns:1fr 1fr}
+  #view-reaction .cmp{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #view-reaction .eq>div{max-width:100%;overflow:auto}
+  #view-reaction .ledger{grid-template-columns:1fr}
+  .comparison-summary{grid-template-columns:minmax(0,1fr);gap:16px}
+  #view-reaction .pad{padding:16px}
+  #view-reaction .ledger .eqs{justify-content:center}
+  #view-reaction .eq .arr{width:100%;transform:rotate(90deg)}
+  #view-reaction .rx-options{gap:10px}
   .set-fields{grid-template-columns:1fr}.ai-model{display:none}
   .hero-copy{padding:30px 24px}
 }

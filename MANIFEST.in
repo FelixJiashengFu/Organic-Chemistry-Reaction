@@ -2,6 +2,10 @@
 include pyproject.toml MANIFEST.in LICENSE LICENSE-CC-BY-SA-4.0.txt LICENSING docs/PYPI.md package.json
 recursive-include python *.py py.typed
 include mcp/server.mjs mcp/nvkchem.mjs mcp/chemdraw.mjs mcp/stereo.mjs
+include mcp/research.mjs mcp/research.py
+include tools/train-reaction-model.py data/reaction-families.csv
+include docs/research.md docs/embedded-editor.md
+recursive-include core *.js
 include mcp/nvkchem_render.py mcp/cdxml_check.py mcp/stereo_check.py
 include mcp/catalog.json mcp/package.json mcp/README.md mcp/LICENSE mcp/LICENSE-CC-BY-SA-4.0.txt mcp/LICENSING
 recursive-include mcp/lib *.js

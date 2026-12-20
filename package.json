@@ -1,6 +1,6 @@
 {
   "name": "organic-chemistry-graph",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "private": true,
   "license": "AGPL-3.0-only AND CC-BY-SA-4.0",
   "type": "module",
@@ -11,12 +11,13 @@
   },
   "scripts": {
     "sync": "node tools/sync.mjs",
-    "test": "node tools/sync.mjs --check && node --test tests/core.test.mjs tests/descriptors.test.mjs tests/mechanism.test.mjs tests/render.test.mjs tests/mcp.test.mjs tests/tools.test.mjs tests/cdxml.test.mjs tests/app.test.mjs tests/online.test.mjs tests/i18n.test.mjs tests/nvkchem.test.mjs tests/nvkchem-page.test.mjs tests/stereo.test.mjs tests/pypi.test.mjs",
+    "test": "node tools/sync.mjs --check && node --test tests/core.test.mjs tests/descriptors.test.mjs tests/mechanism.test.mjs tests/render.test.mjs tests/mcp.test.mjs tests/tools.test.mjs tests/cdxml.test.mjs tests/app.test.mjs tests/online.test.mjs tests/i18n.test.mjs tests/nvkchem.test.mjs tests/nvkchem-page.test.mjs tests/stereo.test.mjs tests/pypi.test.mjs tests/research.test.mjs",
     "build:fischer": "node skills/organic-chemistry-graph/scripts/ochem.mjs page topics/fischer-esterification/spec.json -o topics/fischer-esterification/index.html --home ../../index.html && node skills/organic-chemistry-graph/scripts/ochem.mjs verify topics/fischer-esterification/spec.json -o topics/fischer-esterification/verification.json",
     "build:topics": "node tools/build-topics.mjs",
     "build:topics:nvkchem": "node tools/build-topics.mjs --nvkchem",
     "build:playground": "node tools/build-playground.mjs",
     "build:app": "node tools/build-app.mjs",
+    "check:reshiki": "node tools/refresh-reshiki.mjs --check",
     "build:app:mac": "node tools/build-app.mjs --mac",
     "build:cdxml": "node tools/build-cdxml.mjs",
     "pack:skill": "node tools/pack-skill.mjs",

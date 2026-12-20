@@ -18,6 +18,9 @@ def _run(script: Path, argv: List[str]) -> int:
     try:
         node = find_node()
     except NodeNotFoundError as exc:
+        # Match Node's UTF-8 output when a Windows caller reads the bilingual hint from a pipe.
+        if os.name == "nt" and not sys.stderr.isatty() and hasattr(sys.stderr, "reconfigure"):
+            sys.stderr.reconfigure(encoding="utf-8")
         print(exc, file=sys.stderr)
         return 127
     cmd = [node, str(script), *argv]

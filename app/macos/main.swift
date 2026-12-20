@@ -338,7 +338,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     let panel = NSOpenPanel()
     panel.allowsMultipleSelection = parameters.allowsMultipleSelection
     panel.canChooseDirectories = false
-    panel.allowedContentTypes = [.json]
+    let formats = ["rsk", "cdxml", "cdx", "mol", "rxn", "smi", "rsmi"]
+    panel.allowedContentTypes = [UTType.json] + formats.compactMap { UTType(filenameExtension: $0) }
     panel.beginSheetModal(for: window) { resp in completionHandler(resp == .OK ? panel.urls : nil) }
   }
 

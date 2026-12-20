@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="Organic Chemistry Graph MCP 服务器与开源化学工具集成：18 个零依赖与免 Key 化学工具（含 ChemDraw CDXML 导出与读回）、3 个内置工作流、各平台配置及开源化学 MCP 生态。">
+<meta name="description" content="Organic Chemistry Graph MCP 服务器与开源化学工具集成：21 个化学工具（含 ChemDraw CDXML 导出与读回）、3 个内置工作流、各平台配置及开源化学 MCP 生态。">
 <title>MCP 服务器与开源化学集成｜Organic Chemistry Graph</title>
 <style>
 :root{
@@ -56,9 +56,9 @@ footer{border-top:1px solid var(--rule);margin-top:40px;padding-block:22px 48px;
 <header><div class="wrap">
   <p class="nav"><a href="../index.html">← ORGANIC CHEMISTRY GRAPH</a><a href="../playground/index.html">打开结构式工作台 →</a></p>
   <h1>MCP 服务器与<br>开源化学工具集成</h1>
-  <p>零运行时依赖的 Node ≥ 18 MCP 服务器（<code>mcp/server.mjs</code>），提供 19 个工具、3 个提示词模板与专题知识资源：既能离线核验分子价键、弯箭头电子账与单文件机理页，把机理导出成 ChemDraw 可编辑的 CDXML，也能免 API Key 接入开源 EMBL-EBI OPSIN 与 NCBI PubChem。</p>
+  <p>零运行时依赖的 Node ≥ 18 MCP 服务器（<code>mcp/server.mjs</code>），提供 21 个工具、3 个提示词模板与专题知识资源：既能离线核验分子价键、弯箭头电子账与单文件机理页，把机理导出成 ChemDraw 可编辑的 CDXML，也能免 API Key 接入开源 EMBL-EBI OPSIN 与 NCBI PubChem。</p>
   <div class="badges">
-    <span class="badge">v2.2.0 · 19 Tools · 3 Prompts</span>
+    <span class="badge">v2.3.0 · 21 Tools · 3 Prompts</span>
     <span class="badge">stdio / Streamable HTTP / SSE</span>
     <span class="badge">零 npm / Python 运行时依赖</span>
     <span class="badge">OCG_OFFLINE=1 可完全离线</span>
@@ -71,6 +71,8 @@ footer{border-top:1px solid var(--rule);margin-top:40px;padding-block:22px 48px;
     <div class="card"><span class="tag">只读</span><h3>analyze_molecule</h3><p>SMILES → 分子式、分子量、单同位素质量、不饱和度（与共振式写法无关）、逐原子非键电子账、价键/八隅体检查。</p></div>
     <div class="card"><span class="tag">可写/只读</span><h3>render_structure</h3><p>绘制带电荷、孤对电子与追踪圈的 SVG。默认图适应深浅配色。本地 stdio 可传 <code>"renderer": "nvkchem"</code> 导出 NVKChem 图。</p></div>
     <div class="card"><span class="tag">只读</span><h3>check_reaction</h3><p>核对反应 SMILES 两侧的元素、同位素示踪（如 ¹⁸O）、电荷、电子总数与原子映射号守恒。</p></div>
+    <div class="card"><span class="tag">离线 · 只读</span><h3>classify_reaction</h3><p>用 12 类教学模型检索反应近邻，返回分类、相似度与拒判原因。</p></div>
+    <div class="card"><span class="tag">stdio · 需 RDKit</span><h3>research_reaction</h3><p>核对结构、守恒与立体化学，提取断键与成键。可选 Chython 原子映射与 ReShiki 产物 NMR 预测。</p></div>
     <div class="card"><span class="tag">只读 · 需 RDKit</span><h3>check_stereochemistry</h3><p>按原子映射号比对反应两侧的构型：反应中心有没有按预期翻转 / 保持、旁观中心有没有悄悄变、双键 E/Z 有没有动。取代基优先级互换时先用哑原子对齐再比 CIP，不会把构型保持误判成翻转。</p></div>
     <div class="card"><span class="tag">只读</span><h3>verify_mechanism</h3><p>逐帧核验机理规格 JSON：按弯箭头推算键级增减与每对电子去向，与下一帧结构逐原子对照。</p></div>
     <div class="card"><span class="tag">可写/只读</span><h3>build_mechanism_page</h3><p>核验通过后生成单文件离线机理页。本地 stdio 可传 <code>"renderer": "nvkchem"</code> 切换两种画法并下载每帧 SVG。</p></div>

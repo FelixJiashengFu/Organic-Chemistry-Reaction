@@ -144,6 +144,10 @@ Build from source: `npm run build:app` makes the single-file app, and `npm run b
 
 ## Offline classification and editable ReShiki schemes
 
+**Draw inside the app.** Run `npm run build:app` and open the HTML in `dist/app/`. Choose **Edit structure** in the molecule view or **Edit reaction** in the reaction view. [ReShiki 0.18.0](third_party/reshiki/README.md) ships in the HTML as browser source and precompiled Rust WebAssembly for the editor and naming worker. The canvas loads on demand. Use a current desktop browser with WebGL 2 or WebGPU. Drawing requires no Python, desktop editor or network service.
+
+The toolbar previews molecular formula and mass or reaction balance and classification. **Analyze molecule** and **Check reaction** send chemical text back to the workbench. Export `.rsk` to retain layout and annotations. For hand-drawn reactions, set Reaction roles on the arrow before transferring. See the [editor notes](docs/embedded-editor.md).
+
 Enter known reactants and products in the [playground](playground/index.html#reactions) or the app’s Reactions & Similarity view. A bundled kernel model ranks 12 teaching families and shows similar examples without Python or network access. To analyze a reaction and generate an editable report, run these commands in the checkout.
 
 ```bash

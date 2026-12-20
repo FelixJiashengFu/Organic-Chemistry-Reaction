@@ -40,6 +40,13 @@ ANY WARRANTY; see the GNU Affero General Public License for more details.
 第三部分 · Part III —— 不在上述许可范围内 Excluded material
 ===============================================================================
 
+  - third_party/reshiki/ 以及独立 App 中的对应嵌入模块保留上游条款。
+    ReShiki 0.18.0, Copyright (c) 2026 Ameyanagi and ReShiki contributors.
+    Original ReShiki code is used under the MIT option. Third-party components
+    retain their own terms. See third_party/reshiki/licenses/ and the notices
+    embedded in the offline app under About. This includes the nmrshiftdb2
+    Database License and attribution for the NMR reference index.
+
   - courses/ 下的课程资料（教学大纲、讲义、往年试题、模板等）版权归原作者与
     所在学校所有；本仓库作者自己的实验报告按第二部分发布。
     Course files under courses/ belong to their original authors and

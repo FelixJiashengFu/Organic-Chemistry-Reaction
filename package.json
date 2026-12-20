@@ -17,6 +17,7 @@
     "build:topics:nvkchem": "node tools/build-topics.mjs --nvkchem",
     "build:playground": "node tools/build-playground.mjs",
     "build:app": "node tools/build-app.mjs",
+    "check:reshiki": "node tools/refresh-reshiki.mjs --check",
     "build:app:mac": "node tools/build-app.mjs --mac",
     "build:cdxml": "node tools/build-cdxml.mjs",
     "pack:skill": "node tools/pack-skill.mjs",

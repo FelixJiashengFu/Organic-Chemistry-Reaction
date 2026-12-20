@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import { gunzipSync } from 'node:zlib';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { bundleCore, buildAppHTML } from '../tools/build-app.mjs';
@@ -43,6 +44,28 @@ test('buildAppHTML：单文件、零外链、8 个专题齐全，占位符全部
   assert.equal(scripts.length, 4);
   const data = JSON.parse(scripts.find(m => m[1] === 'application/json')[2]);
   assert.equal(data.topics.length, 8);
+  assert.match(html, /id="r-draw"/);
+  assert.match(html, /id="m-draw"/);
+  assert.match(html, /connect-src .*none/);
+  // Both Rust binaries and their attribution travel with the HTML, including file://.
+  const payload = key => {
+    const marker = '<template id="rs-' + key + '">';
+    const start = html.indexOf(marker);
+    assert.ok(start > 0);
+    return gunzipSync(Buffer.from(html.slice(start + marker.length, html.indexOf('</template>', start)), 'base64'));
+  };
+  for (const key of ['editor', 'worker']) {
+    const binary = payload(key);
+    assert.equal(binary.readUInt32LE(0), 0x6d736100);
+    assert.ok(WebAssembly.validate(binary));
+  }
+  const modules = JSON.parse(payload('sources'));
+  assert.match(modules['editor.js'], /globalThis.ocgWorkerURL/);
+  assert.match(modules['worker.js'], /unpack\(workerBytes\)/);
+  new vm.Script(modules['worker.js']);
+  const notices = payload('licenses').toString();
+  assert.match(notices, /Ameyanagi and ReShiki contributors/);
+  assert.match(notices, /THIRD-PARTY-NOTICES.txt/);
   for (const t of data.topics) {
     assert.match(t.html, /^<!doctype html>/i, t.id);
     assert.doesNotMatch(t.html, /src="\.\//, `${t.id} 的相对图片已内联`);

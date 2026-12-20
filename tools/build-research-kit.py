@@ -44,7 +44,7 @@ def landing(wheel):
         base = "examples/" + name
         mech = f'<a href="{base}/mechanism.html">逐帧机理</a>' if name != "substitution" else ""
         cards.append(f"""<article><h2>{escape(title)}</h2><img src="{base}/schemes/1.svg" alt="{escape(title)}">
-          <nav><a href="{base}/report.html">分析报告</a>{mech}<a href="{base}/schemes/1.rsk" download>ReShiki</a>
+          <nav><a href="app.html#reaction/{name}">编辑反应图</a><a href="{base}/report.html">分析报告</a>{mech}<a href="{base}/schemes/1.rsk" download>.rsk</a>
           <a href="{base}/workflow.json" download>工作流 JSON</a></nav></article>""")
     return f"""<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>有机反应研究 · {VERSION}</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -59,7 +59,7 @@ nav{{display:flex;align-items:center;flex-wrap:wrap;gap:14px;font-size:14px}}
 nav a:first-child,header a{{color:white;background:#195543;padding:7px 12px;border-radius:7px;text-decoration:none}}
 summary{{cursor:pointer}}pre{{white-space:pre-wrap;overflow-wrap:anywhere}}
 </style><header><small>ORGANIC CHEMISTRY GRAPH　/　{VERSION}</small><h1>反应与机理研究</h1>
-<p>打开工作台输入反应，或从下方例子查看逐步机理、结构变化和产物 NMR 预测。下载 .rsk 后可在 ReShiki 中继续编辑。</p>
+<p>点击「编辑反应图」直接修改结构，查看守恒检查和分类。浏览和绘图均在本地完成，另存 .rsk 可保留布局。</p>
 <a href="app.html#reaction">打开离线工作台 →</a></header><main>{"".join(cards)}</main>
 <details><summary>如何复跑或分析自己的反应</summary>
 <p>浏览示例无需安装。要复跑，在解压后的目录打开终端，使用 Python 3.10 以上版本。首次安装需要网络。已有 Node.js 18 或更新版本时可移除 node 扩展。</p>
@@ -73,19 +73,39 @@ ochem research --input scheme.rsk --nmr --reshiki -o edited.zip</pre>
 </details></html>"""
 
 
-def build(wheel, dest):
+def checked_example(source, name):
+    """Reuse a previously generated local example only after checking its file list and digests."""
+    folder = source / "examples" / name
+    manifest = (folder / "manifest.json").read_bytes()
+    details = json.loads(manifest)
+    if details.get("schema") != "ocg-archive/1":
+        raise ValueError("Unsupported research archive")
+    example = {"manifest.json": manifest}
+    for rel, checksum in details["sha256"].items():
+        path = (folder / rel).resolve()
+        if not path.is_relative_to(folder.resolve()) or path.relative_to(folder.resolve()).as_posix() != rel:
+            raise ValueError(f"Unexpected example path: {rel}")
+        content = path.read_bytes()
+        if hashlib.sha256(content).hexdigest() != checksum:
+            raise ValueError(f"Example checksum mismatch: {name}/{rel}")
+        example[rel] = content
+    return example
+
+
+def build(wheel, dest, reuse=None):
     if not wheel.name.startswith(f"organic_chemistry_reaction-{VERSION}-") or not wheel.is_file():
         raise SystemExit("Build the matching wheel first")
     archive = Path(str(dest) + ".zip")
     if dest.exists() or archive.exists():
         raise SystemExit(f"Choose a new output directory: {dest}")
+    if reuse and (reuse / wheel.name).read_bytes() != wheel.read_bytes():
+        raise SystemExit("Reusing examples requires an identical wheel")
     subprocess.run(["node", "tools/sync.mjs", "--check"], check=True, cwd=ROOT)
     with TemporaryDirectory(prefix="ocg-kit-") as tmp:
         root = Path(tmp)
-        app = node("tools/build-app.mjs", "--kit", "--out", root)["html"]
+        schemes = {}
         files = {
             "index.html": landing(wheel.name).encode(),
-            "app.html": (ROOT / app).read_bytes(),
             wheel.name: wheel.read_bytes(),
         }
         for name in (
@@ -93,28 +113,39 @@ def build(wheel, dest):
             "LICENSE-CC-BY-SA-4.0.txt",
             "LICENSING",
             "docs/research.md",
+            "docs/embedded-editor.md",
             "data/reaction-families.csv",
         ):
             files[name] = (ROOT / name).read_bytes()
         for name in CASES:
-            bundle = root / f"{name}.zip"
-            args = (
-                ["CCBr.[OH-]>>CCO.[Br-]", "--map"]
-                if name == "substitution"
-                else ["--spec", ROOT / "topics" / name / "spec.json"]
-            )
-            result = node(CLI, "research", *args, "--reshiki", "--nmr", "-o", bundle)
+            spec = ROOT / "topics" / name / "spec.json"
+            if reuse:
+                example = checked_example(reuse, name)
+                inputs = json.loads(example["workflow.json"])
+                if name != "substitution" and inputs["spec"] != json.loads(spec.read_text(encoding="utf-8")):
+                    raise SystemExit(f"Changed mechanism: {name}")
+            else:
+                bundle = root / f"{name}.zip"
+                args = ["CCBr.[OH-]>>CCO.[Br-]", "--map"] if name == "substitution" else ["--spec", spec]
+                node(CLI, "research", *args, "--reshiki", "--nmr", "-o", bundle)
+                if not node(CLI, "research", "--verify", bundle)["ok"]:
+                    raise SystemExit(f"Invalid demo archive: {name}")
+                with ZipFile(bundle) as z:
+                    example = {entry: z.read(entry) for entry in z.namelist()}
+            result = json.loads(example["report.json"])
             record = result["records"][0]
-            if not (
-                result["ok"]
-                and record["reshiki"]["verified"]
-                and node(CLI, "research", "--verify", bundle)["ok"]
-            ):
+            if not (result["ok"] and record["reshiki"]["verified"] and result["versions"]["ocg"] == VERSION):
                 raise SystemExit(f"Invalid demo: {name}")
-            with ZipFile(bundle) as z:
-                for entry in z.namelist():
-                    files[f"examples/{name}/{entry}"] = z.read(entry)
+            schemes[name] = {"drawing": example["schemes/1.rsk"].decode(), "reaction": record["mapping"]["reaction"]}
+            for entry, data in example.items():
+                files[f"examples/{name}/{entry}"] = data
             print(name, record["prediction"]["label"], record["mapping"]["source"])
+        (root / "schemes.json").write_text(json.dumps(schemes), encoding="utf-8")
+        app = node("tools/build-app.mjs", "--kit", "--out", root)["html"]
+        files["app.html"] = (ROOT / app).read_bytes()
+        for item in (ROOT / "third_party/reshiki/licenses").iterdir():
+            if item.is_file():
+                files["licenses/reshiki/" + item.name] = item.read_bytes()
         files["SHA256SUMS"] = "".join(
             f"{hashlib.sha256(v).hexdigest()}  {k}\n" for k, v in sorted(files.items())
         ).encode()
@@ -131,6 +162,7 @@ def build(wheel, dest):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("wheel", type=Path)
+    parser.add_argument("--reuse", type=Path, help="Verified examples from your local kit for UI-only rebuilds")
     parser.add_argument("--out", type=Path, default=ROOT / "dist" / f"Reaction-Research-{VERSION}")
     args = parser.parse_args()
-    build(args.wheel.resolve(), args.out.resolve())
+    build(args.wheel.resolve(), args.out.resolve(), args.reuse)

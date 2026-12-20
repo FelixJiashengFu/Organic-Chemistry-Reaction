@@ -53,6 +53,10 @@
 
 ## 离线反应分类与 ReShiki 工作流
 
+**直接在 App 里画图。** 运行 `npm run build:app`，打开 `dist/app/` 下的单文件 HTML。在「分子工作台」点「编辑结构」，或在「反应与对比」点「编辑反应图」。画布内置 [ReShiki 0.18.0](third_party/reshiki/README.md) 的浏览器源码、Rust 编译的 WebAssembly 编辑器和命名模块。无需安装桌面程序、Python 或 npm 依赖。首次打开画布才解压引擎，需要新版浏览器和 WebGL 2 或 WebGPU，建议桌面使用。
+
+编辑时，顶部显示分子式和分子量，或反应守恒与教学分类。点「分析分子」或「核对反应」传回工作台。保留排版、标注和箭头请导出 `.rsk`。工作台只接收 SMILES，手绘反应需在箭头的 Reaction roles 指定两侧结构。画布保持离线，联网查询仍由 App 的联网设置控制。详见[编辑器说明](docs/embedded-editor.md)。
+
 在 [结构式工作台](playground/index.html#reactions) 或独立 App 的「反应与对比」中输入反应物和产物，即可查看反应类别、相似样例与拒判原因。内置模型覆盖 12 类教学反应，无需网络或 Python。要批量复核、画图或预测产物位移，在源码目录运行
 
 ```bash

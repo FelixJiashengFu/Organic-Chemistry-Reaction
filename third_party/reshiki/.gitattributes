@@ -1,0 +1,6 @@
+# Match upstream bytes and published digests even on autocrlf checkouts.
+src/** -text -whitespace linguist-vendored
+runtime/** -text -whitespace linguist-vendored
+licenses/** -text -whitespace linguist-vendored
+*.wasm.gz binary
+licenses/THIRD-PARTY-NOTICES.txt -diff

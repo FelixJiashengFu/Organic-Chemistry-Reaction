@@ -398,6 +398,44 @@
     } catch (e) { out.innerHTML = '<p class="err" style="color:var(--bad);margin:0">' + esc(errMsg(e)) + '</p>'; }
   }
   $('#r-rx').addEventListener('input', runRx);
+  const canvasEditor = window.OCGEditor.install({
+    $, T, download,
+    inspect(format, value) {
+      if (!value || value.length > 2000) throw new Error();
+      if (format === 'smiles') {
+        const a = L.analyze(value);
+        return { text: a.display + '  ·  ' + a.molecularWeight + ' g/mol', warn: !a.ok };
+      }
+      const { left, right } = L.parseReaction(value);
+      if (!left || !right) return { text: T('缺少反应角色'), warn: true };
+      if (!L.checkReaction(value).balanced) return { text: T('不守恒'), warn: true };
+      const pred = L.classifyReaction(value, DATA.reactionModel);
+      const label = DATA.reactionModel.labels[pred.label || pred.reason];
+      return { text: T('守恒') + '  ·  ' + label[isEN() ? 1 : 0], warn: false };
+    },
+    validate(format, value) {
+      if (!value) throw new Error(T('画布为空。'));
+      if (format === 'smiles') {
+        L.analyze(value);
+      } else {
+        const { left, right } = L.parseReaction(value);
+        if (!left || !right) throw new Error(T('反应两侧都要有结构。'));
+        L.checkReaction(value);
+      }
+    },
+    apply(format, value) {
+      if (format === 'smiles') {
+        $('#m-smi').value = value;
+        $('#m-hl').value = '';
+        runMol();
+        go('molecule');
+      } else {
+        $('#r-rx').value = value;
+        runRx();
+        go('reaction');
+      }
+    },
+  });
 
   const CX = [[N('阿司匹林 vs 水杨酸'), 'CC(=O)Oc1ccccc1C(=O)O', 'Oc1ccccc1C(=O)O'], [N('乙醇 vs 甲醚'), 'CCO', 'COC'], [N('乙醇 vs 丙醇'), 'CCO', 'CCCO'], [N('吡啶两种写法'), 'c1ccncc1', 'C1=CC=NC=C1']];
   function renderChips() { chips('#m-ex', MEX); chips('#r-ex', RX); chips('#c-ex', CX); }
@@ -434,7 +472,16 @@
   $('#c-a').addEventListener('input', runCmp);
   $('#c-b').addEventListener('input', runCmp);
   let rxDone = false;
-  onShow.reaction = () => { if (!rxDone) { rxDone = true; runRx(); runCmp(); } };
+  onShow.reaction = id => {
+    if (!rxDone) { rxDone = true; runRx(); runCmp(); }
+    if (id && !relanging && DATA.schemes && Object.hasOwn(DATA.schemes, id)) {
+      const example = DATA.schemes[id];
+      $('#r-rx').value = example.reaction;
+      runRx();
+      canvasEditor.open(example.drawing, 'rsk');
+      history.replaceState(null, '', '#reaction');
+    }
+  };
 
   // ── 机理工作室 ──
   let samples = [];
@@ -963,6 +1010,7 @@
   $('#palette').addEventListener('mousedown', e => { if (e.target.id === 'palette') closePalette(); });
 
   document.addEventListener('keydown', e => {
+    if ($('#rs-dialog').open) return;
     const mod = e.metaKey || e.ctrlKey;
     if (mod && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); if ($('#palette').hidden) openPalette(); else closePalette(); return; }
     if (e.key === 'Escape' && !$('#palette').hidden) { closePalette(); return; }

@@ -6,6 +6,8 @@ The browser classifies a reaction with known endpoints. Use the CLI to cross-che
 
 ## 快速上手
 
+只想改图时，在研究包首页点击任一示例的「编辑反应图」即可在[内置画布](embedded-editor.md)里修改原生方案。画布、分类和结构核验都可离线使用。下列 Python 步骤用于重新计算描述符、自动映射、NMR 或生成新研究包。
+
 在源码根目录使用 Python 3.10+ 和 Node.js 18+。推荐 Python 3.12。没有 Node 时在方括号中加入 `node`。只做 RDKit 复核可只装 `.[rdkit]`。
 
 ```bash

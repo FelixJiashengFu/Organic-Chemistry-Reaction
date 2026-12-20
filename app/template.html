@@ -112,6 +112,7 @@
             <div class="field"><label for="m-hl">追踪圈（映射号:颜色）</label><input class="input sm" id="m-hl" placeholder="1:purple,4:teal" spellcheck="false" autocomplete="off" style="height:44px"></div>
           </div>
           <div class="chips" id="m-ex"></div>
+          <div><button class="btn pri" id="m-draw" type="button">编辑结构 · ReShiki</button></div>
           <div class="figure" id="m-fig">
             <div class="fig-tools">
               <button class="btn icon-btn" type="button" id="m-copy" title="拷贝 SMILES" aria-label="拷贝 SMILES">__I_COPY__</button>
@@ -157,6 +158,11 @@
       <div class="page-h"><div><p class="eyebrow" data-i18n>Reactions &amp; Similarity</p><h1>反应与对比</h1><p>检查反应式两侧的元素、同位素、电荷、电子总数与原子映射号是否守恒；比较两个分子的指纹相似度与官能团差异。</p></div></div>
       <div class="field"><label for="r-rx">反应 SMILES（反应物&gt;&gt;产物，或 反应物&gt;试剂&gt;产物）</label><input class="input" id="r-rx" value="CC(=O)O.OCC>>CC(=O)OCC.O" spellcheck="false" autocomplete="off" autocapitalize="off"></div>
       <div class="chips" id="r-ex" style="margin-top:12px"></div>
+      <div class="rs-actions">
+        <button class="btn pri" type="button" id="r-draw">编辑反应图 · ReShiki</button>
+        <button class="btn" type="button" id="rs-resume">打开画布</button>
+        <span class="muted">本地编辑 · RSK / CDXML / SVG</span>
+      </div>
       <div class="panel pad" style="margin-top:16px" id="r-out"></div>
       <div class="panel pad rx-model" id="r-model" hidden>
         <div class="rx-top"><div><span class="badge neutral">离线分类模型</span><h3 id="r-family" aria-live="polite"></h3></div>
@@ -297,6 +303,13 @@
       </div>
       <h2 class="sec">致谢 <small data-i18n>Credits</small></h2>
       <ul class="credits panel pad">
+        <li><b>ReShiki 0.18.0</b><span class="muted">© 2026 Ameyanagi and ReShiki contributors · MIT<br>
+          <button class="btn" type="button" id="rs-notices">下载许可与第三方声明</button>
+          <a href="https://github.com/Ameyanagi/ReShiki/tree/v0.18.0">ReShiki</a> ·
+          <a href="https://github.com/Ameyanagi/ReShiki/tree/v0.18.0/data/nmr">nmrshiftdb2</a> ·
+          <a href="https://raw.githubusercontent.com/Ameyanagi/ReShiki/v0.18.0/data/nmr/index.tsv">index.tsv</a> ·
+          <a href="https://github.com/Ameyanagi/ReShiki/blob/v0.18.0/licenses/nmrshiftdb2/DATABASE-LICENSE.txt">Database License</a>
+        </span></li>
         <li><b>ChemDraw Skill</b><span class="muted">ZiChenWang114514/chemdraw-skill（AGPL-3.0 / CC BY-SA 4.0），合并在仓库 chemdraw/，提供 CDXML 读回与期刊样式。</span></li>
         <li><b>NVKChem</b><span class="muted">专题页的第二套矢量画法。</span></li>
         <li><b>OPSIN · PubChem</b><span class="muted">命名解析与公共化合物数据。MCP 服务器使用；App 里要在「联网与模型」打开后才会调用。</span></li>
@@ -318,6 +331,28 @@
   </div>
 </div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
+<dialog id="rs-dialog" aria-label="ReShiki">
+  <div class="rs-bar">
+    <button type="button" id="rs-close" class="btn">返回工作台</button>
+    <strong>ReShiki <span id="rs-dirty" hidden>●</span></strong>
+    <output id="rs-analysis" aria-live="polite"></output>
+    <input type="file" id="rs-file" accept=".rsk,.cdxml,.cdx,.mol,.rxn,.smi,.rsmi" hidden>
+    <button type="button" id="rs-open" data-rs-action class="btn">打开文件</button>
+    <div class="rs-formats">
+      <select id="rs-output" data-rs-action aria-label="导出格式">
+        <option value="rsk">.rsk</option><option value="svg">SVG</option><option value="cdxml">CDXML</option>
+        <option value="cdx">CDX</option><option value="png">PNG</option><option value="mol">MOL</option>
+        <option value="rxn">RXN</option><option value="rsmi">RSMI</option>
+      </select>
+      <button type="button" id="rs-save" data-rs-action class="btn">导出</button>
+    </div>
+    <button type="button" id="rs-use-smiles" data-rs-action class="btn">分析分子</button>
+    <button type="button" id="rs-use-rsmi" data-rs-action class="btn pri">核对反应</button>
+  </div>
+  <div role="status" id="rs-note"></div>
+  <div class="rs-viewport"><iframe id="rs-frame" title="ReShiki"></iframe></div>
+</dialog>
+<!--__EDITOR_PAYLOAD__-->
 
 <script type="application/json" id="ocg-data">__DATA__</script>
 <script>

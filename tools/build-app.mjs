@@ -9,6 +9,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { CATS_EN, TOPICS_EN, DEMO_LABELS_EN, specInEnglish, coverInEnglish } from '../app/catalog-en.mjs';
+import { editorPayload } from './embed-reshiki.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const lf = s => s.replace(/^﻿/, '').replace(/\r\n?/g, '\n');
@@ -146,7 +147,7 @@ async function topicData(L) {
 // 把 JSON 放进 <script type="application/json">：只需挡住 </script 与 <!--
 const scriptJSON = v => JSON.stringify(v).replace(/<\//g, '<\\/').replace(/<!--/g, '\\u003c!--');
 
-export async function buildAppHTML({ kit = false } = {}) {
+export async function buildAppHTML({ kit = false, schemes = {} } = {}) {
   const L = await import(pathToFileURL(path.join(root, 'core/index.js')).href);
   const { externalResources } = await import(pathToFileURL(path.join(root, 'core/page.js')).href);
   const version = pkgVersion();
@@ -157,14 +158,14 @@ export async function buildAppHTML({ kit = false } = {}) {
   const demos = DEMOS.map(d => ({ ...d, en: { label: DEMO_LABELS_EN[d.id], spec: specInEnglish(d.spec) } }));
   const reactionModel = JSON.parse(read('skills/organic-chemistry-graph/assets/reaction-model.json'));
   reactionModel.labels = JSON.parse(read('app/reaction-labels.json'));
-  const data = { version, build, kit, cats: CATS, catsEn: CATS_EN, topics, featured: FEATURED, stageTopic: STAGE_TOPIC, demos, icons: ICONS, aiGuide, reactionModel };
+  const data = { version, build, kit, schemes, cats: CATS, catsEn: CATS_EN, topics, featured: FEATURED, stageTopic: STAGE_TOPIC, demos, icons: ICONS, aiGuide, reactionModel };
   const favicon = 'data:image/svg+xml,' + encodeURIComponent(read('docs/assets/logo.svg').replace(/\n\s*/g, ' '));
   let n = 0;
   let html = read('app/template.html')
     .replace('/*__CSS__*/', () => read('app/app.css'))
     .replace('__DATA__', () => scriptJSON(data))
     .replace('/*__LIB__*/', () => bundleCore().replace(/<\/script/gi, '<\\/script'))
-    .replace('/*__APP__*/', () => ['i18n', 'online', 'app'].map(f => read(`app/${f}.js`)).join('\n').replace(/<\/script/gi, '<\\/script'))
+    .replace('/*__APP__*/', () => ['i18n', 'online', 'editor', 'app'].map(f => read(`app/${f}.js`)).join('\n').replace(/<\/script/gi, '<\\/script'))
     .replace('__FAVICON__', () => favicon)
     .replace(/__LOGO__/g, () => logo(++n))
     .replace(/__VERSION__/g, version)
@@ -174,6 +175,8 @@ export async function buildAppHTML({ kit = false } = {}) {
   if (left) throw new Error('模板里还有没替换的占位符：' + left[0]);
   const ext = externalResources(html);
   if (ext.length) throw new Error('App 引用了在线资源：' + ext.join(', '));
+  // Insert the large, already encoded binary payload last to keep template passes cheap.
+  html = html.replace('<!--__EDITOR_PAYLOAD__-->', editorPayload);
   return { html, version, build, topics: topics.length };
 }
 
@@ -240,7 +243,9 @@ async function main() {
   const args = process.argv.slice(2);
   const i = args.indexOf('--out');
   const out = path.resolve(i >= 0 ? args[i + 1] : path.join(root, 'dist'));
-  const { html, version, topics } = await buildAppHTML({ kit: args.includes('--kit') });
+  const kit = args.includes('--kit');
+  const schemes = kit ? JSON.parse(fs.readFileSync(path.join(out, 'schemes.json'), 'utf8')) : {};
+  const { html, version, topics } = await buildAppHTML({ kit, schemes });
   const htmlDir = path.join(out, 'app');
   fs.mkdirSync(htmlDir, { recursive: true });
   const file = path.join(htmlDir, `Organic-Chemistry-Graph-${version}.html`);

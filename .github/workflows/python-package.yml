@@ -75,7 +75,7 @@ jobs:
         run: |
           npm run build:app:mac
           app="dist/macos/Organic Chemistry Graph.app"
-          lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/OrganicChemistryGraph"
+          lipo "$app/Contents/MacOS/OrganicChemistryGraph" -verify_arch arm64 x86_64
           codesign --verify --deep --strict "$app"
           hdiutil verify dist/macos/*.dmg
       - name: Store macOS release candidates

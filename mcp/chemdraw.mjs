@@ -60,7 +60,8 @@ export function inspectFile(file, opts = {}) {
 export function checkCDXML(file, expected, opts = {}) {
   const script = cdxScript();
   if (!script) throw new Error('找不到 ChemDraw Skill 的 cdx.py。' + INSTALL_HINT);
-  return run(['py', '-I', checker], { ...opts, input: JSON.stringify({ cdxml: path.resolve(file), expected }) });
+  // -I ignores PYTHONIOENCODING. Keep JSON paths and labels UTF-8 on Windows too.
+  return run(['py', '-I', '-X', 'utf8', checker], { ...opts, input: JSON.stringify({ cdxml: path.resolve(file), expected }) });
 }
 
 // 需要本机装有 ChemDraw 桌面版：在 CDXML 旁生成 300 dpi 原生 PNG

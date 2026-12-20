@@ -6,15 +6,15 @@
 
 **Every curved arrow must balance the atom and electron ledger.**
 
-Single-file offline mechanism viewers · Per-atom valence & arrow verification · Editable ChemDraw export · 18-tool MCP server · Agent Skill
+Offline mechanism viewers · Atom and arrow checks · ChemDraw and ReShiki export · 21 local MCP tools · Agent Skill
 
 [简体中文](README.md) · **English**
 
-[![Engine](https://img.shields.io/badge/engine-v2.2.0-9e2f1f)](package.json)
+[![Engine](https://img.shields.io/badge/engine-v2.3.0-9e2f1f)](package.json)
 [![Live Site](https://img.shields.io/badge/online-GitHub%20Pages-9e2f1f)](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/)
 [![License](https://img.shields.io/badge/license-AGPL--3.0%20%2B%20CC%20BY--SA%204.0-9e2f1f)](LICENSING)
 ![Runtime](https://img.shields.io/badge/runtime-Node%20%E2%89%A5%2018%20%7C%20Deno%20%7C%20Browser-9e2f1f)
-[![MCP](https://img.shields.io/badge/MCP-19%20tools%20%2B%203%20prompts-9e2f1f)](mcp/README.md)
+[![MCP](https://img.shields.io/badge/MCP-21%20tools%20%2B%203%20prompts-9e2f1f)](mcp/README.md)
 [![ChemDraw](https://img.shields.io/badge/ChemDraw-CDXML%20export%20%2B%20Skill-9e2f1f)](#chemdraw-skill)
 ![Zero Dependencies](https://img.shields.io/badge/runtime%20deps-0-3a7d5c)
 ![No API Key Needed](https://img.shields.io/badge/API%20key-optional-3a7d5c)
@@ -38,7 +38,7 @@ Single-file offline mechanism viewers · Per-atom valence & arrow verification �
 | **Install a desktop app** | [Download v2.2.0](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/latest): macOS `.dmg` or single-file `.html` | macOS 13+ (Apple silicon and Intel); the single-file app opens in any modern browser |
 | **Explore interactive mechanisms** | [Online Topic Catalog](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/) ([local `index.html`](index.html)) | Any modern browser; single HTML files work completely offline |
 | **Inspect structures, spectra & build pages** | [Structure & Mechanism Playground](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/playground/) ([`playground/`](playground/index.html)) | Runs 100% locally in browser (SMILES, TPSA, IR/pKa, Morgan similarity, export) |
-| **Connect to an AI coding agent** | [MCP Server (19 tools)](mcp/README.md) · [Agent Skill](skills/organic-chemistry-graph/SKILL.md) | Node ≥ 18 (or Deno / Bun); optional keyless OPSIN & PubChem lookup |
+| **Connect to an AI coding agent** | [MCP Server (21 tools)](mcp/README.md) · [Agent Skill](skills/organic-chemistry-graph/SKILL.md) | Node ≥ 18 (or Deno / Bun); optional keyless OPSIN & PubChem lookup |
 | **Keep editing in ChemDraw, make journal figures** | Each topic's `.cdxml` · `ochem cdxml` · [ChemDraw Skill](chemdraw/README.md) | Export has no dependencies; readback checks, journal styles and image-to-structure need its Python runtime (`npm run chemdraw:install`) |
 | **Run from CLI or scripts** | `ochem` CLI powered by [`core/`](core/) | Node ≥ 18; zero external npm runtime dependencies |
 | **Download a mechanism figure** | [Try Diels–Alder, frame 2](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/diels-alder/?view=nvkchem#s2) | Select **NVKChem**, then **下载本帧 SVG** to save the current frame. All 23 frames work offline |
@@ -142,6 +142,20 @@ Build from source: `npm run build:app` makes the single-file app, and `npm run b
 
 ---
 
+## Offline classification and editable ReShiki schemes
+
+Enter known reactants and products in the [playground](playground/index.html#reactions) or the app’s Reactions & Similarity view. A bundled kernel model ranks 12 teaching families and shows similar examples without Python or network access. To analyze a reaction and generate an editable report, run these commands in the checkout.
+
+```bash
+python -m pip install ".[mapping,reshiki]"
+ochem research "CCBr.[OH-]>>CCO.[Br-]" --map --reshiki --nmr -o study.zip
+ochem research --verify study.zip
+```
+
+Extract the ZIP, open `report.html`, then edit `schemes/1.rsk` in [ReShiki](https://reshiki.com/). Run `ochem research --input edited.rsk` to recheck a saved scheme. Use `--input workflow.json` to replay the original job or `--spec topics/fischer-esterification/spec.json` to include the verified mechanism and CDXML.
+
+The training set contains 120 teaching examples. The classifier abstains on weak matches. Review model-generated atom maps and predicted NMR shifts before use. See the [methods, validation and packaging guide](docs/research.md).
+
 ## Quick Start
 
 ### 1. In the Browser (Zero Install)
@@ -150,7 +164,7 @@ Build from source: `npm run build:app` makes the single-file app, and `npm run b
 | --- | --- | --- |
 | **Topic Catalog** | [felixjiashengfu.github.io/Organic-Chemistry-Reaction](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/) | Searchable catalog of all 8 verified single-file offline mechanisms |
 | **Interactive Playground** | […/playground/](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/playground/) | Instant SMILES → SVG rendering, TPSA/IR/pKa analysis, molecule comparison, live mechanism verifier & HTML export |
-| **MCP Overview Page** | […/mcp/](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/mcp/) | Interactive reference for all 19 MCP tools, client copy snippets, and external open-source MCP pairing |
+| **MCP Overview Page** | […/mcp/](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/mcp/) | Interactive reference for all 21 MCP tools, client copy snippets, and external open-source MCP pairing |
 | **CHMB42 Course Archive** | […/courses/chmb42/](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/courses/chmb42/) | UTSC CHMB42 syllabi, IR spectroscopy notes, past summer exams with keys, and lab resources |
 
 ### 2. Connect to AI Agents (MCP + Agent Skill)
@@ -261,7 +275,7 @@ The result also carries the balance verdict from `check`: when the atom maps do 
 
 **Why not simply compare R/S on both sides.** Swapping a substituent can reorder the CIP priorities, so the label changes while the geometry does not, and the other way round. Replace the Br of `CH3-CHBr-CH2OH` with CN: Br ranks first in the reactant, while in the product CH2OH moves up to first and CN drops to second. Those two priorities trade places, so a step that **retains** configuration looks like an inversion. When exactly one substituent changes, the tool first replaces it with the same dummy atom (`*`) on both sides, which makes the substituent sets identical, so any difference in label reflects geometry alone (`method` reads `dummy-aligned`). When more than one changes, it falls back to comparing labels directly and notes in `issues` that a priority change may confound that verdict.
 
-Users without RDKit are unaffected: every existing command and the other 18 MCP tools work as before, and only these two entry points return an install hint.
+The offline classifier and core engine work without RDKit. Stereochemistry checks and research analysis require RDKit.
 
 ---
 
@@ -288,7 +302,7 @@ flowchart LR
     C --> V{"<b>Automated Ledger Check</b><br/>Valence · Balance · Curved Arrows"}
     V -- "Verified per atom" --> O1["<b>Offline Single-File HTML</b><br/>Hand-drawn SVG · Atom Tracking"]
     V -- "Interactive UI" --> O2["<b>Playground & ochem CLI</b><br/>Structure SVG · TPSA / IR / Compare"]
-    V -- "Agent Bridge" --> O3["<b>19-Tool MCP & Skill</b><br/>Local Checks + OPSIN / PubChem"]
+    V -- "Agent Bridge" --> O3["<b>21-Tool MCP & Skill</b><br/>Local Checks + OPSIN / PubChem"]
 ```
 
 <details>
@@ -333,10 +347,10 @@ node skills/organic-chemistry-graph/scripts/ochem.mjs chemdraw draw --name aspir
 
 ## MCP and Open-Source Ecosystem
 
-`mcp/server.mjs` exposes **19 MCP tools** (`read_structure_file` in local stdio mode only; `check_stereochemistry` needs RDKit on the machine) and **3 workflow prompts** over stdio, Streamable HTTP (`/mcp`), and legacy SSE (`/sse`), isolated with worker-thread execution timeouts and strict `OCG_OUTPUT_DIR` path confinement. See [`mcp/README.md`](mcp/README.md) for all environment variables (`OCG_TOKEN`, `OCG_OFFLINE`, `OCG_TOOL_TIMEOUT_MS`, `OCG_PUBCHEM_BASE`, `OCG_OPSIN_BASE`).
+`mcp/server.mjs` exposes **21 MCP tools** (19 over HTTP or SSE, plus `read_structure_file` and `research_reaction` on local stdio) and **3 workflow prompts** over stdio, Streamable HTTP (`/mcp`), and legacy SSE (`/sse`), isolated with worker-thread execution timeouts and strict `OCG_OUTPUT_DIR` path confinement. See [`mcp/README.md`](mcp/README.md) for all environment variables (`OCG_TOKEN`, `OCG_OFFLINE`, `OCG_TOOL_TIMEOUT_MS`, `OCG_PUBCHEM_BASE`, `OCG_OPSIN_BASE`).
 
 <details>
-<summary><b>Inspect All 19 MCP Tools & 3 Prompts</b></summary>
+<summary><b>Inspect All 21 MCP Tools & 3 Prompts</b></summary>
 
 | Category | Name | Purpose | Network |
 | --- | --- | --- | --- |
@@ -345,6 +359,8 @@ node skills/organic-chemistry-graph/scripts/ochem.mjs chemdraw draw --name aspir
 | | `compare_molecules` | Morgan circular fingerprint Tanimoto similarity, formula diff, isomer classification | Offline |
 | | `render_structure` | House-style adaptive SVG (⊕/⊖, lone pairs, radicals, tracking circles) | Offline |
 | **Reactions & Mechanisms** | `check_reaction` | Element, charge, total electron, and atom-map balance for `>>` / `>` reaction SMILES | Offline |
+| | `classify_reaction` | Offline reaction family, nearest examples and abstention reason | Offline |
+| | `research_reaction` | RDKit properties, conservation and bond changes, optional Chython mapping and ReShiki shifts | Local stdio |
 | | `check_stereochemistry` | Compares configuration across a mapped reaction: whether reacting centres invert or retain as expected, whether spectator centres changed, and whether `E`/`Z` moved (needs `rdkit`) | Offline |
 | | `verify_mechanism` | Per-frame valence, conservation, and arrow-deduced bond/lone-pair delta verification | Offline |
 | | `build_mechanism_page` | Verifies spec JSON and exports an offline-ready single-file HTML mechanism page | Offline |
@@ -370,7 +386,7 @@ Need 3D conformers, bulk SMARTS matching, retrosynthesis, or QSAR dataset curati
 
 ### Open-source chemistry tools that pair with this one
 
-This project holds the **verification and rendering** layer: the electronic ledger, balance checks, curved-arrow derivation, SVG and CDXML output. Each tool below adds one thing this project does not do. The licence column was read from each repository's own `LICENSE` and from PyPI metadata; versions are as of December 2026.
+The core verifies and renders mechanisms. Optional extensions add structure checks, atom mapping and NMR predictions. The table includes both integrated and complementary tools. The licence column was read from each repository's own `LICENSE` and from PyPI metadata; versions are as of December 2026.
 
 | Gap it fills | Tool | Licence | How it connects |
 | --- | --- | --- | --- |

@@ -39,11 +39,17 @@ Windows PowerShell 里把 `--` 写成带引号的 `'--'`：npm 装的 `claude.ps
 
 `build_mechanism_page` 保留原有规格参数，选择同一渲染器即可获得双视图离线 HTML。整份规格必须通过核验，不能搭配 `force`。返回的 `summary` 是 OCG 检查结果，`rendererWarnings` 单独列出 NVKChem 提醒和帧号，例如二配位 Br⁺ 的价态规则差异。未安装依赖时工具会明确报错。
 
+## 反应研究
+
+`classify_reaction` 使用包内的教学模型，不需要 Python。传入 `{"reaction":"CC(=O)O.CCO>>CC(=O)OCC.O"}` 即可查看类别和最近样例。若 `label` 为 null，以 `reason` 为准。
+
+`research_reaction` 仅限本地 stdio。传入 `{"reaction":"CCBr.[OH-]>>CCO.[Br-]","map":true,"nmr":true}` 可查看 RDKit 描述符、键变化、构型检查及 ReShiki 位移预测。两个布尔选项默认关闭，可用 `expect` 指定预期构型。使用 `OCG_RDKIT_PYTHON` 指定安装了相应扩展的解释器。它不接受文件路径，ZIP 由 `ochem research` 命令生成。后台模型运行时不联网。自动映射需要人工复核。
+
 ## 可选的立体化学检查
 
 `check_reaction` 和 `verify_mechanism` 只读分子图的连接方式，不读 SMILES 里的 `@` / `@@` 与 `/` `\`，所以构型翻转和构型保持在它们眼里完全一样。要判构型就用 `check_stereochemistry`：它按原子映射号把两侧的立体中心对上，交给 RDKit 的 CIP 规则实现判定。
 
-使用 Python ≥ 3.10 安装 [RDKit](https://www.rdkit.org/)（`python -m pip install rdkit`，BSD-3-Clause），或 `pip install "organic-chemistry-reaction[rdkit]"`。客户端可用 `OCG_RDKIT_PYTHON` 指定解释器。未安装时这个工具返回安装提示，其余工具照常。
+使用 Python ≥ 3.10 安装 [RDKit](https://www.rdkit.org/)（`python -m pip install rdkit`，BSD-3-Clause），或 `pip install "organic-chemistry-reaction[rdkit]"`。客户端可用 `OCG_RDKIT_PYTHON` 指定解释器。未安装时，研究分析和立体检查会提示安装。
 
 ```json
 {"reaction":"[CH3:1][C@H:2]([Br:3])[CH2:4][CH3:5].[OH-:6]>>[CH3:1][C@@H:2]([OH:6])[CH2:4][CH3:5].[Br-:3]","expect":"inversion"}
@@ -70,7 +76,7 @@ Windows PowerShell 里把 `--` 写成带引号的 `'--'`：npm 装的 `claude.ps
 | 环境变量 | 作用 |
 |---|---|
 | `OCG_NVKCHEM_PYTHON` | 装有 `nvkchem==1.0.6` 的 Python 可执行文件绝对路径。未设置时优先使用仓库根目录的 `.venv`，再查找 `python`（Windows）或 `python3`（其他系统）。仅本地 stdio 选择 NVKChem 时使用 |
-| `OCG_RDKIT_PYTHON` | 装有 `rdkit` 的 Python 可执行文件绝对路径，供 `check_stereochemistry` 使用。查找顺序与上一项相同。未装 `rdkit` 时该工具返回安装提示，其余工具不受影响 |
+| `OCG_RDKIT_PYTHON` | 装有 `rdkit` 的 Python 可执行文件绝对路径，供 `check_stereochemistry` 和 `research_reaction` 使用。查找顺序与上一项相同 |
 | `OCG_CHEMDRAW_CDX` | 可选。合并进来的 ChemDraw Skill 的 `cdx.py` 路径。未设置时依次查找仓库里的 `chemdraw/skill/chemdraw/scripts/cdx.py`、`~/.claude/skills/chemdraw`、`~/.agents/skills/chemdraw`。本地 stdio 的 `export_cdxml`（`check: true`）与 `read_structure_file` 使用；导出 CDXML 本身不需要 |
 | `OCG_CHEMDRAW_PYTHON` | 可选。运行 `cdx.py` 的 Python（默认 `python3`，Windows 为 `python`）；`cdx.py` 会自行切换到 ChemDraw Skill 的运行环境（`npm run chemdraw:install` 安装） |
 | `OCG_OUTPUT_DIR` | 生成的 HTML / SVG / CDXML 写到哪里（默认 `~/OrganicChemistryGraph`）。`output_path` / `save_path` 必须落在这个目录里（相对路径以它为基准），指到目录外的路径、`..`、经符号链接逃出去的写法都会被拒绝 |
@@ -78,7 +84,7 @@ Windows PowerShell 里把 `--` 写成带引号的 `'--'`：npm 装的 `claude.ps
 | `OCG_TOKEN` | HTTP 模式的令牌：请求头 `Authorization: Bearer <令牌>`，或地址里的 `?token=<令牌>`（claude.ai、ChatGPT 这类不能自定义请求头的平台用后者；SSE 会把它带进返回的 `/messages` 地址）。除健康检查 `/`、`/health` 外都要过令牌（设了令牌时，不带令牌访问健康检查只回 `{"ok":true}`，不回版本与工具列表）。公网暴露时必须设置 |
 | `OCG_HTTP_WRITE` | `1` 时 HTTP 模式也写文件（默认只把 HTML / SVG 放在返回结果里） |
 | `OCG_ALLOWED_HOSTS` | 没设 `OCG_TOKEN` 时 HTTP 模式接受的 `Host`，逗号分隔（`mcp.example.com`、`*.trycloudflare.com`、`host:8443`；`*` 不检查）。没设令牌、监听本机地址时默认只接受 `127.0.0.1` / `localhost` / `[::1]` 加本端口，其余 403（防 DNS 重绑定）。**设了 `OCG_TOKEN` 就不检查 `Host`**，隧道 / 反向代理的外部域名直接可用（见 [`docs/platforms.md`](../docs/platforms.md) 第 4 节） |
-| `OCG_TOOL_TIMEOUT_MS` | 重计算工具（`analyze_molecule`、`analyze_functional_groups`、`compare_molecules`、`render_structure`、`check_reaction`、`check_stereochemistry`、`verify_mechanism`、`build_mechanism_page`、`export_cdxml`、`read_structure_file`）单次调用的时限，毫秒，默认 `15000`。这些工具在 worker 线程里跑，超时就终止该线程并返回 `isError`，服务器其余部分不受影响 |
+| `OCG_TOOL_TIMEOUT_MS` | 重计算工具（`analyze_molecule`、`analyze_functional_groups`、`compare_molecules`、`render_structure`、`check_reaction`、`classify_reaction`、`research_reaction`、`check_stereochemistry`、`verify_mechanism`、`build_mechanism_page`、`export_cdxml`、`read_structure_file`）单次调用的时限，毫秒，默认 `15000`。这些工具在 worker 线程里跑，超时就终止该线程并返回 `isError`，服务器其余部分不受影响 |
 | `OCG_ALLOWED_ORIGINS` | 允许跨域调用的浏览器来源，逗号分隔（`*` 任意来源）。默认只放行本机来源（localhost、127.x.x.x、[::1]，任意端口）；不带 `Origin` 的请求（命令行客户端、平台的服务器端连接器）不受影响 |
 | `OCG_OFFLINE` | `1` 时禁用所有外部联网查询工具（`name_to_smiles`、`lookup_compound`、`get_compound_safety`、`search_similar_compounds`），适合纯离线或内网环境 |
 | `OCG_NET_TIMEOUT_MS` | 外部开源化学服务（OPSIN / PubChem）单次请求超时毫秒数，默认 `10000` |

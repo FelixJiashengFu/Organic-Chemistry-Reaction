@@ -58,3 +58,12 @@ jobs:
       - name: Install the wheel in a clean venv and smoke-test ochem, the Python API and both MCP commands
         shell: bash
         run: python tools/check-python-dist.py dist/*.whl
+      - name: Verify offline models, ReShiki round trips and research kit from the wheel
+        if: matrix.os == 'windows-2025' || matrix.python == '3.13'
+        shell: bash
+        run: |
+          wheel=$(echo dist/*.whl)
+          python -m pip install "${wheel}[mapping,reshiki,train]"
+          python tools/train-reaction-model.py --check
+          python tests/test_research.py -v
+          python tools/build-research-kit.py "$wheel"

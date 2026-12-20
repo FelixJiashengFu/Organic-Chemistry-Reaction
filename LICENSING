@@ -31,6 +31,7 @@ ANY WARRANTY; see the GNU Affero General Public License for more details.
   - README.md、README.en.md、LICENSING 以外的 Markdown 文档、docs/
   - skills/organic-chemistry-graph/SKILL.md、references/、assets/
   - mcp/README.md、mcp/docs/、mcp/catalog.json
+  - data/reaction-families.csv、app/reaction-labels.json（本项目编写的教学样例与类别名称）
   - topics/ 中的机理规格（spec.json）、说明、核验报告与页面中的文字和图示
   - index.html、mcp/index.html、playground/index.html 的文字与样式
   - chemdraw/ 中按 chemdraw/LICENSING 第二部分列出的内容

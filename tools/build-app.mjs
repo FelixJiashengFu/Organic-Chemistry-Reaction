@@ -15,7 +15,7 @@ const lf = s => s.replace(/^﻿/, '').replace(/\r\n?/g, '\n');
 const read = p => lf(fs.readFileSync(path.join(root, p), 'utf8'));
 
 // ── 引擎打包：每个 core 模块包成一个函数作用域，import 换成从注册表取，export 收集成返回值 ──
-export const CORE_ORDER = ['elements', 'smiles', 'chem', 'layout', 'svg', 'descriptors', 'mechanism', 'page', 'cdxml'];
+export const CORE_ORDER = ['elements', 'smiles', 'chem', 'layout', 'svg', 'descriptors', 'reaction', 'mechanism', 'page', 'cdxml'];
 export function bundleCore(order = CORE_ORDER) {
   const parts = order.map(name => {
     let src = read(`core/${name}.js`);
@@ -146,7 +146,7 @@ async function topicData(L) {
 // 把 JSON 放进 <script type="application/json">：只需挡住 </script 与 <!--
 const scriptJSON = v => JSON.stringify(v).replace(/<\//g, '<\\/').replace(/<!--/g, '\\u003c!--');
 
-export async function buildAppHTML() {
+export async function buildAppHTML({ kit = false } = {}) {
   const L = await import(pathToFileURL(path.join(root, 'core/index.js')).href);
   const { externalResources } = await import(pathToFileURL(path.join(root, 'core/page.js')).href);
   const version = pkgVersion();
@@ -155,7 +155,9 @@ export async function buildAppHTML() {
   // 模型起草规格时读的格式说明与约定（与 Skill 同一份）
   const aiGuide = ['spec-format.md', 'conventions.md'].map(f => lf(read('skills/organic-chemistry-graph/references/' + f)).trim()).join('\n\n');
   const demos = DEMOS.map(d => ({ ...d, en: { label: DEMO_LABELS_EN[d.id], spec: specInEnglish(d.spec) } }));
-  const data = { version, build, cats: CATS, catsEn: CATS_EN, topics, featured: FEATURED, stageTopic: STAGE_TOPIC, demos, icons: ICONS, aiGuide };
+  const reactionModel = JSON.parse(read('skills/organic-chemistry-graph/assets/reaction-model.json'));
+  reactionModel.labels = JSON.parse(read('app/reaction-labels.json'));
+  const data = { version, build, kit, cats: CATS, catsEn: CATS_EN, topics, featured: FEATURED, stageTopic: STAGE_TOPIC, demos, icons: ICONS, aiGuide, reactionModel };
   const favicon = 'data:image/svg+xml,' + encodeURIComponent(read('docs/assets/logo.svg').replace(/\n\s*/g, ' '));
   let n = 0;
   let html = read('app/template.html')
@@ -238,7 +240,7 @@ async function main() {
   const args = process.argv.slice(2);
   const i = args.indexOf('--out');
   const out = path.resolve(i >= 0 ? args[i + 1] : path.join(root, 'dist'));
-  const { html, version, topics } = await buildAppHTML();
+  const { html, version, topics } = await buildAppHTML({ kit: args.includes('--kit') });
   const htmlDir = path.join(out, 'app');
   fs.mkdirSync(htmlDir, { recursive: true });
   const file = path.join(htmlDir, `Organic-Chemistry-Graph-${version}.html`);

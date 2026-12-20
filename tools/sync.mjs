@@ -34,7 +34,7 @@ for (const t of targets) {
 }
 
 // MCP 包也能单独绘制 NVKChem 图、调用 ChemDraw Skill、查 RDKit 立体化学；两个入口共用同一份桥接脚本。
-for (const file of ['nvkchem.mjs', 'nvkchem_render.py', 'chemdraw.mjs', 'cdxml_check.py', 'stereo.mjs', 'stereo_check.py']) {
+for (const file of ['nvkchem.mjs', 'nvkchem_render.py', 'chemdraw.mjs', 'cdxml_check.py', 'stereo.mjs', 'stereo_check.py', 'research.mjs', 'research.py']) {
   write('mcp/' + file, read(path.join(root, 'skills/organic-chemistry-graph/scripts', file)));
 }
 
@@ -75,6 +75,7 @@ write('skills/organic-chemistry-graph/references/catalog.json', catalog);
 const example = read(path.join(root, 'topics/fischer-esterification/spec.json'));
 write('skills/organic-chemistry-graph/assets/fischer-esterification.json', example);
 write('mcp/docs/example-spec.json', example);
+write('mcp/docs/reaction-model.json', read(path.join(root, 'skills/organic-chemistry-graph/assets/reaction-model.json')));
 for (const f of ['spec-format.md', 'conventions.md']) {
   const src = path.join(root, 'skills/organic-chemistry-graph/references', f);
   if (fs.existsSync(src)) write(`mcp/docs/${f}`, read(src));

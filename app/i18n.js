@@ -159,6 +159,17 @@
     '{source} 找到了：{smiles}': 'Found in {source}: {smiles}',
 
     // ── 反应与对比 ──
+    '离线分类模型': 'Offline classifier',
+    '查看相关机理': 'Related mechanism',
+    '模型根据反应前后的结构变化检索相似样例。相似度不代表反应成功率。': 'Examples are ranked by changes in molecular structure. Similarity does not predict reaction success.',
+    '导出本地研究工作流': 'Export a local research workflow',
+    '把下载的 JSON 放在研究包或源码根目录，在该目录运行下方命令生成 ZIP 报告。首次安装 Python 扩展需要联网，分析在本地完成。': 'Save the JSON in the kit or project root and run these commands there to create a ZIP report. Installing Python extras needs internet access. Analysis runs locally.',
+    '自动原子映射': 'Automatic atom mapping',
+    'ReShiki 可编辑图': 'Editable ReShiki scheme',
+    '产物 NMR 预测': 'Product NMR predictions',
+    '下载工作流': 'Download workflow',
+    '拷贝执行命令': 'Copy commands',
+    '载入相似样例': 'Load a similar example',
     'Reactions &amp; Similarity': 'Tools',
     '检查反应式两侧的元素、同位素、电荷、电子总数与原子映射号是否守恒；比较两个分子的指纹相似度与官能团差异。': 'Check that elements, isotopes, charge, total electrons and atom maps balance across a reaction. Compare two molecules by fingerprint similarity and functional groups.',
     '反应 SMILES（反应物>>产物，或 反应物>试剂>产物）': 'Reaction SMILES (reactants>>products, or reactants>reagents>products)',

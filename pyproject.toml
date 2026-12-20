@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "organic-chemistry-reaction"
 # Keep in step with package.json, mcp/package.json, core/index.js VERSION and SKILL.md
 # (tests/pypi.test.mjs checks this).
-version = "2.2.0"
+version = "2.3.0"
 description = "Verified organic reaction mechanisms: curved-arrow electron bookkeeping, conservation checks, skeletal SVG, ChemDraw CDXML and an MCP server · 有机化学图解：逐帧核验的反应机理与合成路线"
 readme = "docs/PYPI.md"
 requires-python = ">=3.10"
@@ -47,6 +47,9 @@ node = ["nodejs-wheel-binaries>=20"]
 nvkchem = ["nvkchem==1.0.6"]
 # The optional stereochemistry guard (ochem stereo, MCP check_stereochemistry).
 rdkit = ["rdkit>=2024.3"]
+mapping = ["rdkit>=2024.3", "chython[mapping]==3.9", "chython-rxnmap==2.0"]
+reshiki = ["rdkit>=2024.3", "reshiki==0.18.0"]
+train = ["rdkit>=2024.3", "scikit-learn>=1.5,<2", "numpy>=1.26"]
 
 [project.urls]
 Homepage = "https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/"
@@ -79,7 +82,7 @@ organic_chemistry_reaction = "python/organic_chemistry_reaction"
 [tool.setuptools.package-data]
 organic_chemistry_reaction = ["py.typed"]
 "organic_chemistry_reaction.mcp" = [
-  "server.mjs", "nvkchem.mjs", "chemdraw.mjs", "stereo.mjs",
+  "server.mjs", "nvkchem.mjs", "chemdraw.mjs", "stereo.mjs", "research.mjs", "research.py",
   "nvkchem_render.py", "cdxml_check.py", "stereo_check.py",
   "lib/*.js", "docs/*.md", "docs/*.json", "catalog.json", "package.json", "README.md",
   "LICENSE", "LICENSE-CC-BY-SA-4.0.txt", "LICENSING",

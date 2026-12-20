@@ -81,7 +81,7 @@ const LIMITS = {
 const HEAVY = new Set([
   'analyze_molecule', 'render_structure', 'check_reaction', 'verify_mechanism', 'build_mechanism_page',
   'analyze_functional_groups', 'compare_molecules', 'export_cdxml', 'read_structure_file',
-  'check_stereochemistry',
+  'check_stereochemistry', 'classify_reaction', 'research_reaction',
 ]);
 const DEFAULT_TIMEOUT_MS = 15000;
 const DEFAULT_NET_TIMEOUT_MS = 10000;
@@ -136,6 +136,23 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: { reaction: { type: 'string', description: '如 CC(=O)O.OCC>>CC(=O)OCC.O' } }, required: ['reaction'] },
     annotations: { title: '反应守恒检查', ...RO },
   },
+  {
+    name: 'classify_reaction', title: '离线反应分类',
+    description: '用本地教学模型对已知反应物及产物做反应分类，返回最相似样例和拒判原因。分数不是概率，不用于推断机理、产率或可行性。',
+    inputSchema: { type: 'object', properties: { reaction: { type: 'string', description: '反应 SMILES' } }, required: ['reaction'] },
+    annotations: { title: '离线反应分类', ...RO },
+  },
+  ...(HTTP_MODE ? [] : [{
+    name: 'research_reaction', title: '反应研究工作流',
+    description: '本机 RDKit 复核反应结构与守恒，计算性质、键变化和立体化学，并离线分类。map 仅对完全未编号的反应调用 Chython ONNX 模型，结果须人工复核。nmr 用 ReShiki 估计含碳产物的氢谱和碳谱。仅 stdio，不读写用户文件。',
+    inputSchema: { type: 'object', properties: {
+      reaction: { type: 'string', description: '反应 SMILES' },
+      map: { type: 'boolean', description: '使用本地原子映射模型，默认关闭' },
+      nmr: { type: 'boolean', description: '预测产物的 NMR 位移，默认关闭' },
+      expect: { type: 'string', enum: ['inversion', 'retention', 'racemize', 'any'] },
+    }, required: ['reaction'] },
+    annotations: { title: '反应研究工作流', ...RO },
+  }]),
   {
     name: 'check_stereochemistry',
     title: '立体化学检查',
@@ -833,6 +850,16 @@ const HANDLERS = {
     return ok(res);
   },
   check_reaction: a => ok(checkReaction(strArg(a, 'reaction', LIMITS.reaction))),
+  classify_reaction: async a => {
+    const { classify } = await import('./research.mjs');
+    return ok(classify(strArg(a, 'reaction', LIMITS.reaction)));
+  },
+  research_reaction: async (a, deadline) => {
+    if (HTTP_MODE) throw new UserError('research_reaction 仅支持本机 stdio');
+    const reaction = strArg(a, 'reaction', LIMITS.reaction);
+    const { research } = await import('./research.mjs');
+    return ok(research([{ reaction, expect: a.expect }], { map: a.map, nmr: a.nmr, deadline }));
+  },
   check_stereochemistry: async (a, deadline) => {
     const reaction = strArg(a, 'reaction', LIMITS.reaction);
     const expect = a.expect == null ? 'any' : a.expect;

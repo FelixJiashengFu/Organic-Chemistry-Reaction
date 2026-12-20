@@ -158,6 +158,24 @@
       <div class="field"><label for="r-rx">反应 SMILES（反应物&gt;&gt;产物，或 反应物&gt;试剂&gt;产物）</label><input class="input" id="r-rx" value="CC(=O)O.OCC>>CC(=O)OCC.O" spellcheck="false" autocomplete="off" autocapitalize="off"></div>
       <div class="chips" id="r-ex" style="margin-top:12px"></div>
       <div class="panel pad" style="margin-top:16px" id="r-out"></div>
+      <div class="panel pad rx-model" id="r-model" hidden>
+        <div class="rx-top"><div><span class="badge neutral">离线分类模型</span><h3 id="r-family" aria-live="polite"></h3></div>
+          <a class="btn" id="r-topic" hidden>查看相关机理</a>
+        </div>
+        <p class="rx-hint">模型根据反应前后的结构变化检索相似样例。相似度不代表反应成功率。</p>
+        <div id="r-neighbors"></div>
+        <details class="rx-export"><summary>导出本地研究工作流</summary>
+          <p class="rx-hint">把下载的 JSON 放在研究包或源码根目录，在该目录运行下方命令生成 ZIP 报告。首次安装 Python 扩展需要联网，分析在本地完成。</p>
+          <div class="rx-options">
+            <label class="switch"><input id="r-map" type="checkbox">自动原子映射</label>
+            <label class="switch"><input id="r-edit" type="checkbox">ReShiki 可编辑图</label>
+            <label class="switch"><input id="r-nmr" type="checkbox">产物 NMR 预测</label>
+          </div>
+          <div class="rx-options"><button type="button" class="btn pri" id="r-workflow">下载工作流</button>
+            <button type="button" class="btn" id="r-command">拷贝执行命令</button></div>
+          <pre id="r-command-text"></pre>
+        </details>
+      </div>
 
       <h2 class="sec">结构对比 <small>Morgan 指纹 · 半径 2</small></h2>
       <div class="cmp">

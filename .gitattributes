@@ -13,6 +13,8 @@
 *.cdxml text eol=lf
 *.lock  text eol=lf
 *.toml  text eol=lf
+*.csv   text eol=lf
+LICENSING text eol=lf
 *.sh    text eol=lf
 
 # 二进制：不做换行转换、不做文本 diff

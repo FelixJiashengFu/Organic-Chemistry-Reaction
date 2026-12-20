@@ -132,6 +132,10 @@ test('stdio：握手、列工具、调用', { timeout: 30000 }, async () => {
     c.note('notifications/initialized');
     const tools = (await c.call('tools/list', {})).result.tools;
     assert.ok(tools.length >= 10);
+    assert.ok(tools.some(t => t.name === 'research_reaction'));
+    const prediction = await c.tool('classify_reaction', { reaction: 'CC(=O)O.CCO>>CC(=O)OCC.O' });
+    assert.equal(prediction.structuredContent.label, 'esterification');
+    assert.equal((await c.tool('research_reaction', { reaction: 'C>>C', map: 'true' })).isError, true);
     for (const t of tools) {
       assert.match(t.name, /^[a-z_]{1,64}$/);
       assert.equal(t.inputSchema.type, 'object');
@@ -231,6 +235,10 @@ test('NVKChem：HTTP / SSE 即使允许写文件也不能启动 Python', { timeo
   const s = await startHttp({ OCG_OUTPUT_DIR: out, OCG_HTTP_WRITE: '1', OCG_NVKCHEM_PYTHON: path.join(out, 'missing-python') });
   try {
     const tools = (await rpc(s.port, { jsonrpc: '2.0', id: 1, method: 'tools/list' })).json().result.tools;
+    assert.ok(tools.some(t => t.name === 'classify_reaction'));
+    assert.ok(!tools.some(t => t.name === 'research_reaction'));
+    const blocked = await rpc(s.port, { jsonrpc: '2.0', id: 8, method: 'tools/call', params: { name: 'research_reaction', arguments: { reaction: 'CCO>>CCO', map: true } } });
+    assert.match(blocked.json().result.content[0].text, /仅支持本机 stdio/);
     for (const [name, args] of [['render_structure', { smiles: 'CCO', save_path: 'blocked.svg' }], ['build_mechanism_page', { spec_json: fischer }]]) {
       assert.deepEqual(tools.find(t => t.name === name).inputSchema.properties.renderer.enum, ['ocg']);
       const params = { name, arguments: { ...args, renderer: 'nvkchem' } };

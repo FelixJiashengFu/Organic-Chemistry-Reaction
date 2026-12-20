@@ -121,6 +121,11 @@ def main() -> None:
             fail("ochem analyze CCO: " + r.stdout[:500] + r.stderr[-500:])
         ok("ochem analyze CCO -> C2H6O")
 
+        r = run([exe("ochem"), "classify", "CC(=O)O.OCC>>CC(=O)OCC.O"], cwd=work, env=env)
+        if r.returncode or json.loads(r.stdout).get("label") != "esterification":
+            fail("offline model in the wheel: " + r.stdout[:500] + r.stderr[-500:])
+        ok("offline reaction classifier works with no extras")
+
         r = run([exe("ochem"), "check", "CC(=O)O.OCC>>CC(=O)OCC.O"], cwd=work, env=env)
         if r.returncode:
             fail("ochem check (balanced): exit %s %s" % (r.returncode, r.stderr))

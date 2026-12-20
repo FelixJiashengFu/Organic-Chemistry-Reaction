@@ -347,7 +347,40 @@
   const RX = [[N('Fischer 酯化'), 'CC(=O)O.OCC>>CC(=O)OCC.O'], [N('¹⁸O 示踪酯化'), 'CC(=O)[18OH].OCC>>CC(=O)OCC.[18OH2]'], [N('羟醛缩合'), 'CC=O.CC=O>>CC=CC=O.O'], ['Diels–Alder', 'C=CC=C.C=CC=O>>O=CC1CC=CCC1'], [N('烯烃 + HBr'), 'C=CC.Br>>CC(Br)C'], [N('苯溴代'), 'c1ccccc1.BrBr>>Brc1ccccc1.Br'], [N('漏写水（不守恒）'), 'CC(=O)O.OCC>>CC(=O)OCC']];
 
   $('#r-ex').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { $('#r-rx').value = RX[+b.dataset.i][1]; runRx(); } });
+  function workflowOptions() {
+    return { map: $('#r-map').checked, reshiki: $('#r-edit').checked, nmr: $('#r-nmr').checked };
+  }
+  function workflowCommand() {
+    const opts = workflowOptions();
+    const extras = [opts.map && 'mapping', (opts.reshiki || opts.nmr) && 'reshiki'].filter(Boolean).join(',') || 'rdkit';
+    const pkg = DATA.kit ? './organic_chemistry_reaction-' + DATA.version + '-py3-none-any.whl' : '.';
+    $('#r-command-text').textContent = 'python -m pip install "' + pkg + '[node,' + extras + ']"\nochem research --input workflow.json -o report.zip';
+  }
+  $$('.rx-options input').forEach(el => el.addEventListener('change', workflowCommand));
+  workflowCommand();
+  $('#r-workflow').addEventListener('click', () => {
+    const workflow = { schema: 'ocg-workflow/1', ...workflowOptions(), reactions: [$('#r-rx').value.trim()] };
+    download('workflow.json', 'application/json', JSON.stringify(workflow, null, 2));
+  });
+  $('#r-command').addEventListener('click', () => copy($('#r-command-text').textContent, T('命令')));
+  $('#r-neighbors').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (b) { $('#r-rx').value = b.dataset.rxn; runRx(); $('#r-rx').focus(); }
+  });
+  function showModel(raw) {
+    const pred = L.classifyReaction(raw, DATA.reactionModel);
+    const label = DATA.reactionModel.labels[pred.label || pred.reason];
+    $('#r-family').textContent = label[isEN() ? 1 : 0];
+    $('#r-topic').hidden = !label[2];
+    if (label[2]) $('#r-topic').href = '#topic/' + label[2];
+    $('#r-neighbors').innerHTML = pred.neighbors.filter(m => m.reaction !== raw).map(m => {
+      const pct = Math.round(m.similarity * 100);
+      return '<button type="button" class="rx-match" title="' + esc(T('载入相似样例')) + '" data-rxn="' + esc(m.reaction) + '"><code>' + esc(m.reaction) + '</code><i><b style="width:' + pct + '%"></b></i><strong>' + pct + '%</strong></button>';
+    }).join('');
+    $('#r-model').hidden = false;
+  }
   function runRx() {
+    $('#r-model').hidden = true;
     const out = $('#r-out');
     const raw = $('#r-rx').value.trim();
     try {
@@ -361,6 +394,7 @@
       out.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px"><span class="badge ' + (r.balanced ? 'ok' : 'bad') + '">' + (r.balanced ? I.check + T('守恒') : I.x + T('不守恒')) + '</span><span class="tiny">' + T('元素 · 同位素 · 电荷 · 电子 · 映射号') + '</span></div>' + vis +
         '<div class="ledger" style="margin-top:10px">' + side('l', r.left) + '<div class="eqs">' + (r.balanced ? '=' : '≠') + '</div>' + side('r', r.right) + '</div>' +
         (r.issues.length ? '<ul class="issues" style="margin-top:14px">' + r.issues.map(x => '<li class="' + esc(x.level) + '">' + esc(x.msg) + '</li>').join('') + '</ul>' : '');
+      try { showModel(raw); } catch { /* Keep the balance visible for unsupported inputs. */ }
     } catch (e) { out.innerHTML = '<p class="err" style="color:var(--bad);margin:0">' + esc(errMsg(e)) + '</p>'; }
   }
   $('#r-rx').addEventListener('input', runRx);
@@ -392,7 +426,7 @@
       const sign = v => (v >= 0 ? '+' : '') + v;
       const add = c.delta.addedGroups.map(g => '+' + gname(g) + (g.delta > 1 ? '×' + g.delta : '')).join(SEP()) || T('无');
       const rem = c.delta.removedGroups.map(g => '−' + gname(g) + (Math.abs(g.delta) > 1 ? '×' + Math.abs(g.delta) : '')).join(SEP()) || T('无');
-      out.innerHTML = '<div style="display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center"><div class="gauge">' + gauge(c.tanimoto) + '<div><span class="tag">Tanimoto</span><div class="v">' + c.tanimoto + '</div><span class="badge neutral">' + esc(relation(c.relationship)) + '</span></div></div>' +
+      out.innerHTML = '<div class="comparison-summary"><div class="gauge">' + gauge(c.tanimoto) + '<div><span class="tag">Tanimoto</span><div class="v">' + c.tanimoto + '</div><span class="badge neutral">' + esc(relation(c.relationship)) + '</span></div></div>' +
         '<div class="tiles"><div class="tile"><b>' + T('Δ 分子式') + '</b><span>' + esc(c.delta.formulaDiff) + '</span></div><div class="tile"><b>' + T('Δ 分子量') + '</b><span>' + sign(c.delta.mwDiff) + '</span></div><div class="tile"><b>Δ TPSA</b><span>' + sign(c.delta.tpsaDiff) + ' Å²</span></div><div class="tile"><b>' + T('Δ 不饱和度') + '</b><span>' + sign(c.delta.unsaturationDiff) + '</span></div></div></div>' +
         '<ul class="issues" style="margin-top:16px"><li class="info">' + esc(T('{x}（{f}）：{groups}', { x: 'A', f: c.a.display, groups: groupList(A, c.a) })) + '</li><li class="info">' + esc(T('{x}（{f}）：{groups}', { x: 'B', f: c.b.display, groups: groupList(B, c.b) })) + '</li><li class="info">' + esc(T('官能团变化：新增 {add}；减少 {rem}', { add, rem })) + '</li></ul>';
     } catch (e) { out.innerHTML = '<p style="color:var(--bad);margin:0">' + esc(errMsg(e)) + '</p>'; }

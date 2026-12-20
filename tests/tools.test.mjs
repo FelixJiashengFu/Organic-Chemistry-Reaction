@@ -342,11 +342,15 @@ test('sync：CRLF 检出（Git for Windows 默认）下 --check 通过，生成�
   assert.match(r.stderr, /elements\.js/);
 });
 
-// 只含 core/ 与 build-playground.mjs 的最小副本
+// 工作台构建还需要离线模型与双语类别表。
 function pgCopy(name) {
   const d = path.join(base, WEIRD, name);
   copyTree(path.join(repo, 'core'), path.join(d, 'core'), p => p.endsWith('.js'));
   copyTree(path.join(repo, 'tools'), path.join(d, 'tools'), p => p.endsWith('build-playground.mjs'));
+  for (const rel of ['app/reaction-labels.json', 'skills/organic-chemistry-graph/assets/reaction-model.json']) {
+    fs.mkdirSync(path.dirname(path.join(d, rel)), { recursive: true });
+    fs.copyFileSync(path.join(repo, rel), path.join(d, rel));
+  }
   return d;
 }
 

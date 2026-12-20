@@ -1,0 +1,18 @@
+{
+  "acyl_amination": ["酰氯氨解或胺解", "Acyl chloride amination"],
+  "aldol_condensation": ["羟醛缩合", "Aldol condensation", "aldol-condensation"],
+  "alkene_halogenation": ["烯烃加卤素", "Alkene halogenation"],
+  "aromatic_halogenation": ["芳环卤代", "Aromatic halogenation", "eas-bromination"],
+  "dehydration": ["醇脱水", "Alcohol dehydration"],
+  "dehydrohalogenation": ["脱卤化氢", "Dehydrohalogenation"],
+  "diels_alder": ["Diels–Alder 环加成", "Diels–Alder cycloaddition", "diels-alder"],
+  "ester_hydrolysis": ["酯水解", "Ester hydrolysis"],
+  "esterification": ["酯化", "Esterification", "fischer-esterification"],
+  "hydration": ["烯烃水合", "Alkene hydration"],
+  "hydrohalogenation": ["烯烃加卤化氢", "Hydrohalogenation", "alkene-hbr-addition"],
+  "substitution": ["亲核取代", "Nucleophilic substitution"],
+  "unbalanced": ["请先补全反应式", "Balance the reaction first"],
+  "no_change": ["未检测到指纹变化", "No fingerprint change detected"],
+  "out_of_domain": ["与教学样例相似度太低", "Too dissimilar to the examples"],
+  "ambiguous": ["候选类别难以区分", "Ambiguous reaction family"]
+}

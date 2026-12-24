@@ -68,7 +68,9 @@ test('目录、封面与示例规格的英文版：没有中文，核验结果�
     assert.doesNotMatch(t.en.cover || t.cover, CJK, `${t.id} 封面`);
   }
   const bare = s => s.frames.map(f => [f.species.map(x => [x.id, x.smiles]), f.arrows, f.hidden]);
-  const pairs = [data.topics.find(t => t.id === data.stageTopic), ...data.demos];
+  // 首页动画、示例，以及全部带整份英文规格的专题
+  const pairs = [data.topics.find(t => t.id === data.stageTopic), ...data.demos, ...data.topics.filter(t => t.en.spec && t.id !== data.stageTopic)];
+  assert.ok(pairs.length >= 17, `只有 ${pairs.length} 份英文规格`);
   for (const x of pairs) {
     assert.doesNotMatch(JSON.stringify(x.en.spec.frames), CJK, x.id);
     assert.deepEqual(bare(x.en.spec), bare(x.spec), x.id);

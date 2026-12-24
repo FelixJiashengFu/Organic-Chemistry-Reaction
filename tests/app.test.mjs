@@ -8,6 +8,7 @@ import { gunzipSync } from 'node:zlib';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { bundleCore, buildAppHTML } from '../tools/build-app.mjs';
+import { listTopics, specTopics } from '../tools/topic-facts.mjs';
 import * as core from '../core/index.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -41,18 +42,21 @@ test('bundleCore：打包后的引擎在无模块环境里运行，结果与 cor
   assert.equal(L.VERSION, core.VERSION);
 });
 
-test('buildAppHTML：单文件、零外链、8 个专题齐全，占位符全部替换，脚本都能编译', async () => {
+test('buildAppHTML：单文件、零外链、topics/ 里的专题齐全，占位符全部替换，脚本都能编译', async () => {
   const { html, topics, version } = await buildAppHTML();
-  assert.equal(topics, 8);
+  const ids = listTopics(root).map(t => t.id);
+  assert.ok(ids.length >= 22, `topics/ 里只有 ${ids.length} 个专题`);
+  assert.equal(topics, ids.length);
   assert.equal(version, core.VERSION);
-  assert.doesNotMatch(html, /__(?:CSS|DATA|LIB|APP|FAVICON|LOGO|VERSION|BUILD|I_[A-Z]+)__/);
+  assert.doesNotMatch(html, /__(?:CSS|DATA|LIB|APP|FAVICON|LOGO|VERSION|BUILD|TOPICS|I_[A-Z]+)__/);
   assert.equal(core.externalResources(html).length, 0);
   const scripts = [...html.matchAll(/<script(?: type="([^"]+)")?[^>]*>([\s\S]*?)<\/script>/g)];
   // 内嵌的专题页与引擎里的 </script 都已转义：整页只剩 4 个真正的结束标签
   assert.equal((html.match(/<\/script>/gi) || []).length, 4, '只有 4 个真正的 </script>');
   assert.equal(scripts.length, 4);
   const data = JSON.parse(scripts.find(m => m[1] === 'application/json')[2]);
-  assert.equal(data.topics.length, 8);
+  assert.deepEqual(data.topics.map(t => t.id).sort(), ids);
+  assert.ok(html.includes(`独立 App：${ids.length} 个逐帧核验的反应机理专题`), '页面描述里的专题数');
   assert.match(html, /id="r-draw"/);
   assert.match(html, /id="m-draw"/);
   const views = html.slice(html.indexOf('<body>'), html.indexOf('<template id="rs-sources">'));
@@ -93,7 +97,7 @@ test('buildAppHTML：单文件、零外链、8 个专题齐全，占位符全部
     assert.match(t.checks, /^\d+\/\d+/);
     assert.ok(t.cover.includes('<svg'), `${t.id} 有封面`);
   }
-  assert.ok(data.topics.filter(t => t.cdxml).length >= 5);
+  assert.deepEqual(data.topics.filter(t => t.cdxml).map(t => t.id).sort(), specTopics(root));
   for (const m of scripts.filter(m => !m[1])) new vm.Script(m[2]);
   // 联网功能：模块与设置页都在，开关默认关；模型起草用的格式说明来自 Skill 的 references
   assert.match(html, /root\.OCGOnline = \{/);

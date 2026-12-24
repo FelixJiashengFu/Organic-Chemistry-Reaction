@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { verifyMechanism, validateSpec, buildPage, externalResources } from '../core/index.js';
+import { specTopics } from '../tools/topic-facts.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const fischer = JSON.parse(fs.readFileSync(path.join(here, '..', 'topics', 'fischer-esterification', 'spec.json'), 'utf8'));
@@ -296,7 +297,8 @@ test('标签里的 NaNH₂ / Infinity 不算坏坐标', () => {
 });
 
 test('仓库全部 spec 专题：0 错误 0 提醒、图形有效且页面零在线资源', () => {
-  const ids = ['fischer-esterification', 'aldol-condensation', 'eas-bromination', 'diels-alder', 'alkene-hbr-addition'];
+  const ids = specTopics(path.join(here, '..'));
+  assert.ok(ids.length >= 19, `只找到 ${ids.length} 个带规格的专题`);
   for (const id of ids) {
     const spec = JSON.parse(fs.readFileSync(path.join(here, '..', 'topics', id, 'spec.json'), 'utf8'));
     const r = verifyMechanism(spec);

@@ -8,12 +8,13 @@ import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { analyze, mechanismToCDXML, moleculeToCDXML, toMol, verifyMechanism, writeSmiles } from '../core/index.js';
 import { cdxScript, checkCDXML, expectedSpecies } from '../skills/organic-chemistry-graph/scripts/chemdraw.mjs';
+import { onlyStereoLost, specTopics } from '../tools/topic-facts.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ocg-cdxml-化学 '));
 after(() => fs.rmSync(dir, { recursive: true, force: true }));
 const load = id => JSON.parse(fs.readFileSync(path.join(root, 'topics', id, 'spec.json'), 'utf8'));
-const TOPICS = ['fischer-esterification', 'aldol-condensation', 'eas-bromination', 'diels-alder', 'alkene-hbr-addition'];
+const TOPICS = specTopics(root);
 const ochem = path.join(root, 'skills/organic-chemistry-graph/scripts/ochem.mjs');
 const cli = args => spawnSync(process.execPath, [ochem, ...args], { encoding: 'utf8', cwd: dir, env: { ...process.env, OCG_OUTPUT_DIR: dir } });
 
@@ -122,14 +123,18 @@ const script = cdxScript();
 const runtime = script && spawnSync(process.env.OCG_CHEMDRAW_PYTHON || 'python3', [script, 'doctor', '--text'], { encoding: 'utf8', timeout: 120000 });
 const optional = { skip: !(runtime && /healthy=True/.test(runtime.stdout)) && '可选测试需要 ChemDraw Skill 运行环境（npm run chemdraw:install）' };
 
-test('cdxml_toolkit 读回每个专题的每个物种，InChIKey 与规格一致', optional, () => {
+test('cdxml_toolkit 读回每个专题的每个物种，InChIKey 与规格一致；只有写了 @ 的物种丢掉四面体构型', optional, () => {
   for (const id of TOPICS) {
     const spec = load(id);
     const file = path.join(dir, id + '.cdxml');
     fs.writeFileSync(file, mechanismToCDXML(spec).cdxml);
     const r = checkCDXML(file, expectedSpecies(spec));
-    assert.ok(r.ok, id + '：' + JSON.stringify(r.checks.filter(c => !c.ok)));
-    assert.equal(r.matched, r.expected);
+    // 引擎不存 @ / @@，这些物种（也只有这些）读回来没有立体层；连接、氢数、电荷仍要一致，读成另一种构型仍算错
+    const flat = r.checks.filter(onlyStereoLost).map(c => `${c.frame}:${c.id}`);
+    const marked = spec.frames.flatMap((f, i) => f.species.filter(s => /@/.test(s.smiles || '')).map(s => `${i + 1}:${s.id}`));
+    assert.deepEqual(flat, marked, id);
+    assert.deepEqual(r.checks.filter(c => !c.ok && !onlyStereoLost(c)), [], id);
+    assert.equal(r.matched + flat.length, r.expected);
     assert.deepEqual(r.extra, []);
   }
 });

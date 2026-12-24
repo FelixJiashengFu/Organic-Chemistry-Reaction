@@ -1,0 +1,262 @@
+{
+  "ok": true,
+  "summary": {
+    "total": 21,
+    "passed": 21,
+    "errors": 0,
+    "warnings": 0,
+    "skipped": 0
+  },
+  "coverage": {
+    "complete": true,
+    "steps": [
+      {
+        "from": 1,
+        "to": 2,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      },
+      {
+        "from": 2,
+        "to": 3,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      },
+      {
+        "from": 3,
+        "to": 4,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      }
+    ],
+    "skipped": [],
+    "stereo": "none"
+  },
+  "checks": [
+    {
+      "name": "物种 h3o 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "H3O+，价层与电荷无误",
+      "frame": 0
+    },
+    {
+      "name": "物种 roh 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C7H14O，价层与电荷无误",
+      "frame": 0
+    },
+    {
+      "name": "箭头 1 出发的电子",
+      "ok": true,
+      "level": "pass",
+      "detail": "roh:2（O）有 4 个非键电子",
+      "frame": 0
+    },
+    {
+      "name": "箭头 2 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "h3o:5–h3o:4 键存在",
+      "frame": 0
+    },
+    {
+      "name": "物种 ox 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C7H15O+，价层与电荷无误",
+      "frame": 1
+    },
+    {
+      "name": "物种 w4 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "H2O，价层与电荷无误",
+      "frame": 1
+    },
+    {
+      "name": "箭头 1 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "ox:1–ox:2 键存在",
+      "frame": 1
+    },
+    {
+      "name": "物种 w4 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "H2O，价层与电荷无误",
+      "frame": 2
+    },
+    {
+      "name": "物种 cat 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C7H13+，价层与电荷无误",
+      "frame": 2
+    },
+    {
+      "name": "物种 w2 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "H2O，价层与电荷无误",
+      "frame": 2
+    },
+    {
+      "name": "箭头 1 出发的电子",
+      "ok": true,
+      "level": "pass",
+      "detail": "w4:4（O）有 4 个非键电子",
+      "frame": 2
+    },
+    {
+      "name": "箭头 2 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "cat:6–cat:3 键存在",
+      "frame": 2
+    },
+    {
+      "name": "物种 ene 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C7H12，价层与电荷无误",
+      "frame": 3
+    },
+    {
+      "name": "物种 w2 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "H2O，价层与电荷无误",
+      "frame": 3
+    },
+    {
+      "name": "物种 h3o 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "H3O+，价层与电荷无误",
+      "frame": 3
+    },
+    {
+      "name": "第 1 → 2 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C7H17O2，电荷 1，电子 74",
+      "frame": 1
+    },
+    {
+      "name": "第 1 → 2 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "键级变化与箭头一致：O2–H5 +1，O4–H5 -1；电子对去向一致：O2 -2，O4 +2；没有编号的部分也对得上",
+      "frame": 0
+    },
+    {
+      "name": "第 2 → 3 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C7H17O2，电荷 1，电子 74",
+      "frame": 2
+    },
+    {
+      "name": "第 2 → 3 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "键级变化与箭头一致：C1–O2 -1；电子对去向一致：O2 +2；没有编号的部分也对得上",
+      "frame": 1
+    },
+    {
+      "name": "第 3 → 4 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C7H17O2，电荷 1，电子 74",
+      "frame": 3
+    },
+    {
+      "name": "第 3 → 4 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "键级变化与箭头一致：O4–H6 +1，C3–H6 -1，C1–C3 +1；电子对去向一致：O4 -2；没有编号的部分也对得上",
+      "frame": 2
+    }
+  ],
+  "frames": [
+    {
+      "title": "羟基质子化",
+      "species": [
+        {
+          "id": "h3o",
+          "display": "H3O+"
+        },
+        {
+          "id": "roh",
+          "display": "C7H14O"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "失水，生成三级碳正离子（决速步）",
+      "species": [
+        {
+          "id": "ox",
+          "display": "C7H15O+"
+        },
+        {
+          "id": "w4",
+          "display": "H2O"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "失去 β-氢，形成双键",
+      "species": [
+        {
+          "id": "w4",
+          "display": "H2O"
+        },
+        {
+          "id": "cat",
+          "display": "C7H13+"
+        },
+        {
+          "id": "w2",
+          "display": "H2O"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "产物：1-甲基环己烯",
+      "species": [
+        {
+          "id": "ene",
+          "display": "C7H12"
+        },
+        {
+          "id": "w2",
+          "display": "H2O"
+        },
+        {
+          "id": "h3o",
+          "display": "H3O+"
+        }
+      ],
+      "error": null
+    }
+  ]
+}

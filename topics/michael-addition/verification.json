@@ -1,0 +1,297 @@
+{
+  "ok": true,
+  "summary": {
+    "total": 26,
+    "passed": 26,
+    "errors": 0,
+    "warnings": 0,
+    "skipped": 0
+  },
+  "coverage": {
+    "complete": true,
+    "steps": [
+      {
+        "from": 1,
+        "to": 2,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      },
+      {
+        "from": 2,
+        "to": 3,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      },
+      {
+        "from": 3,
+        "to": 4,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      }
+    ],
+    "skipped": [],
+    "stereo": "none"
+  },
+  "checks": [
+    {
+      "name": "物种 oet 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C2H5O−，价层与电荷无误",
+      "frame": 0
+    },
+    {
+      "name": "物种 mal 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C7H12O4，价层与电荷无误",
+      "frame": 0
+    },
+    {
+      "name": "物种 mvk 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C4H6O，价层与电荷无误",
+      "frame": 0
+    },
+    {
+      "name": "箭头 1 出发的电子",
+      "ok": true,
+      "level": "pass",
+      "detail": "oet:5（O）有 6 个非键电子",
+      "frame": 0
+    },
+    {
+      "name": "箭头 2 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "mal:2–mal:1 键存在",
+      "frame": 0
+    },
+    {
+      "name": "箭头 3 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "mal:3–mal:4 键存在",
+      "frame": 0
+    },
+    {
+      "name": "物种 enl 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C7H11O4−，价层与电荷无误",
+      "frame": 1
+    },
+    {
+      "name": "物种 mvk 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C4H6O，价层与电荷无误",
+      "frame": 1
+    },
+    {
+      "name": "物种 etoh 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C2H6O，价层与电荷无误",
+      "frame": 1
+    },
+    {
+      "name": "箭头 1 出发的电子",
+      "ok": true,
+      "level": "pass",
+      "detail": "enl:4（O）有 6 个非键电子",
+      "frame": 1
+    },
+    {
+      "name": "箭头 2 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "enl:1–enl:3 键存在",
+      "frame": 1
+    },
+    {
+      "name": "箭头 3 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "mvk:6–mvk:7 键存在",
+      "frame": 1
+    },
+    {
+      "name": "箭头 4 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "mvk:8–mvk:9 键存在",
+      "frame": 1
+    },
+    {
+      "name": "物种 en2 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C11H17O5−，价层与电荷无误",
+      "frame": 2
+    },
+    {
+      "name": "物种 etoh 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C2H6O，价层与电荷无误",
+      "frame": 2
+    },
+    {
+      "name": "箭头 1 出发的电子",
+      "ok": true,
+      "level": "pass",
+      "detail": "en2:9（O）有 6 个非键电子",
+      "frame": 2
+    },
+    {
+      "name": "箭头 2 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "en2:7–en2:8 键存在",
+      "frame": 2
+    },
+    {
+      "name": "箭头 3 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "etoh:2–etoh:5 键存在",
+      "frame": 2
+    },
+    {
+      "name": "物种 prod 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C11H18O5，价层与电荷无误",
+      "frame": 3
+    },
+    {
+      "name": "物种 oet 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C2H5O−，价层与电荷无误",
+      "frame": 3
+    },
+    {
+      "name": "第 1 → 2 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C13H23O6，电荷 -1，电子 150",
+      "frame": 1
+    },
+    {
+      "name": "第 1 → 2 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "键级变化与箭头一致：H2–O5 +1，C1–H2 -1，C1–C3 +1，C3–O4 -1；电子对去向一致：O4 +2，O5 -2；没有编号的部分也对得上",
+      "frame": 0
+    },
+    {
+      "name": "第 2 → 3 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C13H23O6，电荷 -1，电子 150",
+      "frame": 2
+    },
+    {
+      "name": "第 2 → 3 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "键级变化与箭头一致：C3–O4 +1，C1–C3 -1，C1–C6 +1，C6–C7 -1，C7–C8 +1，C8–O9 -1；电子对去向一致：O4 -2，O9 +2；没有编号的部分也对得上",
+      "frame": 1
+    },
+    {
+      "name": "第 3 → 4 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C13H23O6，电荷 -1，电子 150",
+      "frame": 3
+    },
+    {
+      "name": "第 3 → 4 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "键级变化与箭头一致：C8–O9 +1，C7–C8 -1，H2–C7 +1，H2–O5 -1；电子对去向一致：O5 +2，O9 -2；没有编号的部分也对得上",
+      "frame": 2
+    }
+  ],
+  "frames": [
+    {
+      "title": "丙二酸酯去质子",
+      "species": [
+        {
+          "id": "oet",
+          "display": "C2H5O−"
+        },
+        {
+          "id": "mal",
+          "display": "C7H12O4"
+        },
+        {
+          "id": "mvk",
+          "display": "C4H6O"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "共轭加成到 β 碳",
+      "species": [
+        {
+          "id": "enl",
+          "display": "C7H11O4−"
+        },
+        {
+          "id": "mvk",
+          "display": "C4H6O"
+        },
+        {
+          "id": "etoh",
+          "display": "C2H6O"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "新烯醇负离子在碳上质子化",
+      "species": [
+        {
+          "id": "en2",
+          "display": "C11H17O5−"
+        },
+        {
+          "id": "etoh",
+          "display": "C2H6O"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "产物：2-(3-氧代丁基)丙二酸二乙酯",
+      "species": [
+        {
+          "id": "prod",
+          "display": "C11H18O5"
+        },
+        {
+          "id": "oet",
+          "display": "C2H5O−"
+        }
+      ],
+      "error": null
+    }
+  ]
+}

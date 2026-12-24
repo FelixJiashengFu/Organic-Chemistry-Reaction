@@ -1,0 +1,265 @@
+{
+  "ok": true,
+  "summary": {
+    "total": 22,
+    "passed": 22,
+    "errors": 0,
+    "warnings": 0,
+    "skipped": 0
+  },
+  "coverage": {
+    "complete": true,
+    "steps": [
+      {
+        "from": 1,
+        "to": 2,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      },
+      {
+        "from": 2,
+        "to": 3,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      },
+      {
+        "from": 3,
+        "to": 4,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      }
+    ],
+    "skipped": [],
+    "stereo": "none"
+  },
+  "checks": [
+    {
+      "name": "物种 oh 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "HO−，价层与电荷无误",
+      "frame": 0
+    },
+    {
+      "name": "物种 a1 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C7H6O，价层与电荷无误",
+      "frame": 0
+    },
+    {
+      "name": "物种 a2 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C7H6O，价层与电荷无误",
+      "frame": 0
+    },
+    {
+      "name": "箭头 1 出发的电子",
+      "ok": true,
+      "level": "pass",
+      "detail": "oh:4（O）有 6 个非键电子",
+      "frame": 0
+    },
+    {
+      "name": "箭头 2 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "a1:2–a1:3 键存在",
+      "frame": 0
+    },
+    {
+      "name": "物种 tet 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C7H7O2−，价层与电荷无误",
+      "frame": 1
+    },
+    {
+      "name": "物种 a2 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C7H6O，价层与电荷无误",
+      "frame": 1
+    },
+    {
+      "name": "箭头 1 出发的电子",
+      "ok": true,
+      "level": "pass",
+      "detail": "tet:3（O）有 6 个非键电子",
+      "frame": 1
+    },
+    {
+      "name": "箭头 2 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "tet:2–tet:1 键存在",
+      "frame": 1
+    },
+    {
+      "name": "箭头 3 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "a2:5–a2:8 键存在",
+      "frame": 1
+    },
+    {
+      "name": "物种 acid 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C7H6O2，价层与电荷无误",
+      "frame": 2
+    },
+    {
+      "name": "物种 alk 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C7H7O−，价层与电荷无误",
+      "frame": 2
+    },
+    {
+      "name": "箭头 1 出发的电子",
+      "ok": true,
+      "level": "pass",
+      "detail": "alk:8（O）有 6 个非键电子",
+      "frame": 2
+    },
+    {
+      "name": "箭头 2 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "acid:6–acid:4 键存在",
+      "frame": 2
+    },
+    {
+      "name": "物种 bzo 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C7H5O2−，价层与电荷无误",
+      "frame": 3
+    },
+    {
+      "name": "物种 roh 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C7H8O，价层与电荷无误",
+      "frame": 3
+    },
+    {
+      "name": "第 1 → 2 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C14H13O3，电荷 -1，电子 122",
+      "frame": 1
+    },
+    {
+      "name": "第 1 → 2 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "键级变化与箭头一致：C2–O4 +1，C2–O3 -1；电子对去向一致：O3 +2，O4 -2；没有编号的部分也对得上",
+      "frame": 0
+    },
+    {
+      "name": "第 2 → 3 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C14H13O3，电荷 -1，电子 122",
+      "frame": 2
+    },
+    {
+      "name": "第 2 → 3 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "键级变化与箭头一致：C2–O3 +1，H1–C2 -1，H1–C5 +1，C5–O8 -1；电子对去向一致：O3 -2，O8 +2；没有编号的部分也对得上",
+      "frame": 1
+    },
+    {
+      "name": "第 3 → 4 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C14H13O3，电荷 -1，电子 122",
+      "frame": 3
+    },
+    {
+      "name": "第 3 → 4 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "键级变化与箭头一致：H6–O8 +1，O4–H6 -1；电子对去向一致：O4 +2，O8 -2；没有编号的部分也对得上",
+      "frame": 2
+    }
+  ],
+  "frames": [
+    {
+      "title": "氢氧根加到羰基上",
+      "species": [
+        {
+          "id": "oh",
+          "display": "HO−"
+        },
+        {
+          "id": "a1",
+          "display": "C7H6O"
+        },
+        {
+          "id": "a2",
+          "display": "C7H6O"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "负氢转移（决速步）",
+      "species": [
+        {
+          "id": "tet",
+          "display": "C7H7O2−"
+        },
+        {
+          "id": "a2",
+          "display": "C7H6O"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "质子转移",
+      "species": [
+        {
+          "id": "acid",
+          "display": "C7H6O2"
+        },
+        {
+          "id": "alk",
+          "display": "C7H7O−"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "产物：苯甲酸根 + 苯甲醇",
+      "species": [
+        {
+          "id": "bzo",
+          "display": "C7H5O2−"
+        },
+        {
+          "id": "roh",
+          "display": "C7H8O"
+        }
+      ],
+      "error": null
+    }
+  ]
+}

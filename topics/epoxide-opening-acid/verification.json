@@ -1,0 +1,269 @@
+{
+  "ok": true,
+  "summary": {
+    "total": 22,
+    "passed": 22,
+    "errors": 0,
+    "warnings": 0,
+    "skipped": 0
+  },
+  "coverage": {
+    "complete": true,
+    "steps": [
+      {
+        "from": 1,
+        "to": 2,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      },
+      {
+        "from": 2,
+        "to": 3,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      },
+      {
+        "from": 3,
+        "to": 4,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      }
+    ],
+    "skipped": [],
+    "stereo": "none"
+  },
+  "checks": [
+    {
+      "name": "物种 epo 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C4H8O，价层与电荷无误",
+      "frame": 0
+    },
+    {
+      "name": "物种 acid 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "CH5O+，价层与电荷无误",
+      "frame": 0
+    },
+    {
+      "name": "物种 nuc 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "CH4O，价层与电荷无误",
+      "frame": 0
+    },
+    {
+      "name": "箭头 1 出发的电子",
+      "ok": true,
+      "level": "pass",
+      "detail": "epo:3（O）有 4 个非键电子",
+      "frame": 0
+    },
+    {
+      "name": "箭头 2 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "acid:4–acid:5 键存在",
+      "frame": 0
+    },
+    {
+      "name": "物种 nuc 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "CH4O，价层与电荷无误",
+      "frame": 1
+    },
+    {
+      "name": "物种 epoH 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C4H9O+，价层与电荷无误",
+      "frame": 1
+    },
+    {
+      "name": "物种 base 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "CH4O，价层与电荷无误",
+      "frame": 1
+    },
+    {
+      "name": "箭头 1 出发的电子",
+      "ok": true,
+      "level": "pass",
+      "detail": "nuc:6（O）有 4 个非键电子",
+      "frame": 1
+    },
+    {
+      "name": "箭头 2 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "epoH:1–epoH:3 键存在",
+      "frame": 1
+    },
+    {
+      "name": "物种 base 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "CH4O，价层与电荷无误",
+      "frame": 2
+    },
+    {
+      "name": "物种 ox 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C5H13O2+，价层与电荷无误",
+      "frame": 2
+    },
+    {
+      "name": "箭头 1 出发的电子",
+      "ok": true,
+      "level": "pass",
+      "detail": "base:5（O）有 4 个非键电子",
+      "frame": 2
+    },
+    {
+      "name": "箭头 2 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "ox:7–ox:6 键存在",
+      "frame": 2
+    },
+    {
+      "name": "物种 prod 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C5H12O2，价层与电荷无误",
+      "frame": 3
+    },
+    {
+      "name": "物种 acid 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "CH5O+，价层与电荷无误",
+      "frame": 3
+    },
+    {
+      "name": "第 1 → 2 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C6H17O3，电荷 1，电子 76",
+      "frame": 1
+    },
+    {
+      "name": "第 1 → 2 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "键级变化与箭头一致：O3–H4 +1，H4–O5 -1；电子对去向一致：O3 -2，O5 +2；没有编号的部分也对得上",
+      "frame": 0
+    },
+    {
+      "name": "第 2 → 3 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C6H17O3，电荷 1，电子 76",
+      "frame": 2
+    },
+    {
+      "name": "第 2 → 3 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "键级变化与箭头一致：C1–O6 +1，C1–O3 -1；电子对去向一致：O3 +2，O6 -2；没有编号的部分也对得上",
+      "frame": 1
+    },
+    {
+      "name": "第 3 → 4 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C6H17O3，电荷 1，电子 76",
+      "frame": 3
+    },
+    {
+      "name": "第 3 → 4 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "键级变化与箭头一致：O5–H7 +1，O6–H7 -1；电子对去向一致：O5 -2，O6 +2；没有编号的部分也对得上",
+      "frame": 2
+    }
+  ],
+  "frames": [
+    {
+      "title": "环氧氧质子化",
+      "species": [
+        {
+          "id": "epo",
+          "display": "C4H8O"
+        },
+        {
+          "id": "acid",
+          "display": "CH5O+"
+        },
+        {
+          "id": "nuc",
+          "display": "CH4O"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "甲醇从背面进攻三级碳",
+      "species": [
+        {
+          "id": "nuc",
+          "display": "CH4O"
+        },
+        {
+          "id": "epoH",
+          "display": "C4H9O+"
+        },
+        {
+          "id": "base",
+          "display": "CH4O"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "氧鎓去质子，再生酸",
+      "species": [
+        {
+          "id": "base",
+          "display": "CH4O"
+        },
+        {
+          "id": "ox",
+          "display": "C5H13O2+"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "产物：2-甲氧基-2-甲基-1-丙醇",
+      "species": [
+        {
+          "id": "prod",
+          "display": "C5H12O2"
+        },
+        {
+          "id": "acid",
+          "display": "CH5O+"
+        }
+      ],
+      "error": null
+    }
+  ]
+}

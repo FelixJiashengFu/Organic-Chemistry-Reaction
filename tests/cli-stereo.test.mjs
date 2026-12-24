@@ -94,6 +94,71 @@ test('孤对与对称的环也能比；同种元素换没换看不出来时不�
   assert.equal(centre(checkStereochemistry('C[C:2](=O)CC.[HH]>>C[C@H:2](O)CC'), 2).reason, 'not_a_stereocentre');
 });
 
+test('环上的 SN2：两个中心都编了号、环碳没编号，也判得了；旁观的中心不算变', optional, () => {
+  // 离去基团一换，另一个中心的两条环链就都不一样了：不能因此把旁观中心当成“也许参与了反应”
+  for (const [left, inverted, retained] of [
+    ['C[C@H:5]1CC[C@@H:2](Br)CC1.[N-]=[N+]=[N-]', 'C[C@H:5]1CC[C@H:2](N=[N+]=[N-])CC1.[Br-]', 'C[C@H:5]1CC[C@@H:2](N=[N+]=[N-])CC1.[Br-]'], // 1,4：两条链一样长
+    ['C[C@H:5]1CCC[C@@H:2](Br)C1.[OH-]', 'C[C@H:5]1CCC[C@H:2](O)C1.[Br-]', 'C[C@H:5]1CCC[C@@H:2](O)C1.[Br-]'], // 1,3：一长一短
+    ['[CH3:1][C@H:5]1[CH2:6][CH2:7][C@@H:2]([Br:3])[CH2:8][CH2:9]1.[OH-:4]', '[CH3:1][C@H:5]1[CH2:6][CH2:7][C@H:2]([OH:4])[CH2:8][CH2:9]1.[Br-:3]', '[CH3:1][C@H:5]1[CH2:6][CH2:7][C@@H:2]([OH:4])[CH2:8][CH2:9]1.[Br-:3]'],
+  ]) for (const [right, changed] of [[inverted, true], [retained, false]]) {
+    const r = checkStereochemistry(`${left}>>${right}`, 'inversion');
+    assert.deepEqual([r.ok, r.undetermined, centre(r, 2).configurationChanged], [changed, false, changed], right);
+    assert.deepEqual([centre(r, 5).reacting, centre(r, 5).configurationChanged, centre(r, 5).verdict], [false, false, 'pass'], right);
+  }
+  // 两处同时换：相对构型一样，看不出是都翻转还是都保持
+  const both = checkStereochemistry('Br[C@H:5]1CC[C@@H:2](Br)CC1.[OH-].[OH-]>>O[C@@H:5]1CC[C@H:2](O)CC1.[Br-].[Br-]', 'inversion');
+  assert.deepEqual([both.ok, both.undetermined, centre(both, 2).reason], [false, true, 'relative_only']);
+  // 没有中心参与反应，顺式却画成了反式
+  const ring = '[CH3:1][C@H:5]1[CH2:6][CH2:7][C@@H:2]([OH:3])[CH2:8][CH2:9]1.[CH3:4][I:10]>>[CH3:1][C@H:5]1[CH2:6][CH2:7]';
+  assert.deepEqual(checkStereochemistry(ring + '[C@@H:2]([O:3][CH3:4])[CH2:8][CH2:9]1.[IH:10]').issues, []);
+  assert.equal(checkStereochemistry(ring + '[C@H:2]([O:3][CH3:4])[CH2:8][CH2:9]1.[IH:10]').ok, false);
+  // 两条链都改过、又没有别的映射原子作参照：不猜
+  assert.equal(centre(checkStereochemistry('C[C@:1](F)(CCO)CCBr>>C[C@:1](F)(CC=O)CCI'), 1).reason, 'symmetric_branches');
+});
+
+test('随机的 SN2（环、桥环、甾体、链）：给出的翻转 / 保持每次都判对，只编中心也一样', optional, () => {
+  const r = python(`
+import json, random, sys
+sys.path.insert(0, sys.argv[1])
+import stereo_check as S
+from rdkit import Chem
+rng = random.Random(20261225)
+mols = """C[C@H]1CC[C@@H](Br)CC1
+CC(C)(C)[C@H]1CC[C@@H](Br)CC1
+C[C@H]1CCC[C@@H](Br)C1
+O[C@@H]1C[C@H](Br)C1
+CC(=O)O[C@H]1CC[C@@H](Br)[C@@H](C)C1
+C[C@@H]1CN(C)C[C@H](Br)C1
+C[C@@H]1CC[C@H]2C[C@@H](Br)CC[C@@H]2C1
+C[C@H](Br)CC[C@@H](C)O
+C[C@]12CC[C@H]3[C@@H](CC[C@@H]4C[C@@H](Br)CC[C@]34C)[C@@H]1CCC2=O""".split()
+wrong, count = [], 0
+for t in range(60):
+    left = Chem.MolFromSmiles(rng.choice(mols))
+    numbers = list(range(1, left.GetNumAtoms() + 1)); rng.shuffle(numbers)
+    for a, n in zip(left.GetAtoms(), numbers): a.SetAtomMapNum(n)
+    right, inverted = Chem.RWMol(left), rng.random() < .5
+    leaving = next(a for a in right.GetAtoms() if a.GetSymbol() == "Br")
+    if inverted: leaving.GetNeighbors()[0].InvertChirality()
+    leaving.SetAtomicNum(rng.choice((8, 9, 16))); leaving.SetAtomMapNum(900)
+    for only_centres in (False, True):
+        sides = []
+        for m in (left, right.GetMol()):
+            m = Chem.Mol(m); Chem.SanitizeMol(m)
+            for a in m.GetAtoms():
+                if only_centres and a.GetChiralTag() not in S.TETRAHEDRAL: a.SetAtomMapNum(0)
+            sides.append(Chem.MolToSmiles(m, doRandom=True))
+        for expect in ("inversion", "retention"):
+            out = S.check({"reaction": ">>".join(sides), "expect": expect}); count += 1
+            if out["undetermined"] or out["ok"] != (inverted == (expect == "inversion")): wrong.append([">>".join(sides), expect, out["centers"]])
+print(json.dumps({"count": count, "wrong": wrong}))
+`);
+  assert.equal(r.status, 0, r.stderr);
+  const { count, wrong } = JSON.parse(r.stdout);
+  assert.deepEqual(wrong, []);
+  assert.equal(count, 240);
+});
+
 test('随机改写 SMILES、随机去掉映射号：该变的变、不该变的不变，判错 0 次', optional, () => {
   const r = python(`
 import json, random, sys

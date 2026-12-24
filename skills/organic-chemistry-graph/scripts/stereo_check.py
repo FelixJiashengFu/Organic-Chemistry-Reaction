@@ -13,8 +13,9 @@ OCG 的电子账只读分子图的连接方式，不读 SMILES 里的 @ / @@ 与
 - 双键：以两侧都有的取代基为参照比顺 / 反。
 - 对不上的（换掉的不止一个、分不清哪个是哪个）一律判“不知道”，不猜。
 
-取代基先按映射号对，没编号的按“去掉中心之后这一支的结构”对。R/S 与 E/Z 只用来显示，由 RDKit
-的 CIP 规则实现（rdCIPLabeler）给出。
+取代基先按映射号对，没编号的按“去掉中心之后这一支的结构”对；整支对不上时（环上别处换了取代
+基，两条环链就都变了），再看它离两侧都有的映射原子有多远、近处长什么样。R/S 与 E/Z 只用来显示，
+由 RDKit 的 CIP 规则实现（rdCIPLabeler）给出。
 """
 
 import json
@@ -38,7 +39,7 @@ SAME_SIDE = {
     Chem.BondStereo.STEREOE: False, Chem.BondStereo.STEREOTRANS: False,
 }
 UNDETERMINED = "expectation_undetermined"
-LONE_PAIR = {"map": 0, "kind": (0, 0), "branch": "lone pair", "atom": None}
+LONE_PAIR = {"map": 0, "kind": (0, 0), "branch": "lone pair", "atom": None, "steps": {}}
 
 
 def parse_side(side, where):
@@ -100,28 +101,42 @@ class Side:
         for nb in atom.GetNeighbors():
             if nb.GetIdx() == without:
                 continue
+            steps = self.steps(atom.GetIdx(), nb.GetIdx())
             out.append({
                 "map": nb.GetAtomMapNum(), "kind": (nb.GetAtomicNum(), nb.GetIsotope()),
-                "branch": self.branch(atom.GetIdx(), nb.GetIdx()), "atom": nb.GetIdx(),
+                "branch": self.fragment(nb.GetIdx(), steps), "atom": nb.GetIdx(), "steps": steps,
             })
         if len(out) == total - 1:
             out.append(LONE_PAIR)
         return out
 
-    def branch(self, centre, start):
-        """拿掉中心原子后，从 start 出发能走到的那一支的规范 SMILES（不含立体与映射号）。"""
-        seen, stack = {start}, [start]
-        while stack:
-            for nb in self.flat.GetAtomWithIdx(stack.pop()).GetNeighbors():
-                i = nb.GetIdx()
-                if i != centre and i not in seen:
-                    seen.add(i)
-                    stack.append(i)
+    def steps(self, centre, start):
+        """拿掉中心原子后，从 start 出发能走到的那一支：{原子序号: 离 start 几根键}。"""
+        out, queue = {start: 0}, [start]
+        for i in queue:
+            for nb in self.flat.GetAtomWithIdx(i).GetNeighbors():
+                j = nb.GetIdx()
+                if j != centre and j not in out:
+                    out[j] = out[i] + 1
+                    queue.append(j)
+        return out
+
+    def fragment(self, start, steps, radius=None):
+        """那一支（或其中离 start 不超过 radius 根键的部分）的规范 SMILES，不含立体与映射号。"""
         root = self.flat.GetAtomWithIdx(start)
         root.SetAtomMapNum(1)  # 标出从哪个原子连到中心：同一支从不同位置连上去是两种取代基
-        text = Chem.MolFragmentToSmiles(self.flat, atomsToUse=sorted(seen))
+        text = Chem.MolFragmentToSmiles(self.flat, atomsToUse=sorted(i for i, d in steps.items() if radius is None or d <= radius))
         root.SetAtomMapNum(0)
         return text
+
+    def anchors(self, ligand, shared):
+        """ligand 离两侧都有的各个映射原子多远：没编号的环碳靠它认出是哪一条。"""
+        found = ((self.mol.GetAtomWithIdx(i).GetAtomMapNum(), d) for i, d in ligand["steps"].items())
+        return tuple(sorted((n, d) for n, d in found if n in shared))
+
+    def piece(self, atom):
+        """atom 所在的那个分子：全部原子的序号。"""
+        return set(next(f for f in Chem.GetMolFrags(self.mol) if atom.GetIdx() in f))
 
     def stereo_bonds(self):
         """{(映射号, 映射号): 键}：标了顺反、两端都有映射号的双键；第二项是标了顺反但缺映射号的根数。"""
@@ -143,53 +158,63 @@ class Side:
         return bool(bond) and bond.GetIdx() in self.possible_bonds
 
 
-def pair_ligands(left, right, lmaps, rmaps):
+def pair_ligands(lside, rside, left, right):
     """把两侧的取代基一一对上。
 
-    返回 (partner, gone, come, twins, by_look)：partner[i] 是左侧第 i 个取代基在右侧的位置（对
-    不上是 None）；gone / come 是剩下没对上的位置；twins 表示有几支长得一样、分不出谁是谁；
-    by_look 表示有碳或杂原子是没有映射号、按结构认出来的。
+    返回 (partner, gone, come, twins, unclear, by_look)：partner[i] 是左侧第 i 个取代基在右侧的位
+    置（对不上是 None）；gone / come 是换掉和换上的位置；twins 表示有几支长得一样、分不出谁是谁，
+    已按个数抵掉；unclear 表示换掉的恰好是这几支中的一支；by_look 表示有碳或杂原子是没有映射号、
+    按结构认出来的。
     """
     partner = [None] * len(left)
-    taken = set()
-    by_look = False
+    taken, twins, unclear, by_look = set(), False, False, False
+    shared = set(lside.maps) & set(rside.maps)
 
-    def join(i, j):
-        partner[i] = j
-        taken.add(j)
+    def loose(item):
+        # 编了号、而且那个号就在另一侧别的地方：它确实走了（或刚来），不能再按长相去认
+        return item["map"] not in shared
 
     def rest():
         return ([i for i, p in enumerate(partner) if p is None], [j for j in range(len(right)) if j not in taken])
 
+    def groups(key, light):
+        """还没对上的取代基按 key 归类；light：只看碳和氢。"""
+        gone, come = rest()
+        out = {}
+        for side, items, places, n in ((lside, left, gone, 0), (rside, right, come, 1)):
+            for i in places:
+                if loose(items[i]) and not (light and items[i]["kind"][0] not in (1, 6)):
+                    out.setdefault(key(side, items[i]), ([], []))[n].append(i)
+        return [g for g in out.values() if g[0] and g[1]]
+
     for i, x in enumerate(left):
         for j, y in enumerate(right):
             if x["map"] and x["map"] == y["map"]:
-                join(i, j)
+                partner[i] = j
+                taken.add(j)
 
-    def loose(item, other_maps):
-        # 编了号、而且那个号就在另一侧别的地方：它确实走了（或刚来），不能再按长相去认
-        return not (item["map"] and item["map"] in other_maps)
-
-    twins = False
-    # 第一遍：整支一样；第二遍：同是碳或氢（碳、氢上的取代基不会被另一个碳、氢原位换掉，只能是远端变了）
-    for key, wanted in ((lambda x: x["branch"], None), (lambda x: x["kind"], (1, 6))):
-        gone, come = rest()
-        lefts = Counter(key(left[i]) for i in gone if loose(left[i], rmaps))
-        rights = Counter(key(right[j]) for j in come if loose(right[j], lmaps))
-        for i in gone:
-            for j in come:
-                x, y = left[i], right[j]
-                if key(x) != key(y) or not loose(x, rmaps) or not loose(y, lmaps) or (x["map"] and y["map"]):
-                    continue
-                if wanted and x["kind"][0] not in wanted:
-                    continue
-                if lefts[key(x)] == rights[key(y)] == 1:
-                    join(i, j)
-                    by_look |= x["kind"][0] > 1
-                elif wanted is None:
-                    twins = True
+    whole = lambda side, x: x["branch"]
+    where = lambda side, x: (x["kind"], side.anchors(x, shared))
+    near = lambda radius: lambda side, x: (x["kind"], side.fragment(x["atom"], x["steps"], radius))
+    # 整支一样的先对；其余只认碳和氢（它们不会被另一个碳、氢原位换掉，只能是远端变了）：先看离映射
+    # 原子的远近，再看近处的结构，范围从大到小，最后只剩一个碳或一个氢时直接对上
+    for key, light in ((whole, False), (where, True), *((near(n), True) for n in (4, 3, 2, 1)), (lambda side, x: x["kind"], True)):
+        for a, b in groups(key, light):
+            if len(a) == len(b) == 1 and not (left[a[0]]["map"] and right[b[0]]["map"]):
+                partner[a[0]] = b[0]
+                taken.add(b[0])
+                by_look |= left[a[0]]["kind"][0] > 1
     gone, come = rest()
-    return partner, gone, come, twins, by_look
+    # 剩下长得一样的几支按个数抵掉，抵完还多出来的才是换掉的
+    for key, light in ((whole, False), (where, True)):
+        for a, b in groups(key, light):
+            a, b = [i for i in a if i in gone], [j for j in b if j in come]
+            if not a or not b or (light and len(a) != len(b)):
+                continue
+            n, twins = min(len(a), len(b)), True
+            unclear |= len(a) != len(b)
+            gone, come = [i for i in gone if i not in a[:n]], [j for j in come if j not in b[:n]]
+    return partner, gone, come, twins, unclear, by_look
 
 
 def odd(order):
@@ -208,8 +233,8 @@ def took_part(left, right, gone, come, lmaps, rmaps):
     return True if all(x["map"] for x in (*(left[i] for i in gone), *(right[j] for j in come))) else None
 
 
-def pictures(side, atom, ligand):
-    """整个分子的规范 SMILES：ligand 那一支换成占位原子，另给一份把中心翻过来的。
+def pictures(side, atom, cuts):
+    """整个分子的规范 SMILES，另给一份把中心翻过来的；cuts 里的 (原子, 取代基) 换成占位原子。
 
     取代基里有长得一样的两支（如 4-取代环己烷的两条环链）时用它：对称的两支不必分清谁是谁。
     """
@@ -217,13 +242,18 @@ def pictures(side, atom, ligand):
     centre = atom.GetIdx()
     for a in mol.GetAtoms():
         a.SetAtomMapNum(1 if a.GetIdx() == centre else 0)
-    if ligand is LONE_PAIR:
-        mol.AddBond(centre, mol.AddAtom(Chem.Atom(0)), Chem.BondType.SINGLE)
-    elif ligand is not None:
+    done = set()
+    for owner, ligand in cuts:
+        if ligand is LONE_PAIR:
+            mol.AddBond(owner, mol.AddAtom(Chem.Atom(0)), Chem.BondType.SINGLE)
+            continue
         x = mol.GetAtomWithIdx(ligand["atom"])
-        for nb in [n.GetIdx() for n in x.GetNeighbors() if n.GetIdx() != centre]:
+        if ligand["atom"] in done:
+            return None  # 同一个原子换到了两处（如环氧的 O），不能只画成一个占位原子
+        done.add(ligand["atom"])
+        for nb in [n.GetIdx() for n in x.GetNeighbors() if n.GetIdx() != owner]:
             mol.RemoveBond(ligand["atom"], nb)
-        mol.GetBondBetweenAtoms(centre, ligand["atom"]).SetBondType(Chem.BondType.SINGLE)
+        mol.GetBondBetweenAtoms(owner, ligand["atom"]).SetBondType(Chem.BondType.SINGLE)
         x.SetAtomicNum(0)
         x.SetFormalCharge(0)
         x.SetIsotope(0)
@@ -245,6 +275,37 @@ def pictures(side, atom, ligand):
     return out
 
 
+def by_picture(lside, rside, la, ra, lcuts, rcuts):
+    """比两侧的图：中心没变 False，翻了 True，两样都对不上或都对得上时 None。"""
+    try:
+        a, b = pictures(lside, la, lcuts), pictures(rside, ra, rcuts)
+    except (ValueError, RuntimeError):  # RDKit 不接受换上占位原子之后的分子
+        return None
+    if not a or not b or (a[0] == b[0]) == (a[1] == b[0]):
+        return None
+    return a[1] == b[0]
+
+
+def exchanges(lside, rside, lcentre, rcentre):
+    """中心所在的分子里，各个映射原子上换掉和换上的取代基，写成 pictures 的 cuts；画不成占位原子时返回 None。"""
+    lpiece, rpiece = lside.piece(lcentre), rside.piece(rcentre)
+    # 骨架：两侧都和中心在同一个分子里的映射原子。离去基团与亲核试剂只有一侧连着，不算
+    core = {n for n in lside.atoms if n in rside.atoms
+            and lside.atoms[n].GetIdx() in lpiece and rside.atoms[n].GetIdx() in rpiece}
+    lcuts, rcuts = [], []
+    for num in sorted(core):
+        la, ra = lside.atoms[num], rside.atoms[num]
+        tetrahedral = la.GetChiralTag() in TETRAHEDRAL and ra.GetChiralTag() in TETRAHEDRAL
+        left = lside.ligands(la, 4 if tetrahedral else la.GetDegree())
+        right = rside.ligands(ra, 4 if tetrahedral else ra.GetDegree())
+        _, gone, come, *_ = pair_ligands(lside, rside, left, right)
+        lcuts += [(la.GetIdx(), left[i]) for i in gone]
+        rcuts += [(ra.GetIdx(), right[j]) for j in come]
+    if any(ligand["map"] in core for _, ligand in lcuts + rcuts):
+        return None  # 骨架里有键断开或生成（重排、关环）
+    return lcuts, rcuts
+
+
 def compare_centre(lside, rside, la, ra):
     """返回 (configurationChanged, reacting, method, matched, reason)。
 
@@ -252,12 +313,8 @@ def compare_centre(lside, rside, la, ra):
     按结构认出来的（structure）。
     """
     left, right = lside.ligands(la, 4), rside.ligands(ra, 4)
-    partner, gone, come, twins, by_look = pair_ligands(left, right, lside.maps, rside.maps)
+    partner, gone, come, twins, unclear, by_look = pair_ligands(lside, rside, left, right)
     matched = "structure" if by_look or twins else "maps"
-    same = set()
-    if twins:  # 长得一样的几支按个数抵掉，剩下的才是换掉的
-        surplus = Counter(left[i]["branch"] for i in gone) & Counter(right[j]["branch"] for j in come)
-        gone, come, same = drop(left, gone, surplus), drop(right, come, surplus), set(surplus)
     reacting = took_part(left, right, gone, come, lside.maps, rside.maps)
     tags = la.GetChiralTag(), ra.GetChiralTag()
     if Chem.ChiralType.CHI_UNSPECIFIED in tags:
@@ -273,30 +330,36 @@ def compare_centre(lside, rside, la, ra):
     # 也不能直接比，RDKit 等程序写这类 SMILES 时会把两个中心一起翻过来，分子还是同一个。
     relative = {lside.label(la), rside.label(ra)} & {"r", "s"}
     if twins or relative:
-        if any(left[i]["branch"] in same for i in gone) or any(right[j]["branch"] in same for j in come):
-            return None, reacting, None, matched, "identical_branches"
-        try:
-            a = pictures(lside, la, left[gone[0]] if gone else None)
-            b = pictures(rside, ra, right[come[0]] if come else None)
-        except (ValueError, RuntimeError):  # RDKit 不接受换上占位原子之后的分子
-            a = b = None
-        if not a or not b or (a[0] == b[0]) == (a[1] == b[0]):
-            return None, reacting, None, matched, "relative_only" if relative else "identical_branches"
-        return a[1] == b[0], reacting, method, matched, None
+        changed = None if unclear else by_picture(
+            lside, rside, la, ra, [(la.GetIdx(), left[i]) for i in gone], [(ra.GetIdx(), right[j]) for j in come])
+        if changed is None:
+            return None, reacting, None, matched, "identical_branches" if unclear else "relative_only" if relative else "symmetric_branches"
+        return changed, reacting, method, matched, None
     if gone:
         partner[gone[0]] = come[0]
     return (tags[0] != tags[1]) != odd(partner), reacting, method, matched, None
 
 
-def drop(side, places, surplus):
-    kept, surplus = [], Counter(surplus)
-    for i in places:
-        key = side[i]["branch"]
-        if surplus[key]:
-            surplus[key] -= 1
-        else:
-            kept.append(i)
-    return kept
+def settle(lside, rside, found):
+    """第二遍：别处也换了取代基、单看自己对不上的中心，把各处换掉的都画成占位原子再比。
+
+    几个 r / s 中心里正好有一个参与反应时，相对关系变了算在它头上，旁观的那些没有变。
+    """
+    active = [row for row in found if row[5] is not False and row[2] in ("r", "s")]
+    out = []
+    for row in found:
+        num, atom, before, after, changed, reacting, method, matched, reason = row
+        piece = lside.piece(atom)
+        others = [x for x in active if x[0] != num and x[1].GetIdx() in piece]
+        if reason in ("relative_only", "symmetric_branches") and not (others and reacting is not False) and len(others) < 2:
+            cuts = exchanges(lside, rside, atom, rside.atoms[num])
+            changed = by_picture(lside, rside, atom, rside.atoms[num], *cuts) if cuts else None
+            if changed is not None:
+                reason, method = None, "dummy-aligned"
+        if changed and others and reacting is False and before in ("r", "s"):
+            changed = False
+        out.append((num, atom, before, after, changed, reacting, method, matched, reason))
+    return out
 
 
 def compare_bond(lside, rside, lbond, rbond):
@@ -314,8 +377,8 @@ def compare_bond(lside, rside, lbond, rbond):
         (left, i), (right, j) = reference(lside, lbond, num), reference(rside, rbond, num)
         if i is None or j is None or len(left) != len(right):
             return None
-        partner, gone, come, twins, _ = pair_ligands(left, right, lside.maps, rside.maps)
-        if twins or len(gone) > 1:
+        partner, gone, come, twins, _, _ = pair_ligands(lside, rside, left, right)
+        if twins or len(gone) > 1 or len(gone) != len(come):
             return None
         if gone:
             partner[gone[0]] = come[0]
@@ -340,6 +403,7 @@ WHY = {
     "not_tetrahedral": "不是普通的四面体中心，这里不判",
     "several_changed": "换掉或改动的取代基不止一个，对不上；请给它的每个取代基都编上映射号",
     "identical_branches": "有几个没编号的取代基长得一样，分不清谁是谁；请给它们编上映射号",
+    "symmetric_branches": "有几支没编号的取代基在结构上分不开，别处又有变化；请给它们编上映射号",
     "relative_only": "的两支取代基相同，构型只有相对分子里别的中心才有意义；别处也变了，单独判不了",
 }
 
@@ -378,6 +442,7 @@ def check(payload):
             continue
         found.append((num, la, before, after, *compare_centre(lside, rside, la, ra)))
 
+    found = settle(lside, rside, found)
     centres = []
     certain = {row[0] for row in found if row[5]}
     for num, atom, before, after, changed, reacting, method, matched, reason in found:

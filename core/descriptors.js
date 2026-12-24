@@ -47,6 +47,7 @@ export function aromaticRings(input) {
   if (!rings.length) return { rings: [], atomSet: new Set(), bondSet: new Set() };
 
   const active = rings.map(() => true);
+  const ringPi = rings.map(() => 0); // 每个环最后一轮算出的 π 电子数（环内双键 1/原子，5 元环供体 2/原子）
   const isDonor5 = (u, ring) => {
     const a = mol.atoms[u];
     const h = env.totalH(u);
@@ -54,7 +55,7 @@ export function aromaticRings(input) {
     const hasMulti = env.heavyNbs[u].some(nb => nb.order >= 2);
     if (hasMulti) return false;
     if (a.charge === 0 && a.el === 'N' && deg === 3) return true;
-    if (a.charge === 0 && (a.el === 'O' || a.el === 'S' || a.el === 'Se') && deg === 2) return true;
+    if (a.charge === 0 && (a.el === 'O' || a.el === 'S' || a.el === 'Se' || a.el === 'Te') && deg === 2) return true;
     if (a.charge === -1 && a.el === 'C' && deg === 3 && ring.length === 5) return true;
     return false;
   };
@@ -63,7 +64,7 @@ export function aromaticRings(input) {
     const deg = env.heavyNbs[u].length + env.totalH(u);
     return ring.length === 7 && a.el === 'C' && a.charge === 1 && deg === 3 && !env.heavyNbs[u].some(nb => nb.order >= 2);
   };
-  const conjEl = new Set(['C', 'N', 'O', 'S', 'P', 'Se', 'As', 'B']);
+  const conjEl = new Set(['C', 'N', 'O', 'S', 'P', 'Se', 'As', 'B', 'Te']);
 
   for (;;) {
     let changed = false;
@@ -100,6 +101,7 @@ export function aromaticRings(input) {
           break;
         }
       }
+      ringPi[idx] = ok ? pi : 0;
       // 6 元环必须 6 个原子各出 1π（不允许出现未参与双键的 3 配位 -N-）
       if (ok && r.length === 6 && (pi !== 6 || donors > 0)) ok = false;
       // 5 元环必须 4+2 = 6π，或者与相邻活跃环共轭（如薁 azulene 5+7 稠环每原子均参与环双键）
@@ -111,41 +113,62 @@ export function aromaticRings(input) {
     if (!changed) break;
   }
 
-  // 把留下的活跃环按共用边聚成稠合体系，校验 4n+2（特别处理 5+7 薁、单环）
-  const kept = rings.filter((_, i) => active[i]);
-  const sys = [];
-  for (const r of kept) {
-    const hits = sys.filter(s => s.rings.some(q => q.some(u => r.includes(u))));
-    const merged = { rings: [r], atoms: new Set(r) };
-    for (const h of hits) {
-      merged.rings.push(...h.rings);
-      h.atoms.forEach(u => merged.atoms.add(u));
-      sys.splice(sys.indexOf(h), 1);
+  // 留下的环分两类：自身就是 4n+2 的“闭合环”（苯、吡啶、吡咯、咪唑、䓬鎓…），
+  // 以及只靠稠合豁免留下来的“开放环”（薁的 5 / 7 元环、荧蒽与苊烯里的环戊并环，π 数为 5 或 7）。
+  const kept = [];
+  rings.forEach((r, i) => { if (active[i]) kept.push({ ring: r, closed: ringPi[i] === 6 }); });
+
+  // 按共用原子聚成稠合体系
+  const fuse = list => {
+    const out = [];
+    for (const item of list) {
+      const atoms = new Set(item.ring);
+      const merged = { rings: [item], atoms };
+      for (const h of out.filter(s => item.ring.some(u => s.atoms.has(u))).slice()) {
+        merged.rings.push(...h.rings);
+        h.atoms.forEach(u => merged.atoms.add(u));
+        out.splice(out.indexOf(h), 1);
+      }
+      out.push(merged);
     }
-    sys.push(merged);
-  }
+    return out;
+  };
+
+  // 体系总 π 电子：每个在体系环键双键里的原子出 1π，其余在 5 元环中作为供体出 2π
+  const systemPi = s => {
+    const sysBonds = new Set();
+    for (const it of s.rings) for (let k = 0; k < it.ring.length; k++) sysBonds.add(d_bkey(it.ring[k], it.ring[(k + 1) % it.ring.length]));
+    let pi = 0;
+    for (const u of s.atoms) {
+      if (env.heavyNbs[u].some(nb => nb.order === 2 && sysBonds.has(d_bkey(u, nb.j)))) pi += 1;
+      else if (s.rings.some(it => it.ring.length === 5 && it.ring.includes(u) && isDonor5(u, it.ring))) pi += 2;
+    }
+    return pi;
+  };
+
+  // 判定一个稠合体系：
+  //  1. 每个环自身都是 4n+2（苯系稠环：萘、蒽、芘、苝、晕苯、苯并[a]芘）→ 整体芳香。
+  //     苯系稠环不能用体系总数判：芘 16π、苝 20π、晕苯 24π 都是 4n，但每个六元环各 6π，确实芳香。
+  //  2. 否则（含靠豁免留下的 5 / 7 元环）按体系总 π 电子判 4n+2：薁 10π 芳香，戊搭烯 8π、庚搭烯 12π 不芳香。
+  //  3. 还不行就丢掉开放环再看剩下的闭合环（荧蒽 = 萘 + 苯，苊烯 = 萘 + 一根普通 C=C）。
+  const accepted = [];
+  const evaluate = (s, allowSplit) => {
+    if (!s.rings.length) return;
+    if (s.rings.every(it => it.closed)) { accepted.push(...s.rings); return; }
+    const pi = systemPi(s);
+    if (pi % 4 === 2 && pi >= 6) { accepted.push(...s.rings); return; }
+    if (allowSplit) for (const sub of fuse(s.rings.filter(it => it.closed))) evaluate(sub, false);
+  };
+  for (const s of fuse(kept)) evaluate(s, true);
 
   const finalRings = [];
   const atomSet = new Set();
   const bondSet = new Set();
-  for (const s of sys) {
-    // 体系总 π 电子：每个在环内双键里的原子出 1π，其余在 5 元环中作为供体出 2π
-    const sysBonds = new Set();
-    for (const r of s.rings) for (let k = 0; k < r.length; k++) sysBonds.add(d_bkey(r[k], r[(k + 1) % r.length]));
-    let sysPi = 0;
-    for (const u of s.atoms) {
-      const hasRingDb = env.heavyNbs[u].some(nb => nb.order === 2 && sysBonds.has(d_bkey(u, nb.j)));
-      if (hasRingDb) sysPi += 1;
-      else if (s.rings.some(r => r.length === 5 && r.includes(u) && isDonor5(u, r))) sysPi += 2;
-    }
-    if (sysPi % 4 === 2 && sysPi >= 6) {
-      for (const r of s.rings) {
-        finalRings.push(r);
-        for (let k = 0; k < r.length; k++) {
-          atomSet.add(r[k]);
-          bondSet.add(d_bkey(r[k], r[(k + 1) % r.length]));
-        }
-      }
+  for (const { ring: r } of accepted) {
+    finalRings.push(r);
+    for (let k = 0; k < r.length; k++) {
+      atomSet.add(r[k]);
+      bondSet.add(d_bkey(r[k], r[(k + 1) % r.length]));
     }
   }
   return { rings: finalRings, atomSet, bondSet };

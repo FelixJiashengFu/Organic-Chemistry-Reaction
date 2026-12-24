@@ -150,7 +150,7 @@ async function main() {
   }
   if (cmd === 'verify') {
     const r = verifyMechanism(readSpec(need(arg, 'spec.json 路径')));
-    const slim = { ok: r.ok, summary: r.summary, checks: r.checks, frames: r.frames.map(f => ({ title: f.title, species: f.species.map(s => ({ id: s.id, display: s.display })), error: f.error })) };
+    const slim = { ok: r.ok, summary: r.summary, coverage: r.coverage, checks: r.checks, frames: r.frames.map(f => ({ title: f.title, species: f.species.map(s => ({ id: s.id, display: s.display })), error: f.error })) };
     const o = flag('-o');
     if (o) { const w = writeOut(o, JSON.stringify(slim, null, 2) + '\n'); out({ ...w, ok: r.ok, summary: r.summary }); } else out(slim);
     return r.ok ? 0 : 2;

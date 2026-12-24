@@ -143,6 +143,7 @@ h2.sec small{font:500 11px var(--mono);color:var(--ink-3);letter-spacing:.1em}
 .issues .error::before{content:"✕";background:var(--accent-soft);color:var(--bad)}
 .issues .warning::before{content:"!";background:var(--warn-soft);color:var(--warn)}
 .issues .info::before{content:"i";background:var(--sunk);color:var(--link)}
+.issues .skipped::before{content:"–";background:var(--sunk);color:var(--ink-3)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .tile{background:var(--panel);border-radius:var(--r-md);box-shadow:var(--shadow-1);padding:12px 14px;min-width:0}
 .tile b{display:block;font:600 10.5px var(--mono);letter-spacing:.1em;color:var(--ink-3);text-transform:uppercase;margin-bottom:4px}

@@ -1,9 +1,9 @@
 // 结构式 → SVG。沿用本库画风：骨架式、圈出的 ⊕ / ⊖、孤对电子画成成对小点、单电子画成一个点、
-// 红色弯箭头 = 一对电子的流向（二次贝塞尔 + 实心箭头）、紫 / 青圈追踪原子。
+// 红色弯箭头 = 一对电子的流向（二次贝塞尔 + 实心箭头）、鱼钩（半边箭头）= 单个电子、虚线鱼钩 = 单电子转移、紫 / 青圈追踪原子。
 // 颜色全部写成 var(--token, 兜底色)：嵌进本库页面时跟随浅色 / 深色主题；standaloneSVG 自带两套配色与底色，单独打开也能看。
 // 每个图元画出来时都记下自己的范围（文字按字宽估算），物种间距、“+” 号位置、视框都按实际画出的范围算。
 import { toMol, ChemError } from './smiles.js';
-import { atomElectrons, neighbors } from './chem.js';
+import { atomElectrons, neighbors, isCarbenoid } from './chem.js';
 import { layout, transform, sssr } from './layout.js';
 
 export const COLORS = {
@@ -77,6 +77,11 @@ const bez = (p0, c, e, t) => P((1 - t) ** 2 * p0.x + 2 * (1 - t) * t * c.x + t *
 
 function head(pn, t, g, col, hl = 7.5, hw = 3.4) {
   pn.poly(headPts(t, g, hl, hw), `fill:${col}`);
+}
+// 单电子箭头（鱼钩）只画半边倒钩，画在弧鼓出的一侧（half：'left' / 'right'，沿箭头方向看）；箭杆直画到尖端
+function halfHead(pn, t, g, half, col, hl = 9, hw = 4.6) {
+  const ux = Math.cos(rad(g)), uy = Math.sin(rad(g)), s = half === 'left' ? 1 : -1;
+  pn.poly([t, P(t.x - ux * hl + uy * hw * s, t.y - uy * hl - ux * hw * s), P(t.x - ux * hl * 0.62, t.y - uy * hl * 0.62)], `fill:${col}`);
 }
 function headPts(t, g, hl = 7.5, hw = 3.4) {
   const ux = Math.cos(rad(g)), uy = Math.sin(rad(g));
@@ -262,8 +267,10 @@ export function prepare(input, opts = {}) {
     const isC = a.el === 'C';
     // 累积双键中间的碳（O=C=O、C=C=C）两条双键共线，不写 C 就看不见这个原子
     const cumulated = isC && nb.length === 2 && nb.every(x => x.order === 2);
-    const showLabel = !!(!isC || nb.length === 0 || a.isotope || opts.showCarbons || cumulated);
-    return { i, el: a.el, map: a.map, charge: a.charge, h: a.h, isotope: a.isotope, x: a.x * L, y: a.y * L, nb, e, showLabel };
+    // 卡宾碳要写出 C 并画出孤对：只画一个折点就和 CH₂ 分不开了
+    const carbene = isC && isCarbenoid(a, e);
+    const showLabel = !!(!isC || nb.length === 0 || a.isotope || opts.showCarbons || cumulated || carbene);
+    return { i, el: a.el, map: a.map, charge: a.charge, h: a.h, isotope: a.isotope, x: a.x * L, y: a.y * L, nb, e, showLabel, ...(carbene && { carbene }) };
   });
   // 第一遍：方向、氢写在哪侧、键截断
   for (const A of atoms) {
@@ -287,7 +294,7 @@ export function prepare(input, opts = {}) {
   // 障碍用键实际画出的线（双键的第二条线、三键的外侧线都算），而不只是两原子的连线
   const segs = bonds.flatMap(b => bondLines({ atoms, bonds }, b));
   for (const A of atoms) {
-    const lp = A.e.metal ? 0 : (opts.lonePairs === 'all' || (opts.lonePairs !== false && opts.lonePairs !== 'none' && A.el !== 'C' && A.el !== 'H') || (opts.lonePairsFor || []).includes(A.map)) ? A.e.lonePairs : 0;
+    const lp = A.e.metal ? 0 : (opts.lonePairs === 'all' || (opts.lonePairs !== false && opts.lonePairs !== 'none' && (A.carbene || (A.el !== 'C' && A.el !== 'H'))) || (opts.lonePairsFor || []).includes(A.map)) ? A.e.lonePairs : 0;
     const roles = [];
     if (A.charge) roles.push('charge');
     for (let k = 0; k < lp; k++) roles.push('lp');
@@ -448,7 +455,7 @@ function drawMol(pn, m, opts) {
 
 // ───────── 场景：多个分子并排 + 弯箭头 ─────────
 // items: [{ id, mol(SMILES|对象), label?, at?: [x, y]（键长为单位）, rotate?, flipX?, flipY?, highlight?: {映射号: 颜色} }]
-// arrows: [{ from: 'id:映射号' | ['id:m','id:m'], to: 同上, bend?, kind?: 'pair'|'single' }]
+// arrows: [{ from: 'id:映射号' | ['id:m','id:m'], to: 同上, bend?, kind?: 'pair'|'single', transfer?: true（只用于 single：单电子转移，画成虚线） }]
 const PLUS_GAP = 11, PLUS_W = 11, LABEL_SIZE = 11.5;
 export function scene(items, arrows = [], opts = {}) {
   if (!Array.isArray(items) || !items.length) throw new ChemError('场景里至少要有一个物种');
@@ -540,11 +547,11 @@ export function scene(items, arrows = [], opts = {}) {
   arrows.forEach((ar, k) => {
     const to = arrowTipRef(ar, resolve);
     const g = arrowGeometry({ ...ar, to }, resolve, centroid, obst);
-    if (geometry) geometry.curves.push({ from: ar.from, to, kind: ar.kind, p0: g.p0, c: g.c, p2: g.p2 });
-    const single = ar.kind === 'single';
-    pn.quad(g.p0, g.c, g.e, `class="arrow" data-k="${k}"`, `style="fill:none;stroke:${COLORS.arrow};stroke-width:1.4" stroke-linecap="round"${single ? ' stroke-dasharray="4 3"' : ''}`);
-    head(pn, g.p2, g.g, COLORS.arrow);
-    if (single) { pn.circle(g.p0, 5.5, `fill:${COLORS.arrow}`); pn.text(g.p0.x, g.p0.y, 'e⁻', { size: 7, col: '#fff' }); }
+    const single = ar.kind === 'single', transfer = single && ar.transfer === true;
+    const half = single ? ((g.p2.x - g.p0.x) * (g.c.y - g.p0.y) - (g.p2.y - g.p0.y) * (g.c.x - g.p0.x) > 0 ? 'right' : 'left') : null;
+    if (geometry) geometry.curves.push({ from: ar.from, to, kind: ar.kind, p0: g.p0, c: g.c, p2: g.p2, ...(single && { half }), ...(transfer && { transfer }) });
+    pn.quad(g.p0, g.c, single ? g.p2 : g.e, `class="arrow" data-k="${k}"${single ? ' data-kind="single"' : ''}`, `style="fill:none;stroke:${COLORS.arrow};stroke-width:1.4" stroke-linecap="${single ? 'butt' : 'round'}"${transfer ? ' stroke-dasharray="4 3"' : ''}`);
+    if (single) halfHead(pn, g.p2, g.g, half, COLORS.arrow); else head(pn, g.p2, g.g, COLORS.arrow);
   });
   // 视框 = 实际画出的范围 + 边距
   const pad = 8, bb = pn.bb;
@@ -641,13 +648,20 @@ function arrowGeometry(ar, resolve, centroid, obst) {
     const box = obst.pluses.find(b => inBox(dst.p, b, 4));
     if (box) dst.p = P(dst.p.x, box.y0 - 12);
   }
+  // 单电子箭头成对出现：同一根键上的两根各从自己要去的那一端起笔，汇到同一根新键的两根各停在自己来的那一侧，不叠在一起
+  if (ar.kind === 'single') {
+    const slide = (e, own, d) => { const other = e.bond.find(x => x.A !== own).A, n = Math.hypot(own.x - other.x, own.y - other.y) || 1; e.p = P(e.p.x + (own.x - other.x) / n * d, e.p.y + (own.y - other.y) / n * d); };
+    const own = src.atom || (dst.atom ? src.bond.find(x => x.A === dst.atom) : src.bond.find(x => dst.bond.some(y => y.A === x.A)))?.A;
+    if (own && src.bond) slide(src, own, Math.min(5, 0.16 * Math.hypot(src.bond[0].A.x - src.bond[1].A.x, src.bond[0].A.y - src.bond[1].A.y)));
+    if (own && dst.bond && dst.bond.some(x => x.A === own)) slide(dst, own, 3);
+  }
   const ends = [...(src.bond ? src.bond.map(x => x.A) : [src.atom]), ...(dst.bond ? dst.bond.map(x => x.A) : [dst.atom])];
   if (src.bond && dst.atom && src.bond.some(x => x.A === dst.atom)) {
     // 键上的电子回到键的一端：箭头贴着键画，落在那个原子外侧；两侧、几种落点都试，避开电荷圈与孤对
     const [a, b] = src.bond.map(x => x.A), other = a === dst.atom ? b : a, T = dst.atom;
     const ux = T.x - other.x, uy = T.y - other.y, un = Math.hypot(ux, uy) || 1;
     let nx = -uy / un, ny = ux / un;
-    const M = mid(a, b);
+    const M = src.p; // 键的中点；单电子箭头往要去的那一端挪过一点
     if ((M.x - centroid.x) * nx + (M.y - centroid.y) * ny < 0) { nx = -nx; ny = -ny; }
     let best = null, order = 0;
     for (const sg of [1, -1]) for (const along of [4, 9, 0]) for (const r of [11, 14]) {
@@ -665,7 +679,10 @@ function arrowGeometry(ar, resolve, centroid, obst) {
   if (src.atom) {
     const A = src.atom, want = ang(A, dst.p);
     const ks = A.lpAngles.map((g, j) => j).sort((p, q) => angDiff(A.lpAngles[p], want) - angDiff(A.lpAngles[q], want));
-    if (ks.length) ks.forEach((j, r) => starts.push({ p: lonePairPoint(A, j), pen: r * 6 }));
+    // 单电子箭头从单电子那个点出发（有的话）：先试点朝向目标的一侧，再试点的外侧
+    const rs = ar.kind === 'single' ? A.radAngles.map((g, j) => ({ g, p: pol(A, g, A.radR[j]), out: pol(A, g, A.radR[j] + 3.5) })).sort((p, q) => angDiff(p.g, want) - angDiff(q.g, want)) : [];
+    if (rs.length) rs.forEach(({ p, out }, r) => starts.push({ p: pol(p, ang(p, dst.p), RAD_R + 1.6), pen: r * 6 }, { p: out, pen: r * 6 + 4 }));
+    else if (ks.length) ks.forEach((j, r) => starts.push({ p: lonePairPoint(A, j), pen: r * 6 }));
     else {
       // 没画孤对（C⁻、H⁻ 等）：默认位置之外，再试几个空位（朝向目标的优先）
       starts.push({ p: lonePairPoint(A), pen: 0 });

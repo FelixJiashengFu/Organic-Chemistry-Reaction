@@ -457,7 +457,7 @@ const OUTPUT_SCHEMAS = {
   balance_reaction: optional(obj({
     status: str('already_balanced / balanced / completed / not_unique / impossible'),
     solutions: arr(obj({ equation: str('带 * 的是补上的物种'), reactionSmiles: T(['string', 'null'], '按系数展开；含电子时为 null'), left: outBalanceSide, right: outBalanceSide })), note: str(),
-  }), { medium: T(['string', 'null']), nullity: int(), detail: str() }),
+  }), { medium: T(['string', 'null']), nullity: int(), detail: str(), warnings: arr(str()) }),
   suggest_arrows: obj({
     steps: arr(optional(obj({ ...outStep, reason: str(STEP_REASONS), ok: bool('推出了箭头，或带映射号的原子本来就没有变化') }), { ...outStepMore, verified: bool('把 arrows 放进这一帧后核验通过'), problems: arr(str()) })),
     note: str(),
@@ -848,7 +848,6 @@ function parseGhsSections(record) {
   };
 }
 
-const BALANCE_NOTE = '只保证元素、同位素与电荷守恒，不说明反应会这样发生。added: true（equation 里带 *）的物种是建议补上的，请按化学判断；多个 solutions 是并列候选。';
 const ARROW_REASONS = {
   unique: '只有一种写法能解释这一步的全部变化',
   ambiguous: '不止一种写法对得上，给出的是按常见推电子习惯排在最前的一种，其余见 alternatives',
@@ -1101,12 +1100,7 @@ const HANDLERS = {
     return ok(res);
   },
   check_reaction: a => ok(checkReaction(strArg(a, 'reaction', LIMITS.reaction))),
-  balance_reaction: a => {
-    const reaction = strArg(a, 'reaction', LIMITS.reaction), sides = reaction.split('>');
-    if (sides.length === 3 && !(sides[0].trim() && sides[2].trim())) throw new UserError('配平需要反应两侧都至少写一个物种');
-    const r = balanceReaction(reaction, { medium: a.medium ?? null, extra: a.extra !== false });
-    return ok({ ...r, note: r.note ?? BALANCE_NOTE });
-  },
+  balance_reaction: a => ok(balanceReaction(strArg(a, 'reaction', LIMITS.reaction), { medium: a.medium ?? null, extra: a.extra !== false })),
   classify_reaction: async a => {
     const { classify } = await import('./research.mjs');
     return ok(classify(strArg(a, 'reaction', LIMITS.reaction)));

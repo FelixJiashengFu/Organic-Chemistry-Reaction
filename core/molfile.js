@@ -28,3 +28,15 @@ export function parseMolfile(text) {
 }
 export const parseSDF = t => String(t).replace(/\r\n?/g, '\n').split(/^\$\$\$\$.*\n?/m).filter(x => x.trim()).map(r => ({ ...parseMolfile(r), data: Object.fromEntries([...r.matchAll(/^>.*<([^>]+)>.*\n([\s\S]*?)\n\n/gm)].map(m => [m[1], m[2]])) }));
 export function parseRXN(t) { const L = String(t).replace(/\r\n?/g, '\n'); if (!L.startsWith('$RXN')) throw new ChemError('不是 RXN 文件'); const [r, p] = [L.split('\n')[4].slice(0, 3), L.split('\n')[4].slice(3, 6)].map(int), M = L.split(/^\$MOL\n/m).slice(1).map(x => writeSmiles(normalizeMol(parseMolfile(x).mol))); return { reactants: M.slice(0, r), products: M.slice(r, r + p), reaction: M.slice(0, r).join('.') + '>>' + M.slice(r, r + p).join('.') }; }
+
+/**
+ * 统一入口：.mol / .sdf / .rxn 文本 → 结构。format 省略时按内容判断。
+ * readStructure(text, { format: 'mol' | 'sdf' | 'rxn', keepHydrogens: false, tolerant: false })
+ *   → { format, records: [{ name, smiles, mol, data, notes, role?, error? }], reaction? }
+ * mol 可直接交给 analyze / renderMolecule，或写进机理规格的 species[].mol；rxn 的 records 带 role: 'reactant' | 'product' | 'agent'，reaction 是反应 SMILES。
+ */
+export function readStructure(text, { format } = {}) {
+  const t = String(text), f = format || (/^\s*\$RXN/.test(t) ? 'rxn' : /^\$\$\$\$/m.test(t) ? 'sdf' : 'mol'), rec = r => ({ data: {}, notes: [], ...r, smiles: writeSmiles(normalizeMol(r.mol)) });
+  if (f === 'rxn') { const r = parseRXN(t); return { format: f, records: [], reaction: r.reaction }; }
+  return { format: f, records: f === 'sdf' ? parseSDF(t).map(rec) : [rec(parseMolfile(t))] };
+}

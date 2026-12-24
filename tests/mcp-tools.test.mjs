@@ -117,6 +117,34 @@ test('suggest_arrows：只看一帧、推不出时说原因、错误输入', { t
   }
 });
 
+test('suggest_arrows：小写芳香环要换成的凯库勒式写在 rewrite 里，各步的建议合起来也核验通过', { timeout: 30000 }, async () => {
+  const frames = list => list.map((species, i) => ({ title: `第 ${i + 1} 帧`, species: species.map((smiles, k) => ({ id: 's' + k, smiles })) }));
+  const accept = async (spec, steps) => {
+    for (const s of steps) {
+      assert.equal(s.verified, true, JSON.stringify(s));
+      spec.frames[s.frame - 1].arrows = s.arrows;
+      for (const x of s.rewrite || []) spec.frames[x.frame === 'after' ? s.frame : s.frame - 1].species.find(sp => sp.id === x.id).smiles = x.smiles;
+    }
+    return (await stdio.tool('verify_mechanism', { spec })).structuredContent;
+  };
+  // 苯的硝化：推的是哪根双键取决于凯库勒式
+  const nitration = { title: '硝化', frames: frames([['[cH:1]1[cH:2][cH:3][cH:4][cH:5][cH:6]1', '[N+:7](=[O:8])=[O:9]'], ['[CH:1]1([N+:7](=[O:8])[O-:9])[CH:2]=[CH:3][CH:4]=[CH:5][CH+:6]1']]) };
+  const [step] = (await stdio.tool('suggest_arrows', { spec: nitration })).structuredContent.steps;
+  assert.deepEqual(step.rewrite.map(x => [x.frame, x.id]), [['before', 's0']]);
+  assert.match(step.message, /第 1 帧的 s0/);
+  assert.equal((await accept(nitration, [step])).ok, true);
+  // 苄位三步：中间两帧的苯环各属于前后两步，书写次序又不同，两步必须选同一种凯库勒式
+  const benzyl = () => ({ title: '苄位', frames: frames([
+    ['[OH-:1]', '[CH2:2]([Br:3])[c:4]1[cH:5][cH:6][cH:7][cH:8][cH:9]1', '[H:10][Cl:11]'],
+    ['[OH:1][CH2:2][c:4]1[cH:5][cH:6][cH:7][cH:8][cH:9]1', '[Br-:3]', '[H:10][Cl:11]'],
+    ['[OH+:1]([H:10])[CH2:2][c:4]1[cH:9][cH:8][cH:7][cH:6][cH:5]1', '[Br-:3]', '[Cl-:11]'],
+    ['[cH:5]1[cH:6][cH:7][cH:8][cH:9][c:4]1[CH2:2][Br:3]', '[OH:1][H:10]', '[Cl-:11]']]) });
+  const all = (await stdio.tool('suggest_arrows', { spec: benzyl() })).structuredContent.steps;
+  assert.deepEqual(all.map(s => [s.frame, s.reason, s.arrows.length]), [[1, 'unique', 2], [2, 'unique', 2], [3, 'unique', 2]]);
+  const whole = await accept(benzyl(), all);
+  assert.equal(whole.ok, true, JSON.stringify(whole.errors));
+});
+
 test('draft_mechanism：草稿可以直接核验和出页面；没推出箭头的帧列在 unresolved', { timeout: 30000 }, async () => {
   const d = (await stdio.tool('draft_mechanism', { reaction: '[OH-:1].[CH3:2][Br:3]>>[OH:1][CH3:2].[Br-:3]', title: 'SN2' })).structuredContent;
   assert.equal(d.spec.title, 'SN2');

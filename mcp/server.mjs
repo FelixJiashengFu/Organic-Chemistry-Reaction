@@ -38,7 +38,7 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import {
   analyze, renderMolecule, standaloneSVG, checkReaction, verifyMechanism, buildPage, externalResources, toMol, components,
   descriptors, compareMolecules, mechanismToCDXML, moleculeToCDXML, parseHighlight, VERSION,
-  balanceReaction, suggestArrows, draftMechanism, validateSpec, readStructure,
+  balanceReaction, suggestSteps, draftMechanism, validateSpec, readStructure,
 } from './lib/index.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -217,7 +217,7 @@ const TOOLS = [
   {
     name: 'suggest_arrows',
     title: '建议弯箭头',
-    description: '给机理规格里相邻两帧推出弯箭头：比较每个带映射号的原子的键级与非键电子，列出能解释全部变化的箭头写法，可直接放进该帧的 arrows；第一种写法会再跑一遍核验（verified）。几种写法都对得上时 reason 为 ambiguous，其余写法在 alternatives 里。推不出时说明原因：unmapped 有原子缺映射号（转移的 H 也要编号）、no_single_step 电子一步挪不到位（中间多半缺一帧）、not_conserved 电子不守恒。建议只与画出的两帧自洽，不是反应真的这样走的证据。只有映射反应 SMILES、还没有规格时用 draft_mechanism。',
+    description: '给机理规格里相邻两帧推出弯箭头：比较每个带映射号的原子的键级与非键电子，列出能解释全部变化的箭头写法，可直接放进该帧的 arrows；第一种写法会再跑一遍核验（verified）。几种写法都对得上时 reason 为 ambiguous，其余写法在 alternatives 里。小写芳香环的单双键位置不定，需要固定时结果带 rewrite：先把列出的物种换成给出的凯库勒式再放箭头。推不出时说明原因：unmapped 有原子缺映射号（转移的 H 也要编号）、no_single_step 电子一步挪不到位（中间多半缺一帧）、not_conserved 电子不守恒。建议只与画出的两帧自洽，不是反应真的这样走的证据。只有映射反应 SMILES、还没有规格时用 draft_mechanism。',
     inputSchema: {
       type: 'object',
       properties: {
@@ -426,6 +426,7 @@ const outArrow = T('object', '一根弯箭头：from / to 是 "物种id:映射�
 const STEP_REASONS = 'unique / ambiguous / no_change / unmapped / not_conserved / no_single_step / too_complex';
 const outStep = { frame: int('从这一帧到下一帧'), message: str(), arrows: arr(outArrow), alternatives: arr(arr(outArrow)), alternativesTotal: int() };
 const outStepMore = { unmapped: arr(T('object')), detail: str(), warnings: arr(T('object')) };
+const outRewrite = arr(obj({ frame: str('before 是这一帧，after 是下一帧'), id: str(), smiles: str('凯库勒式，不含立体标记') }), '先把这些物种的 SMILES 换掉，箭头才对得上');
 const outBrief = obj({ display: str(), molecularWeight: num(), unsaturation: num(), tpsa: num(), functionalGroups: arr(str()) });
 const outTopic = { id: str(), title: str(), url: str(), text: str() };
 const OUTPUT_SCHEMAS = {
@@ -459,7 +460,7 @@ const OUTPUT_SCHEMAS = {
     solutions: arr(obj({ equation: str('带 * 的是补上的物种'), reactionSmiles: T(['string', 'null'], '按系数展开；含电子时为 null'), left: outBalanceSide, right: outBalanceSide })), note: str(),
   }), { medium: T(['string', 'null']), nullity: int(), detail: str(), warnings: arr(str()) }),
   suggest_arrows: obj({
-    steps: arr(optional(obj({ ...outStep, reason: str(STEP_REASONS), ok: bool('推出了箭头，或带映射号的原子本来就没有变化') }), { ...outStepMore, verified: bool('把 arrows 放进这一帧后核验通过'), problems: arr(str()) })),
+    steps: arr(optional(obj({ ...outStep, reason: str(STEP_REASONS), ok: bool('推出了箭头，或带映射号的原子本来就没有变化') }), { ...outStepMore, verified: bool('把 arrows 放进这一帧（有 rewrite 时先照着换）后核验通过'), problems: arr(str()), rewrite: outRewrite })),
     note: str(),
   }),
   draft_mechanism: obj({
@@ -859,10 +860,10 @@ const ARROW_REASONS = {
 };
 const MAX_ALTERNATIVES = 5;
 // core 给的一步建议 → 结果里的写法：说明原因，其余写法只带前几种
-const arrowStep = (frame, reason, { arrows, alternatives, unmapped, detail, warnings }) => ({
-  frame, reason, message: ARROW_REASONS[reason] || detail || reason, arrows,
+const arrowStep = (frame, reason, { arrows, alternatives, unmapped, detail, warnings, rewrite }) => ({
+  frame, reason, message: (ARROW_REASONS[reason] || detail || reason) + (rewrite?.length ? `。${rewrite.map(x => `第 ${frame + (x.frame === 'after')} 帧的 ${x.id}`).join('、')} 要先换成 rewrite 里的凯库勒式，箭头才对得上` : ''), arrows,
   alternatives: alternatives.slice(0, MAX_ALTERNATIVES), alternativesTotal: alternatives.length,
-  ...(unmapped?.length ? { unmapped } : {}), ...(detail ? { detail } : {}), ...(warnings?.length ? { warnings } : {}),
+  ...(unmapped?.length ? { unmapped } : {}), ...(detail ? { detail } : {}), ...(warnings?.length ? { warnings } : {}), ...(rewrite?.length ? { rewrite } : {}),
 });
 
 // ───────── MOL / SDF / RXN：内置解析器 ─────────
@@ -1217,13 +1218,9 @@ const HANDLERS = {
     const last = spec.frames.length - 1;
     if (last < 1) throw new UserError('至少要有两帧才能推弯箭头');
     if (a.frame != null && (a.frame < 1 || a.frame > last)) throw new UserError(`frame 必须在 1–${last} 之间（最后一帧后面没有下一帧），收到 ${a.frame}`);
-    let note;
-    const steps = (a.frame != null ? [a.frame] : spec.frames.slice(1).map((_, i) => i + 1)).map(k => {
-      const r = suggestArrows({ ...spec.frames[k - 1], checkArrows: true }, spec.frames[k]);
-      note = r.note;
-      return { ...arrowStep(k, r.reason, r), ok: r.ok, ...(r.verify ? { verified: r.verify.ok, problems: r.verify.problems } : {}) };
-    });
-    return ok({ steps, note });
+    const found = suggestSteps(spec.frames.map(f => ({ ...f, checkArrows: true })), a.frame != null ? { steps: [a.frame] } : {});
+    const steps = found.map(r => ({ ...arrowStep(r.frame, r.reason, r), ok: r.ok, ...(r.verify ? { verified: r.verify.ok, problems: r.verify.problems } : {}) }));
+    return ok({ steps, note: found[0].note });
   },
   draft_mechanism: a => {
     const chain = strArg(a, 'reaction', LIMITS.chain);

@@ -168,6 +168,41 @@ export function suggestArrows(A, B, { max = MAX_ALTERNATIVES } = {}) {
   return out;
 }
 
+/**
+ * 整份规格逐步推弯箭头：每一步等于 suggestArrows(前一帧, 后一帧)，另外保证各步的 rewrite 与 arrows 合起来也对得上。
+ * 中间的帧同时属于前后两步，小写芳香环的凯库勒式若由各步各自挑选，每一步都核验通过，合起来却可能不通过。
+ * 所以先推“只有一侧写成小写”的步骤（排法由另一侧定死），推完把这两帧的环固定下来，再向两边推，旁边的步骤迁就它。
+ * @param {object[]} frames 规格的 frames（{ species: [...] }）
+ * @param {{ steps?: number[], max?: number }} [options] steps：只推这几步（第 k 步 = 第 k 帧 → 第 k + 1 帧，从 1 开始）；默认全部
+ * @returns {object[]} 按 steps 的次序：{ frame: k, ...suggestArrows 的结果 }。要全部采用时，每一步的 rewrite 都要照着换
+ */
+export function suggestSteps(frames, { steps, max } = {}) {
+  if (!Array.isArray(frames) || frames.length < 2) throw new ChemError('至少要有两帧才能推弯箭头');
+  const ks = steps ?? frames.slice(1).map((_, i) => i + 1);
+  if (!Array.isArray(ks) || !ks.every(k => Number.isInteger(k) && k >= 1 && k < frames.length)) throw new ChemError(`steps 应为 1–${frames.length - 1} 的整数数组`);
+  const work = frames.map((f, i) => {
+    if (!Array.isArray(f?.species)) throw new ChemError(`第 ${i + 1} 帧应为 { species: [...] }`);
+    return { ...f, species: f.species.map((x, k) => (x && typeof x === 'object' ? { ...x, id: String(x.id ?? `s${k + 1}`) } : { id: `s${k + 1}`, smiles: x })) };
+  });
+  // 映射号 → 是否写成小写芳香；写错的 SMILES 留给 suggestArrows 报错
+  const lower = work.map(f => new Map(f.species.flatMap(sp => { try { return toMol(molOf(sp)).atoms.filter(a => a.map != null).map(a => [a.map, !!a.aromatic]); } catch { return []; } })));
+  const pinned = k => [...lower[k - 1]].some(([m, x]) => lower[k].has(m) && lower[k].get(m) !== x);
+  const put = (sp, smiles) => { sp.smiles = smiles; delete sp.mol; };
+  const fixed = new Set(), left = new Set(ks), out = new Map();
+  while (left.size) {
+    const todo = [...left], k = todo.find(pinned) ?? todo.find(x => fixed.has(x - 1) || fixed.has(x)) ?? todo[0];
+    const r = suggestArrows(work[k - 1], work[k], { max });
+    for (const x of r.rewrite || []) put(work[x.frame === 'after' ? k : k - 1].species.find(sp => sp.id === x.id), x.smiles);
+    for (const i of [k - 1, k]) {
+      for (const sp of work[i].species) { const mol = toMol(molOf(sp)); if (mol.bonds.some(b => b.aromatic)) put(sp, tidySmiles(mol)); }
+      fixed.add(i);
+    }
+    left.delete(k);
+    out.set(k, { frame: k, ...r });
+  }
+  return ks.map(k => out.get(k));
+}
+
 function recheck(A, B, a, b, arrows) {
   const own = (f, sp, extra) => ({ ...(f && typeof f === 'object' && !Array.isArray(f) ? f : {}), species: sp.map(s => s.source), checkArrows: undefined, ...extra });
   const v = verifyMechanism({ title: '复核', frames: [own(A, a, { arrows }), own(B, b, { arrows: undefined })] });

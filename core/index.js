@@ -4,6 +4,7 @@ export { parseSmiles, normalizeMol, toMol, components, ChemError } from './smile
 export { analyze, checkAtoms, atomElectrons, checkBalance, checkReaction, parseReaction, hill, elementCounts, isotopeCounts } from './chem.js';
 export { layout, smallRings, sssr } from './layout.js';
 export { renderMolecule, scene, standaloneSVG, prepare } from './svg.js';
+export { parseHighlight, HIGHLIGHT_COLORS } from './highlight.js';
 export { verifyMechanism, validateSpec, LAYERS } from './mechanism.js';
 export { buildPage, externalResources } from './page.js';
 export { scenesToCDXML, moleculeToCDXML, mechanismToCDXML, writeSmiles } from './cdxml.js';

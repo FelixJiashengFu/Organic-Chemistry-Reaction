@@ -184,24 +184,26 @@ export function hybridization(input) {
     const e = atomElectrons(mol, i);
     if (e.metal) return null;
     const nbs = env.heavyNbs[i];
-    const maxOrd = nbs.reduce((m, nb) => Math.max(m, nb.order), 1);
-    const dbCount = nbs.filter(nb => nb.order === 2).length;
-    if (maxOrd === 3 || dbCount >= 2) return 'sp';
-    if (maxOrd === 2 || arom.atomSet.has(i)) return 'sp2';
+    if (arom.atomSet.has(i)) return 'sp2';
     // 缺电子平面中心（BH3、碳正离子）
     if ((a.el === 'B' || (a.el === 'C' && a.charge > 0)) && nbs.length + env.totalH(i) <= 3 && (e.unpaired || 0) === 0) return 'sp2';
+    // 立体数（VSEPR）= σ 配体（重原子邻居 + 氢）+ 孤对 + 半占轨道，而不是数双键个数：
+    // 砜 / 磺酸酯 / 磺酰胺的 S 有两根 S=O 但立体数是 4（sp3），按“两根双键就是 sp”会判成直线形，
+    // 连带把 S(=O)(=O)–X 的单键全部排除在可旋转键之外（OCB-06）；真正共线的累积双键
+    // （丙二烯、乙烯酮、CO₂、腈、叠氮中心 N⁺）立体数本来就是 2。
     const steric = nbs.length + env.totalH(i) + (e.lonePairs || 0) + (e.unpaired ? 1 : 0);
     if (steric <= 2) return 'sp';
     if (steric === 3) return 'sp2';
     return 'sp3';
   });
-  // 共轭杂原子校正：带孤对且连到 sp2 碳/氮上的 O、N、S 呈现 sp2 特征（酰胺 N、酯 O、酚 O、苯胺 N）
+  // 共轭杂原子校正：带孤对且经单键连到 sp2 / sp 碳、氮上的 O、N、S 呈现 sp2 特征（酰胺 N、酯 O、酚 O、苯胺 N）。
+  // 必须是单键才算供电子共轭：亚砜的 S 只有那根 S=O 连着 sp2 的氧，它本身仍是四面体（sp3）。
   mol.atoms.forEach((a, i) => {
     if (hyb[i] !== 'sp3') return;
     if (a.el !== 'N' && a.el !== 'O' && a.el !== 'S') return;
     const e = atomElectrons(mol, i);
     if (!e.lonePairs) return;
-    if (env.heavyNbs[i].some(nb => hyb[nb.j] === 'sp2' || hyb[nb.j] === 'sp')) hyb[i] = 'sp2';
+    if (env.heavyNbs[i].some(nb => nb.order === 1 && (hyb[nb.j] === 'sp2' || hyb[nb.j] === 'sp'))) hyb[i] = 'sp2';
   });
   return hyb;
 }

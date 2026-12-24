@@ -219,7 +219,7 @@ def analyze(row, options, mapper, rs):
         drawer.DrawReaction(rxn)
         drawer.FinishDrawing()
         out["svg"] = drawer.GetDrawingText()
-    if rs and balanced and stereo["ok"]:
+    if rs and balanced and not stereo_check.contradicted(stereo):
         with warnings.catch_warnings():
             warnings.simplefilter("error", rs.StructureWarning)
             if options["reshiki"]:

@@ -165,7 +165,10 @@ function singleEffect(src, dst, transfer) {
 // （一步酯化、H₂ 或 Br₂ 直接加到 C=C 上、酮式直接变烯醇式）。不报的情形：
 //   · 环上有 B、Al、Si、P 这类有空轨道的元素或金属（硼氢化、Wittig 的四元环、σ 键复分解）；
 //   · 只有一根 σ 键变化的电环化（环丁烯开环，顺旋热允许）；4 对及以上的 [1,j] 迁移（[1,7]-H，异面热允许）；
+//   · 4 对及以上、氢只在杂原子之间传递的质子接力（羧酸二聚体的双质子转移）；
 //   · 环上有累积双键的 sp 碳（烯酮的 [2+2]）；帧上写了 photochemical: true。
+// suggest.js 的 forbiddenLoops 用同一条规则（那里只有映射号、没有解析好的箭头效果），改这里要一起改。
+const RELAY = new Set(['N', 'O', 'F', 'S', 'Cl', 'Se', 'Br', 'I']);
 const LOOP_EXEMPT = new Set(['B', 'Al', 'Ga', 'In', 'Tl', 'Si', 'Ge', 'Sn', 'Pb', 'P', 'As', 'Sb', 'Bi', 'Li', 'Na', 'K', 'Rb', 'Cs', 'Be', 'Mg', 'Ca', 'Sr', 'Ba']);
 function forbiddenLoopsOf(effects) {
   const left = new Set(effects.keys()), out = [];
@@ -185,6 +188,7 @@ function forbiddenLoopsOf(effects) {
     const sigma = slots.filter(n => (n.d < 0 ? bondOrder(n.x, n.y) === 1 : bondOrder(n.x, n.y) === 0));
     if (sigma.length < 2) continue;
     if (group.length >= 4 && sigma.length === 2 && [sigma[0].x, sigma[0].y].some(p => same(p, sigma[1].x) || same(p, sigma[1].y))) continue;
+    if (group.length >= 4 && sigma.every(({ x, y }) => (x.el === 'H' && RELAY.has(y.el)) || (y.el === 'H' && RELAY.has(x.el)))) continue;
     out.push({ pairs: group.length, atoms: list.map(x => atomName(x.mol, x.i)) });
   }
   return out;

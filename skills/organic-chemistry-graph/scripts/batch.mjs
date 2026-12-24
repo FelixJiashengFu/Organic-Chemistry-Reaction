@@ -24,7 +24,7 @@ const HELP = `ochem batch — 一个进程处理许多分子、反应或机理�
 选项:
   --op 操作       analyze、groups、render、cdxml（smiles）；compare（smiles_a、smiles_b）；
                   check、classify、balance、draft（reaction）；arrows（before、after）；verify、page（spec）
-  --input 文件    .csv / .tsv（第一行是列名）；.jsonl；.sdf / .mol（每个结构一行回复，另带读到的 smiles 和没读入的内容 notes）；
+  --input 文件    .csv / .tsv（UTF-8，第一行是列名）；.jsonl；.sdf / .mol（每个结构一行回复，另带读到的 smiles 和没读入的内容 notes）；
                   其他文件每行一个 SMILES，空白后面可写名称。不写则读标准输入
   --column 列名   SMILES 或反应所在的列，默认就是上面括号里的字段名；compare 和 arrows 写两个，用逗号隔开
   --id 列名       用这一列作回复的 id，默认是行号（从 1 开始）；.sdf 写数据字段名，默认是结构名称，没有名称时是第几个

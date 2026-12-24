@@ -1,0 +1,299 @@
+{
+  "id": "claisen-condensation",
+  "title": "Claisen 缩合：2 乙酸乙酯 → 乙酰乙酸乙酯",
+  "title_en": "Claisen condensation: 2 ethyl acetate → ethyl acetoacetate",
+  "summary": "一分子乙酸乙酯变成烯醇负离子，进攻另一分子的羰基，再排出乙氧基，得到 β-酮酯。**C3**（紫圈）是亲核的 α 碳，**C6**（青圈）是被进攻的羰基碳。前三步平衡都不利，靠第 4 步把 β-酮酯不可逆地去质子来拉动，所以乙醇钠要用足一当量。",
+  "highlight": {
+    "3": "purple",
+    "6": "teal",
+    "8": "amber"
+  },
+  "frames": [
+    {
+      "title": "α-去质子，生成烯醇负离子",
+      "layer": "literature",
+      "caption": "乙氧负离子 O1 夺走 C3 上的 H2，C3–H2 键的电子流向 C3 与 C4 之间，C4=O5 的 π 电子移到 O5。酯的 α-H（pKa 约 25）远不如乙醇（约 16）酸，平衡中只有极少量烯醇负离子。",
+      "species": [
+        {
+          "id": "oet",
+          "smiles": "CC[O-:1]",
+          "label": "乙氧负离子"
+        },
+        {
+          "id": "don",
+          "smiles": "[H:2][CH:3]([H:9])[C:4](=[O:5])OCC",
+          "label": "乙酸乙酯（供体）"
+        },
+        {
+          "id": "acc",
+          "smiles": "C[C:6](=[O:7])[O:8]CC",
+          "label": "乙酸乙酯（受体）"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "oet:1",
+          "to": "don:2"
+        },
+        {
+          "from": [
+            "don:2",
+            "don:3"
+          ],
+          "to": [
+            "don:3",
+            "don:4"
+          ]
+        },
+        {
+          "from": [
+            "don:4",
+            "don:5"
+          ],
+          "to": "don:5"
+        }
+      ]
+    },
+    {
+      "title": "烯醇负离子进攻酯羰基",
+      "layer": "literature",
+      "caption": "O5 的电子回推形成 C4=O5，C3=C4 的 π 电子由 C3 端与 C6 成键，C6=O7 的 π 电子移到 O7。",
+      "species": [
+        {
+          "id": "enl",
+          "smiles": "[H:9][CH:3]=[C:4]([O-:5])OCC",
+          "label": "烯醇负离子"
+        },
+        {
+          "id": "acc",
+          "smiles": "C[C:6](=[O:7])[O:8]CC",
+          "label": "乙酸乙酯"
+        },
+        {
+          "id": "etoh",
+          "smiles": "CC[O:1][H:2]",
+          "label": "乙醇"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "enl:5",
+          "to": [
+            "enl:5",
+            "enl:4"
+          ]
+        },
+        {
+          "from": [
+            "enl:3",
+            "enl:4"
+          ],
+          "to": [
+            "enl:3",
+            "acc:6"
+          ]
+        },
+        {
+          "from": [
+            "acc:6",
+            "acc:7"
+          ],
+          "to": "acc:7"
+        }
+      ]
+    },
+    {
+      "title": "四面体中间体塌缩，排出乙氧基",
+      "layer": "literature",
+      "caption": "O7 的电子回推重建 C6=O7，C6–O8 键的电子随乙氧基离开。这是与羟醛反应的分界：醛酮没有离去基团，停在加成产物；酯有，走加成–消除。",
+      "species": [
+        {
+          "id": "tet",
+          "smiles": "C[C:6]([O-:7])([O:8]CC)[CH:3]([H:9])[C:4](=[O:5])OCC",
+          "label": "四面体中间体"
+        },
+        {
+          "id": "etoh",
+          "smiles": "CC[O:1][H:2]",
+          "label": "乙醇"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "tet:7",
+          "to": [
+            "tet:7",
+            "tet:6"
+          ]
+        },
+        {
+          "from": [
+            "tet:6",
+            "tet:8"
+          ],
+          "to": "tet:8"
+        }
+      ]
+    },
+    {
+      "title": "β-酮酯去质子（推动力）",
+      "layer": "literature",
+      "caption": "新生成的 β-酮酯，夹在两个羰基之间的氢 pKa 约 11，比乙醇强约 10⁵ 倍，被乙氧负离子几乎完全夺走。这一步把前面不利的平衡拉过来。若 C3 上不再有氢，这一步走不了，缩合得不到好的产率。",
+      "species": [
+        {
+          "id": "bke",
+          "smiles": "C[C:6](=[O:7])[CH:3]([H:9])[C:4](=[O:5])OCC",
+          "label": "乙酰乙酸乙酯"
+        },
+        {
+          "id": "oet",
+          "smiles": "CC[O-:8]",
+          "label": "乙氧负离子"
+        },
+        {
+          "id": "etoh",
+          "smiles": "CC[O:1][H:2]",
+          "label": "乙醇"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "oet:8",
+          "to": "bke:9"
+        },
+        {
+          "from": [
+            "bke:9",
+            "bke:3"
+          ],
+          "to": [
+            "bke:3",
+            "bke:6"
+          ]
+        },
+        {
+          "from": [
+            "bke:6",
+            "bke:7"
+          ],
+          "to": "bke:7"
+        }
+      ]
+    },
+    {
+      "title": "加酸，C-质子化",
+      "layer": "literature",
+      "caption": "反应完成后加酸。O7 的电子回推，C3=C6 的 π 电子由 C3 端夺取 H₃O⁺ 的 H10。负电荷其实离域在两个氧和 C3 上，这里选了其中一个共振式。",
+      "species": [
+        {
+          "id": "en2",
+          "smiles": "C[C:6]([O-:7])=[CH:3][C:4](=[O:5])OCC",
+          "label": "β-酮酯的烯醇负离子"
+        },
+        {
+          "id": "h3o",
+          "smiles": "[H:10][OH2+:11]",
+          "label": "H₃O⁺（后加入）"
+        },
+        {
+          "id": "etoh",
+          "smiles": "CC[O:1][H:2]",
+          "label": "乙醇"
+        },
+        {
+          "id": "etoh2",
+          "smiles": "CC[O:8][H:9]",
+          "label": "乙醇"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "en2:7",
+          "to": [
+            "en2:7",
+            "en2:6"
+          ]
+        },
+        {
+          "from": [
+            "en2:3",
+            "en2:6"
+          ],
+          "to": [
+            "en2:3",
+            "h3o:10"
+          ]
+        },
+        {
+          "from": [
+            "h3o:10",
+            "h3o:11"
+          ],
+          "to": "h3o:11"
+        }
+      ],
+      "enter": [
+        "[H][OH2+]"
+      ]
+    },
+    {
+      "title": "产物：乙酰乙酸乙酯",
+      "layer": "exact",
+      "caption": "净反应 2 CH₃COOC₂H₅ + C₂H₅O⁻ + H₃O⁺ → CH₃COCH₂COOC₂H₅ + 2 C₂H₅OH + H₂O。乙氧负离子被消耗掉，它是试剂，不是催化剂。",
+      "species": [
+        {
+          "id": "prod",
+          "smiles": "C[C:6](=[O:7])[CH:3]([H:10])[C:4](=[O:5])OCC",
+          "label": "乙酰乙酸乙酯 ethyl acetoacetate"
+        },
+        {
+          "id": "etoh",
+          "smiles": "CC[O:1][H:2]",
+          "label": "乙醇"
+        },
+        {
+          "id": "etoh2",
+          "smiles": "CC[O:8][H:9]",
+          "label": "乙醇"
+        },
+        {
+          "id": "w",
+          "smiles": "[OH2:11]",
+          "label": "水"
+        }
+      ]
+    }
+  ],
+  "notes": "**碱要与酯的烷氧基相配**：乙酯用乙醇钠、甲酯用甲醇钠，否则会酯交换出混合物；不能用 NaOH，它会把酯皂化。\n**分子内版本**：Dieckmann 缩合，由二酯关成五元或六元环的 β-酮酯。\n**pKa 数值**为常见教材的近似值。",
+  "glossary": [
+    {
+      "zh": "Claisen 缩合",
+      "en": "Claisen condensation"
+    },
+    {
+      "zh": "β-酮酯",
+      "en": "β-keto ester"
+    },
+    {
+      "zh": "烯醇负离子",
+      "en": "enolate"
+    },
+    {
+      "zh": "四面体中间体",
+      "en": "tetrahedral intermediate"
+    },
+    {
+      "zh": "酯交换",
+      "en": "transesterification"
+    }
+  ],
+  "references": [
+    {
+      "text": "L. Claisen, O. Lowman, Ueber eine neue Bildungsweise des Benzoylessigäthers. Ber. Dtsch. Chem. Ges. 1887, 20, 651–654.",
+      "url": "https://doi.org/10.1002/cber.188702001149"
+    },
+    {
+      "text": "J. Clayden, N. Greeves, S. Warren, Organic Chemistry, 2nd ed., Oxford University Press, 2012, Ch. 26 (Reactions of enolates with carbonyl compounds: the aldol and Claisen reactions)."
+    }
+  ]
+}

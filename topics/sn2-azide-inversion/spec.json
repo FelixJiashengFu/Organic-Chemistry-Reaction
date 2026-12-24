@@ -1,0 +1,99 @@
+{
+  "id": "sn2-azide-inversion",
+  "title": "SN2 取代与构型翻转：(R)-2-溴丁烷 + N₃⁻ → (S)-2-叠氮丁烷",
+  "title_en": "SN2 substitution with inversion: (R)-2-bromobutane + azide → (S)-2-azidobutane",
+  "summary": "叠氮根从 C–Br 键的背面进攻 **C1**（紫圈），C–N 键生成与 C–Br 键断裂在同一步完成，没有中间体。N5（青圈）进来，Br2（琥珀圈）带着成键电子离开，C1 的构型由 R 翻转为 S（Walden 翻转）。",
+  "highlight": {
+    "1": "purple",
+    "5": "teal",
+    "2": "amber"
+  },
+  "frames": [
+    {
+      "title": "背面进攻，协同离去",
+      "layer": "literature",
+      "caption": "N₃⁻ 末端氮 N5 的一对孤对电子进攻 C1，同时 C1–Br2 键的电子对随 Br2 离开。进攻方向与离去方向相差 180°，对应的过渡态里 C1 连着五个基团；它是能量最高点，不是中间体，所以不单独画成一帧。叠氮根亲核性强而碱性弱，适合二级卤代烷：换成强碱（如 HO⁻、EtO⁻），E2 消除会占上风。",
+      "species": [
+        {
+          "id": "az",
+          "smiles": "[N-:5]=[N+:6]=[N-:7]",
+          "label": "叠氮根 azide"
+        },
+        {
+          "id": "rbr",
+          "smiles": "C[C@@H:1]([Br:2])CC",
+          "label": "(R)-2-溴丁烷 2-bromobutane",
+          "rotate": -90
+        }
+      ],
+      "arrows": [
+        {
+          "from": "az:5",
+          "to": "rbr:1"
+        },
+        {
+          "from": [
+            "rbr:1",
+            "rbr:2"
+          ],
+          "to": "rbr:2"
+        }
+      ]
+    },
+    {
+      "title": "产物：(S)-2-叠氮丁烷 + Br⁻",
+      "layer": "exact",
+      "caption": "净反应 C₄H₉Br + N₃⁻ → C₄H₉N₃ + Br⁻。引擎的 `verify` 只核对原子连接与电子，不读 SMILES 里的 @、/、\\ 标记；R → S 的翻转另用 `ochem stereo … --expect inversion`（RDKit）核对。平面骨架式没有画楔形键，构型以物种名称和 SMILES 为准。",
+      "species": [
+        {
+          "id": "raz",
+          "smiles": "C[C@H:1]([N:5]=[N+:6]=[N-:7])CC",
+          "label": "(S)-2-叠氮丁烷 2-azidobutane",
+          "flipX": true
+        },
+        {
+          "id": "br",
+          "smiles": "[Br-:2]",
+          "label": "Br⁻"
+        }
+      ]
+    }
+  ],
+  "notes": "**速率方程**：rate = k[RBr][N₃⁻]，两者都出现在唯一的一步里。\n**底物顺序**：CH₃X、一级 > 二级 ≫ 三级（三级底物背面太挤，实际不走 SN2）。\n**R/S 与翻转是两回事**：这里 Br 与 N 在各自分子里都是优先级最高的基团，其余三个基团顺序不变，所以几何翻转正好表现为 R → S；换成别的取代基，几何翻转了标记也可能不变。",
+  "glossary": [
+    {
+      "zh": "双分子亲核取代",
+      "en": "SN2, bimolecular nucleophilic substitution"
+    },
+    {
+      "zh": "背面进攻",
+      "en": "backside attack"
+    },
+    {
+      "zh": "构型翻转",
+      "en": "inversion of configuration",
+      "note": "也叫 Walden inversion；动词 invert"
+    },
+    {
+      "zh": "离去基团",
+      "en": "leaving group"
+    },
+    {
+      "zh": "过渡态",
+      "en": "transition state"
+    }
+  ],
+  "references": [
+    {
+      "text": "P. Walden, Ueber die gegenseitige Umwandlung optischer Antipoden. Ber. Dtsch. Chem. Ges. 1896, 29, 133–138.",
+      "url": "https://doi.org/10.1002/cber.18960290127"
+    },
+    {
+      "text": "W. A. Cowdrey, E. D. Hughes, C. K. Ingold, S. Masterman, A. D. Scott, Reaction kinetics and the Walden inversion. Part VI. J. Chem. Soc. 1937, 1252.",
+      "url": "https://doi.org/10.1039/jr9370001252"
+    },
+    {
+      "text": "J. Clayden, N. Greeves, S. Warren, Organic Chemistry, 2nd ed., Oxford University Press, 2012, Ch. 15 (Nucleophilic substitution at saturated carbon)."
+    }
+  ]
+}

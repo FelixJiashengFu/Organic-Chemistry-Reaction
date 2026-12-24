@@ -1,0 +1,266 @@
+{
+  "id": "radical-bromination",
+  "title": "自由基溴代：异丁烷 + Br₂（光照）→ 叔丁基溴",
+  "title_en": "Radical bromination: isobutane + Br₂ (hν) → tert-butyl bromide",
+  "summary": "链式反应分三个阶段：引发（1 帧）、两步链增长（2、3 帧）、终止（4 帧）。每根虚线箭头只移动 **一个** 电子。**C1**（紫圈）是被溴代的三级碳，H2（青圈）被溴原子夺走。",
+  "highlight": {
+    "1": "purple",
+    "2": "teal"
+  },
+  "frames": [
+    {
+      "title": "引发：Br–Br 键均裂",
+      "layer": "literature",
+      "caption": "光子把 Br3–Br4 键打断，两个成键电子各归一个溴原子。画两根单电子箭头，从同一根键出发，指向两端。",
+      "species": [
+        {
+          "id": "br2a",
+          "smiles": "[Br:3][Br:4]",
+          "label": "Br₂"
+        },
+        {
+          "id": "rh",
+          "smiles": "C[C:1](C)(C)[H:2]",
+          "label": "异丁烷 isobutane"
+        },
+        {
+          "id": "br2b",
+          "smiles": "[Br:5][Br:6]",
+          "label": "Br₂（第二分子）"
+        }
+      ],
+      "arrows": [
+        {
+          "from": [
+            "br2a:3",
+            "br2a:4"
+          ],
+          "to": "br2a:3",
+          "kind": "single"
+        },
+        {
+          "from": [
+            "br2a:3",
+            "br2a:4"
+          ],
+          "to": "br2a:4",
+          "kind": "single"
+        }
+      ]
+    },
+    {
+      "title": "链增长 1：夺取三级氢",
+      "layer": "literature",
+      "caption": "Br3· 与 H2 成键：H2–Br3 键的两个电子一个来自 Br3·，一个来自 C1–H2 键；C1–H2 键的另一个电子留在 C1 上。这一步吸热、过渡态靠后，自由基稳定性的差别充分体现，所以溴代很挑剔地选三级氢。",
+      "species": [
+        {
+          "id": "bra",
+          "smiles": "[Br:3]",
+          "label": "Br·"
+        },
+        {
+          "id": "rh",
+          "smiles": "C[C:1](C)(C)[H:2]",
+          "label": "异丁烷",
+          "rotate": -120
+        },
+        {
+          "id": "br2b",
+          "smiles": "[Br:5][Br:6]",
+          "label": "Br₂"
+        },
+        {
+          "id": "brb",
+          "smiles": "[Br:4]",
+          "label": "Br·"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "bra:3",
+          "to": [
+            "bra:3",
+            "rh:2"
+          ],
+          "kind": "single"
+        },
+        {
+          "from": [
+            "rh:1",
+            "rh:2"
+          ],
+          "to": [
+            "rh:2",
+            "bra:3"
+          ],
+          "kind": "single"
+        },
+        {
+          "from": [
+            "rh:1",
+            "rh:2"
+          ],
+          "to": "rh:1",
+          "kind": "single"
+        }
+      ]
+    },
+    {
+      "title": "链增长 2：叔丁基自由基夺取溴",
+      "layer": "literature",
+      "caption": "C1 的单电子与 Br5 成键，Br5–Br6 键的一个电子参与新键，另一个留在 Br6 上。新生成的 Br6· 回到上一步，链就这样继续。",
+      "species": [
+        {
+          "id": "r",
+          "smiles": "C[C:1](C)C",
+          "label": "叔丁基自由基"
+        },
+        {
+          "id": "br2b",
+          "smiles": "[Br:5][Br:6]",
+          "label": "Br₂"
+        },
+        {
+          "id": "hbr",
+          "smiles": "[H:2][Br:3]",
+          "label": "HBr"
+        },
+        {
+          "id": "brb",
+          "smiles": "[Br:4]",
+          "label": "Br·"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "r:1",
+          "to": [
+            "r:1",
+            "br2b:5"
+          ],
+          "kind": "single"
+        },
+        {
+          "from": [
+            "br2b:5",
+            "br2b:6"
+          ],
+          "to": [
+            "br2b:5",
+            "r:1"
+          ],
+          "kind": "single"
+        },
+        {
+          "from": [
+            "br2b:5",
+            "br2b:6"
+          ],
+          "to": "br2b:6",
+          "kind": "single"
+        }
+      ]
+    },
+    {
+      "title": "终止：两个自由基结合",
+      "layer": "literature",
+      "caption": "两个溴原子各出一个电子重新成键（需要第三体或器壁带走能量）。真实体系里自由基浓度极低，终止远比链增长少见，一次引发可以走很多轮 2、3 帧；这里只走一轮，是为了让账目闭合。",
+      "species": [
+        {
+          "id": "rbr",
+          "smiles": "C[C:1](C)(C)[Br:5]",
+          "label": "叔丁基溴"
+        },
+        {
+          "id": "hbr",
+          "smiles": "[H:2][Br:3]",
+          "label": "HBr"
+        },
+        {
+          "id": "brb",
+          "smiles": "[Br:4]",
+          "label": "Br·"
+        },
+        {
+          "id": "brc",
+          "smiles": "[Br:6]",
+          "label": "Br·"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "brb:4",
+          "to": [
+            "brb:4",
+            "brc:6"
+          ],
+          "kind": "single"
+        },
+        {
+          "from": "brc:6",
+          "to": [
+            "brc:6",
+            "brb:4"
+          ],
+          "kind": "single"
+        }
+      ]
+    },
+    {
+      "title": "产物：叔丁基溴 + HBr",
+      "layer": "exact",
+      "caption": "净反应 (CH₃)₃CH + Br₂ → (CH₃)₃CBr + HBr；画面上另一分子 Br₂ 是引发时拆开、终止时重新生成的。",
+      "species": [
+        {
+          "id": "rbr",
+          "smiles": "C[C:1](C)(C)[Br:5]",
+          "label": "叔丁基溴 tert-butyl bromide"
+        },
+        {
+          "id": "hbr",
+          "smiles": "[H:2][Br:3]",
+          "label": "HBr"
+        },
+        {
+          "id": "br2c",
+          "smiles": "[Br:4][Br:6]",
+          "label": "Br₂"
+        }
+      ]
+    }
+  ],
+  "notes": "**选择性**：溴代对三级氢的偏好远大于氯代。氯原子夺氢放热、过渡态靠前，选择性低，产物是混合物（Hammond 假说）。\n**单电子箭头的记账**：每根箭头只移动一个电子，形成或断开一根 σ 键都需要两根。脚本是否逐键核对了这些箭头，以本页的核验汇总为准。\n**溶剂与光源**：实验室常用 NBS 做烯丙位、苄位溴代，以保持低浓度的 Br₂。",
+  "glossary": [
+    {
+      "zh": "自由基链反应",
+      "en": "radical chain reaction"
+    },
+    {
+      "zh": "引发 / 链增长 / 终止",
+      "en": "initiation / propagation / termination"
+    },
+    {
+      "zh": "均裂",
+      "en": "homolysis",
+      "note": "形容词 homolytic"
+    },
+    {
+      "zh": "单电子箭头",
+      "en": "fishhook arrow",
+      "note": "半箭头，移动一个电子"
+    },
+    {
+      "zh": "夺氢",
+      "en": "hydrogen atom abstraction"
+    }
+  ],
+  "references": [
+    {
+      "text": "G. A. Russell, H. C. Brown, The Photobromination of Branched-chain Hydrocarbons; the Dark Reaction of Bromine with Tertiary Alkyl Bromides. J. Am. Chem. Soc. 1955, 77, 4025–4030.",
+      "url": "https://doi.org/10.1021/ja01620a020"
+    },
+    {
+      "text": "J. Clayden, N. Greeves, S. Warren, Organic Chemistry, 2nd ed., Oxford University Press, 2012, Ch. 37 (Radical reactions)."
+    }
+  ]
+}

@@ -1,0 +1,209 @@
+{
+  "id": "michael-addition",
+  "title": "Michael 加成：丙二酸二乙酯 + 甲基乙烯基酮",
+  "title_en": "Michael addition: diethyl malonate + methyl vinyl ketone",
+  "summary": "丙二酸酯的稳定碳负离子 **C1**（紫圈）进攻 α,β-不饱和酮的 β 碳 **C6**（青圈），而不是羰基碳，得到 1,5-二羰基化合物。乙氧负离子在第 1 帧消耗、第 4 帧再生，只需催化量。",
+  "highlight": {
+    "1": "purple",
+    "6": "teal",
+    "9": "amber"
+  },
+  "frames": [
+    {
+      "title": "丙二酸酯去质子",
+      "layer": "literature",
+      "caption": "乙氧负离子 O5 夺走 C1 上的 H2，C1–H2 键的电子流向 C1 与 C3 之间，C3=O4 的 π 电子移到 O4。夹在两个酯羰基之间的 α-H pKa 约 13，比乙醇（约 16）酸，去质子基本完全。",
+      "species": [
+        {
+          "id": "oet",
+          "smiles": "CC[O-:5]",
+          "label": "乙氧负离子（催化）"
+        },
+        {
+          "id": "mal",
+          "smiles": "CCOC(=O)[CH:1]([H:2])[C:3](=[O:4])OCC",
+          "label": "丙二酸二乙酯"
+        },
+        {
+          "id": "mvk",
+          "smiles": "[CH2:6]=[CH:7][C:8](=[O:9])C",
+          "label": "甲基乙烯基酮"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "oet:5",
+          "to": "mal:2"
+        },
+        {
+          "from": [
+            "mal:2",
+            "mal:1"
+          ],
+          "to": [
+            "mal:1",
+            "mal:3"
+          ]
+        },
+        {
+          "from": [
+            "mal:3",
+            "mal:4"
+          ],
+          "to": "mal:4"
+        }
+      ]
+    },
+    {
+      "title": "共轭加成到 β 碳",
+      "layer": "literature",
+      "caption": "O4 的电子回推，C1 端带着 π 电子与 C6 成键；C6=C7 的 π 电子移到 C7–C8 之间，C8=O9 的 π 电子移到 O9。电子一路推到电负性最大的氧上，所以被进攻的是 β 碳。",
+      "species": [
+        {
+          "id": "enl",
+          "smiles": "CCOC(=O)[CH:1]=[C:3]([O-:4])OCC",
+          "label": "丙二酸酯烯醇负离子"
+        },
+        {
+          "id": "mvk",
+          "smiles": "[CH2:6]=[CH:7][C:8](=[O:9])C",
+          "label": "甲基乙烯基酮"
+        },
+        {
+          "id": "etoh",
+          "smiles": "CC[O:5][H:2]",
+          "label": "乙醇"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "enl:4",
+          "to": [
+            "enl:4",
+            "enl:3"
+          ]
+        },
+        {
+          "from": [
+            "enl:1",
+            "enl:3"
+          ],
+          "to": [
+            "enl:1",
+            "mvk:6"
+          ]
+        },
+        {
+          "from": [
+            "mvk:6",
+            "mvk:7"
+          ],
+          "to": [
+            "mvk:7",
+            "mvk:8"
+          ]
+        },
+        {
+          "from": [
+            "mvk:8",
+            "mvk:9"
+          ],
+          "to": "mvk:9"
+        }
+      ]
+    },
+    {
+      "title": "新烯醇负离子在碳上质子化",
+      "layer": "literature",
+      "caption": "O9 的电子回推，C7 端带着 π 电子从乙醇取回质子 H2，同时再生乙氧负离子。质子在溶液里快速交换，图中的 H2 只是记账用的编号，不代表同一个氢一定回到分子里。",
+      "species": [
+        {
+          "id": "en2",
+          "smiles": "CCOC(=O)[CH:1]([CH2:6][CH:7]=[C:8]([O-:9])C)[C:3](=[O:4])OCC",
+          "label": "加成后的烯醇负离子"
+        },
+        {
+          "id": "etoh",
+          "smiles": "CC[O:5][H:2]",
+          "label": "乙醇"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "en2:9",
+          "to": [
+            "en2:9",
+            "en2:8"
+          ]
+        },
+        {
+          "from": [
+            "en2:7",
+            "en2:8"
+          ],
+          "to": [
+            "en2:7",
+            "etoh:2"
+          ]
+        },
+        {
+          "from": [
+            "etoh:2",
+            "etoh:5"
+          ],
+          "to": "etoh:5"
+        }
+      ]
+    },
+    {
+      "title": "产物：2-(3-氧代丁基)丙二酸二乙酯",
+      "layer": "exact",
+      "caption": "净反应 C₇H₁₂O₄ + C₄H₆O → C₁₁H₁₈O₅，原子全部进入产物。再经酯水解和脱羧可得 5-氧代己酸；若继续用碱处理，酮的甲基可发生分子内缩合关成六元环。",
+      "species": [
+        {
+          "id": "prod",
+          "smiles": "CCOC(=O)[CH:1]([CH2:6][CH:7]([H:2])[C:8](=[O:9])C)[C:3](=[O:4])OCC",
+          "label": "Michael 加成产物"
+        },
+        {
+          "id": "oet",
+          "smiles": "CC[O-:5]",
+          "label": "乙氧负离子（再生）"
+        }
+      ]
+    }
+  ],
+  "notes": "**1,4- 与 1,2-加成**：稳定的碳负离子、胺、硫醇和有机铜试剂倾向 1,4-加成；有机锂等活泼试剂倾向 1,2-加成。\n**Robinson 成环** = Michael 加成 + 分子内羟醛缩合。\n**pKa 数值**为常见教材的近似值。",
+  "glossary": [
+    {
+      "zh": "Michael 加成",
+      "en": "Michael addition"
+    },
+    {
+      "zh": "共轭加成",
+      "en": "conjugate addition",
+      "note": "也叫 1,4-addition"
+    },
+    {
+      "zh": "Michael 受体",
+      "en": "Michael acceptor"
+    },
+    {
+      "zh": "1,5-二羰基化合物",
+      "en": "1,5-dicarbonyl compound"
+    },
+    {
+      "zh": "烯醇负离子",
+      "en": "enolate"
+    }
+  ],
+  "references": [
+    {
+      "text": "A. Michael, Ueber die Addition von Natriumacetessig- und Natriummalonsäureäthern zu den Aethern ungesättigter Säuren. J. Prakt. Chem. 1887, 35, 349–356.",
+      "url": "https://doi.org/10.1002/prac.18870350136"
+    },
+    {
+      "text": "J. Clayden, N. Greeves, S. Warren, Organic Chemistry, 2nd ed., Oxford University Press, 2012, Ch. 22 (Conjugate addition and nucleophilic aromatic substitution)."
+    }
+  ]
+}

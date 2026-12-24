@@ -1,0 +1,268 @@
+{
+  "id": "hydroboration-oxidation",
+  "title": "硼氢化–氧化：丙烯 → 1-丙醇（反马氏）",
+  "title_en": "Hydroboration–oxidation: propene → propan-1-ol (anti-Markovnikov)",
+  "summary": "硼加到取代较少的 **C1**（紫圈），氢 H4（琥珀圈）加到 C2，两者从双键同一面同时加上；随后 C1 带着成键电子从硼迁移到氧 **O5**（青圈），构型保持。净结果是反马氏方向的水合。BH₃ 会连续加三次，这里画第三次加成和第一根 C–B 键的氧化。",
+  "highlight": {
+    "1": "purple",
+    "5": "teal",
+    "4": "amber"
+  },
+  "frames": [
+    {
+      "title": "协同加成 B–H",
+      "layer": "literature",
+      "caption": "C1=C2 的 π 电子由 C1 端与缺电子的 B3 成键，B3–H4 键的电子由 H4 端与 C2 成键，经四元环过渡态一步完成，没有碳正离子，所以不会重排。硼去位阻小的末端碳；过渡态中 C2 带部分正电荷，也支持这个方向。",
+      "species": [
+        {
+          "id": "ene",
+          "smiles": "[CH2:1]=[CH:2]C",
+          "label": "丙烯 propene"
+        },
+        {
+          "id": "hbr2",
+          "smiles": "[H:4][B:3](CCC)CCC",
+          "label": "二丙基硼烷"
+        }
+      ],
+      "arrows": [
+        {
+          "from": [
+            "ene:1",
+            "ene:2"
+          ],
+          "to": [
+            "ene:1",
+            "hbr2:3"
+          ]
+        },
+        {
+          "from": [
+            "hbr2:3",
+            "hbr2:4"
+          ],
+          "to": [
+            "hbr2:4",
+            "ene:2"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "过氧氢根加到硼上",
+      "layer": "literature",
+      "caption": "第二步操作：加入 H₂O₂ 与 NaOH。HOO⁻ 的 O5 用孤对电子填入 B3 的空 p 轨道，生成四配位的硼酸根型中间体。",
+      "species": [
+        {
+          "id": "br3",
+          "smiles": "C[CH:2]([H:4])[CH2:1][B:3](CCC)CCC",
+          "label": "三丙基硼烷"
+        },
+        {
+          "id": "ooh",
+          "smiles": "[O-:5][O:6][H:7]",
+          "label": "HOO⁻（后加入）"
+        },
+        {
+          "id": "w",
+          "smiles": "[H:8][OH:9]",
+          "label": "水"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "ooh:5",
+          "to": "br3:3"
+        }
+      ],
+      "enter": [
+        "[O-]O",
+        "O"
+      ]
+    },
+    {
+      "title": "1,2-迁移，O–O 键断裂",
+      "layer": "literature",
+      "caption": "C1–B3 键的电子对由 C1 端与 O5 成键，O5–O6 键的电子随 O6 离开。C1 始终带着自己的电子对迁移，用的是同一侧的轨道瓣，所以构型保持。",
+      "species": [
+        {
+          "id": "ate",
+          "smiles": "C[CH:2]([H:4])[CH2:1][B-:3](CCC)(CCC)[O:5][O:6][H:7]",
+          "label": "过氧硼酸根型中间体"
+        },
+        {
+          "id": "w",
+          "smiles": "[H:8][OH:9]",
+          "label": "水"
+        }
+      ],
+      "arrows": [
+        {
+          "from": [
+            "ate:1",
+            "ate:3"
+          ],
+          "to": [
+            "ate:1",
+            "ate:5"
+          ]
+        },
+        {
+          "from": [
+            "ate:5",
+            "ate:6"
+          ],
+          "to": "ate:6"
+        }
+      ]
+    },
+    {
+      "title": "氢氧根加到硼上",
+      "layer": "literature",
+      "caption": "刚离开的 HO⁻（或溶液里的其他 HO⁻）进攻 B3。",
+      "species": [
+        {
+          "id": "est",
+          "smiles": "C[CH:2]([H:4])[CH2:1][O:5][B:3](CCC)CCC",
+          "label": "二丙基次硼酸丙酯 propyl dipropylborinate"
+        },
+        {
+          "id": "oh",
+          "smiles": "[O-:6][H:7]",
+          "label": "HO⁻"
+        },
+        {
+          "id": "w",
+          "smiles": "[H:8][OH:9]",
+          "label": "水"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "oh:6",
+          "to": "est:3"
+        }
+      ]
+    },
+    {
+      "title": "B–O 键断裂，放出烷氧负离子",
+      "layer": "literature",
+      "caption": "B3–O5 键的电子对随 O5 离开。实际操作中三根 C–B 键都先后按第 2、3 帧氧化，再一起水解；这里只跟踪一根。",
+      "species": [
+        {
+          "id": "at2",
+          "smiles": "C[CH:2]([H:4])[CH2:1][O:5][B-:3](CCC)(CCC)[O:6][H:7]",
+          "label": "四配位硼中间体"
+        },
+        {
+          "id": "w",
+          "smiles": "[H:8][OH:9]",
+          "label": "水"
+        }
+      ],
+      "arrows": [
+        {
+          "from": [
+            "at2:3",
+            "at2:5"
+          ],
+          "to": "at2:5"
+        }
+      ]
+    },
+    {
+      "title": "烷氧负离子质子化",
+      "layer": "literature",
+      "caption": "O5 从水中夺取 H8，生成醇并再生 HO⁻。",
+      "species": [
+        {
+          "id": "alk",
+          "smiles": "C[CH:2]([H:4])[CH2:1][O-:5]",
+          "label": "丙氧负离子"
+        },
+        {
+          "id": "w",
+          "smiles": "[H:8][OH:9]",
+          "label": "水"
+        },
+        {
+          "id": "boh",
+          "smiles": "CCC[B:3](CCC)[O:6][H:7]",
+          "label": "二丙基次硼酸 dipropylborinic acid"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "alk:5",
+          "to": "w:8"
+        },
+        {
+          "from": [
+            "w:8",
+            "w:9"
+          ],
+          "to": "w:9"
+        }
+      ]
+    },
+    {
+      "title": "产物：1-丙醇",
+      "layer": "exact",
+      "caption": "图中各帧合计：C₃H₆ + (C₃H₇)₂BH + HOO⁻ + H₂O → C₃H₇OH + (C₃H₇)₂BOH + HO⁻。余下两根 C–B 键同样氧化后，一分子 BH₃ 共给出三分子 1-丙醇和硼酸盐。",
+      "species": [
+        {
+          "id": "roh",
+          "smiles": "C[CH:2]([H:4])[CH2:1][O:5][H:8]",
+          "label": "1-丙醇 propan-1-ol"
+        },
+        {
+          "id": "boh",
+          "smiles": "CCC[B:3](CCC)[O:6][H:7]",
+          "label": "二丙基次硼酸"
+        },
+        {
+          "id": "oh",
+          "smiles": "[OH-:9]",
+          "label": "HO⁻"
+        }
+      ]
+    }
+  ],
+  "notes": "**立体化学**：B 与 H 从同一面加成（syn），氧化时 C–B 换成 C–O 且构型保持。丙烯的产物没有立体中心，本例看不出这一点；用 1-甲基环戊烯则得到反式 2-甲基环戊醇（外消旋）。\n**与酸催化水合对照**：酸催化给马氏产物 2-丙醇，并可能重排。\n**氧的来源**：醇里的氧 O5 来自过氧化氢，不是水。",
+  "glossary": [
+    {
+      "zh": "硼氢化",
+      "en": "hydroboration"
+    },
+    {
+      "zh": "反马氏加成",
+      "en": "anti-Markovnikov addition"
+    },
+    {
+      "zh": "同面加成",
+      "en": "syn addition"
+    },
+    {
+      "zh": "1,2-迁移",
+      "en": "1,2-migration",
+      "note": "构型保持 with retention"
+    },
+    {
+      "zh": "硼酸根型络合物",
+      "en": "ate complex"
+    }
+  ],
+  "references": [
+    {
+      "text": "H. C. Brown, G. Zweifel, Hydroboration. VII. Directive Effects in the Hydroboration of Olefins. J. Am. Chem. Soc. 1960, 82, 4708–4712.",
+      "url": "https://doi.org/10.1021/ja01502a063"
+    },
+    {
+      "text": "H. C. Brown, G. Zweifel, Hydroboration. IX. The Hydroboration of Cyclic and Bicyclic Olefins—Stereochemistry of the Hydroboration Reaction. J. Am. Chem. Soc. 1961, 83, 2544–2551.",
+      "url": "https://doi.org/10.1021/ja01472a028"
+    },
+    {
+      "text": "J. Clayden, N. Greeves, S. Warren, Organic Chemistry, 2nd ed., Oxford University Press, 2012, Ch. 19 (Electrophilic addition to alkenes)."
+    }
+  ]
+}

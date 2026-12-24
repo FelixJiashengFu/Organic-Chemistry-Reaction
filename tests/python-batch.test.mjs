@@ -53,6 +53,8 @@ test('每个操作的结果与引擎函数一致', () => {
     [{ op: 'verify', spec }, slim],
     [{ op: 'verify', spec, svg: true }, { ...slim, frames: slim.frames.map((f, i) => ({ ...f, svg: report.frames[i].svg })) }],
     [{ op: 'render', smiles: 'CCO', options: { showMaps: true } }, { svg: core.renderMolecule('CCO', { showMaps: true }) }],
+    [{ op: 'render', smiles: '[CH3:1]O', options: { highlight: { 1: 'teal' } } }, { svg: core.renderMolecule('[CH3:1]O', { highlight: { 1: 'teal' } }) }],
+    [{ op: 'render', smiles: '[CH3:1]O', options: { highlight: '1:teal' } }, { svg: core.renderMolecule('[CH3:1]O', { highlight: { 1: 'teal' } }) }],
     [{ op: 'render', smiles: 'CCO', standalone: true }, { svg: core.standaloneSVG(core.renderMolecule('CCO')) }],
     [{ op: 'page', spec, options: { homeUrl: 'x.html' } }, { ok: true, summary: report.summary, html: core.buildPage(spec, { report, cdxml, homeUrl: 'x.html' }) }],
     [{ op: 'cdxml', smiles: 'CCO' }, { ok: true, cdxml: core.moleculeToCDXML('CCO') }],

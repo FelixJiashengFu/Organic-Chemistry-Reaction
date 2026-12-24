@@ -94,7 +94,9 @@ class Results(unittest.TestCase):
         for reaction in (ESTER, "CC(=O)O.OCC>>CC(=O)OCC"):
             self.assertReport(ocr.check(reaction).raw, "check", reaction)
         self.assertReport(ocr.classify(ESTER).raw, "classify", ESTER)
-        self.assertEqual(ocr.render("CCO", highlight={1: "teal"}), ochem("render", "CCO", "--hl", "1:teal"))
+        marked = "[CH3:1][CH2:2]O"
+        self.assertEqual(ocr.render(marked, highlight={1: "teal", 2: "amber"}), ochem("render", marked, "--hl", "1:teal,2:amber"))
+        self.assertNotEqual(ocr.render(marked, highlight={1: "teal"}), ocr.render(marked))
         self.assertEqual(ocr.to_cdxml("CCO").strip(), ochem("cdxml", "CCO"))
         raw = json.loads(json.dumps(ocr.verify(FISCHER).raw))
         for frame in raw["frames"]:
@@ -180,7 +182,8 @@ class Results(unittest.TestCase):
 
     def test_wrong_input(self):
         for call in (lambda: ocr.analyze("C("), lambda: ocr.analyze(""), lambda: ocr.analyze(None), lambda: ocr.check("CCO"),
-                     lambda: ocr.verify({}).raise_if_failed(), lambda: ocr.render("Xx")):
+                     lambda: ocr.verify({}).raise_if_failed(), lambda: ocr.render("Xx"),
+                     lambda: ocr.render("CCO", highlight={1: "teal"}), lambda: ocr.render("[CH3:1]O", highlight={1: "pink"})):
             with self.assertRaises(ocr.ChemInputError):
                 call()
         self.assertTrue(issubclass(ocr.ChemInputError, ValueError))

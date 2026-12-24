@@ -9,7 +9,7 @@ import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import {
   ChemError, analyze, balanceReaction, buildPage, checkReaction, compareMolecules, descriptors, draftMechanism, externalResources,
-  mechanismToCDXML, moleculeToCDXML, readStructure, renderMolecule, standaloneSVG, suggestArrows, verifyMechanism,
+  mechanismToCDXML, moleculeToCDXML, parseHighlight, readStructure, renderMolecule, standaloneSVG, suggestArrows, toMol, verifyMechanism,
 } from './lib/index.js';
 
 const HELP = `ochem batch — 一个进程处理许多分子、反应或机理，一行一个结果
@@ -57,7 +57,13 @@ const OPS = {
     const r = verifyMechanism(q.spec);
     return { ok: r.ok, summary: r.summary, checks: r.checks, frames: r.frames.map(f => ({ title: f.title, species: f.species.map(s => ({ id: s.id, display: s.display })), error: f.error, ...(q.svg ? { svg: f.svg } : {}) })) };
   },
-  render: q => { const svg = renderMolecule(q.smiles, q.options); return { svg: q.standalone ? standaloneSVG(svg) : svg }; },
+  // options.highlight：{"1":"teal"} 或 "1:teal"；颜色不认识、映射号不在分子里都报错，与 ochem render --hl 一致
+  render: q => {
+    const mol = toMol(q.smiles), { highlight: h } = q.options;
+    const highlight = h == null ? undefined : parseHighlight(typeof h === 'string' ? h : Object.entries(h).map(pair => pair.join(':')).join(), mol);
+    const svg = renderMolecule(mol, { ...q.options, highlight });
+    return { svg: q.standalone ? standaloneSVG(svg) : svg };
+  },
   // 核验没通过就不给页面，与 ochem page 一致；options.force 可跳过
   page: q => {
     const { force = false, homeUrl } = q.options, report = verifyMechanism(q.spec, { includeScene: true });

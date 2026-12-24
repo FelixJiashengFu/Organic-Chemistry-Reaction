@@ -561,8 +561,9 @@ def render(
 ) -> str:
     """Draw a structure as SVG text.
 
-    ``highlight`` maps atom map numbers to purple, teal, amber or blue. ``standalone`` adds the
-    XML header and the light and dark colours that ``ochem render -o`` writes to a file.
+    ``highlight`` maps atom map numbers to purple, teal, amber or blue: ``{1: "teal"}`` rings the
+    carbon of ``[CH3:1]O``. ``standalone`` adds the XML header and the light and dark colours that
+    ``ochem render -o`` writes to a file.
     """
     options = _given(highlight=None if highlight is None else dict(highlight), showMaps=show_maps, lonePairs=lone_pairs)
     svg: str = _call(engine, "render", smiles=smiles, options=options, standalone=standalone)["svg"]

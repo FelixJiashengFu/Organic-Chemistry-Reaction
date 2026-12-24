@@ -330,7 +330,8 @@ class Balanced:
     """Result of :func:`balance`, best proposal first.
 
     ``status`` is already_balanced, balanced, completed (species marked ``*`` in ``equations``
-    were added by the program and are only proposals), not_unique or impossible. An entry of
+    were added by the program and are only proposals), not_unique (``raw["examples"]`` holds some
+    of the many solutions) or impossible; ``detail`` explains it where needed. An entry of
     ``reactions`` is None when the solution contains electrons.
     """
 
@@ -338,6 +339,7 @@ class Balanced:
     status: str
     equations: Tuple[str, ...]
     reactions: Tuple[Optional[str], ...]
+    detail: Optional[str]
     raw: Mapping[str, Any] = _raw()
 
 
@@ -392,10 +394,14 @@ class Verification:
 
 @dataclass(frozen=True)
 class Draft:
-    """Result of :func:`draft`: a specification to complete by hand. ``ok`` tells whether it verifies."""
+    """Result of :func:`draft`: a specification to complete by hand. ``ok`` tells whether it verifies.
+
+    ``warnings`` lists the steps that look like several real steps drawn as one.
+    """
 
     spec: Mapping[str, Any] = field(hash=False)
     ok: bool
+    warnings: Tuple[str, ...]
     steps: Tuple[Mapping[str, Any], ...] = field(hash=False)
     raw: Mapping[str, Any] = _raw()
 
@@ -405,11 +411,15 @@ class ArrowSuggestion:
     """Result of :func:`suggest_arrows`.
 
     The arrows are consistent with the two frames; that is no evidence for the pathway.
-    ``alternatives`` holds the other arrow sets that balance equally well.
+    ``alternatives`` holds the other arrow sets that balance equally well. ``warnings`` says when
+    the step looks like several real steps drawn as one. Without arrows ``detail`` says why, for
+    instance which atoms need a map number.
     """
 
     ok: bool
     reason: str
+    detail: Optional[str]
+    warnings: Tuple[str, ...]
     arrows: Tuple[Mapping[str, Any], ...] = field(hash=False)
     alternatives: Tuple[Tuple[Mapping[str, Any], ...], ...] = field(hash=False)
     raw: Mapping[str, Any] = _raw()
@@ -508,7 +518,7 @@ def balance(
     solutions = raw["solutions"]
     return Balanced(
         reaction, raw["status"], tuple(s["equation"] for s in solutions),
-        tuple(s["reactionSmiles"] for s in solutions), raw,
+        tuple(s["reactionSmiles"] for s in solutions), raw.get("detail"), raw,
     )
 
 
@@ -532,14 +542,16 @@ def verify(spec: Spec, *, engine: Optional[Engine] = None) -> Verification:
 def draft(chain: str, *, title: Optional[str] = None, engine: Optional[Engine] = None) -> Draft:
     """Draft a specification with curved arrows from mapped frames, ``"frame 1>>frame 2>>frame 3"``."""
     raw = _call(engine, "draft", reaction=chain, options=_given(title=title))
-    return Draft(raw["spec"], raw["verify"]["ok"], tuple(raw["steps"]), raw)
+    warnings = tuple(f"{s['frame']}: {w['message']}" for s in raw["steps"] for w in s.get("warnings", ()))
+    return Draft(raw["spec"], raw["verify"]["ok"], warnings, tuple(raw["steps"]), raw)
 
 
 def suggest_arrows(before: Frame, after: Frame, *, engine: Optional[Engine] = None) -> ArrowSuggestion:
     """Derive the curved arrows that turn one mapped frame into the next."""
     raw = _call(engine, "arrows", before=before, after=after)
     return ArrowSuggestion(
-        raw["ok"], raw["reason"], tuple(raw["arrows"]), tuple(tuple(a) for a in raw["alternatives"]), raw,
+        raw["ok"], raw["reason"], raw.get("detail"), tuple(w["message"] for w in raw["warnings"]),
+        tuple(raw["arrows"]), tuple(tuple(a) for a in raw["alternatives"]), raw,
     )
 
 

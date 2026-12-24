@@ -4,9 +4,22 @@ import path from 'node:path';
 import { buildPage, externalResources, mechanismToCDXML, verifyMechanism } from './lib/index.js';
 import { classify, pythonJSON, research } from './research.mjs';
 
+function existing(filename) {
+  let stat;
+  try { stat = fs.statSync(filename); }
+  catch (e) { if (e.code === 'ENOENT' || e.code === 'ENOTDIR') throw new Error('File not found: ' + filename); throw e; }
+  if (!stat.isFile()) throw new Error('Not a file: ' + filename);
+  return stat;
+}
+
 function read(filename) {
-  if (fs.statSync(filename).size > 4 * 1024 * 1024) throw new Error('Input file exceeds 4 MiB');
+  if (existing(filename).size > 4 * 1024 * 1024) throw new Error('Input file exceeds 4 MiB');
   return fs.readFileSync(filename, 'utf8').replace(/^\uFEFF/, '');
+}
+
+function parseJSON(text, where) {
+  try { return JSON.parse(text); }
+  catch (e) { throw new Error('Invalid JSON in ' + where + ': ' + e.message); }
 }
 
 function parseArgs(argv, allowed) {
@@ -58,10 +71,11 @@ export function runWorkflow(cmd, argv) {
   if (!source) throw new Error('Expected a reaction SMILES or input file');
   if (cmd === 'classify') {
     const modelPath = parseArgs(tail, ['--model'])['--model'];
-    return classify(source, modelPath ? JSON.parse(read(modelPath)) : undefined);
+    return classify(source, modelPath ? parseJSON(read(modelPath), modelPath) : undefined);
   }
   if (source === '--verify') {
     if (tail.length !== 1) throw new Error('Usage: ochem research --verify file.zip');
+    existing(tail[0]);
     return bundle({ verify: path.resolve(tail[0]) });
   }
   const fileMode = source === '--input' || source === '--spec';
@@ -77,10 +91,11 @@ export function runWorkflow(cmd, argv) {
     input = { reactions: [reaction] };
   } else if (source === '--input') {
     const text = read(filename);
-    const data = /\.jsonl$/i.test(filename) ? text.split(/\r?\n/).filter(s => s.trim()).map(s => JSON.parse(s)) : JSON.parse(text);
+    const data = /\.jsonl$/i.test(filename)
+      ? text.split(/\r?\n/).flatMap((s, i) => (s.trim() ? [parseJSON(s, filename + ' line ' + (i + 1))] : [])) : parseJSON(text, filename);
     input = Array.isArray(data) ? { reactions: data } : data;
   } else if (source === '--spec') {
-    input = { spec: JSON.parse(read(filename)) };
+    input = { spec: parseJSON(read(filename), filename) };
   } else {
     input = { reactions: [{ reaction: source, expect: options['--expect'] }] };
   }

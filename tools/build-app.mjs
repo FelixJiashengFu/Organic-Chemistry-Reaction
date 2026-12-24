@@ -10,6 +10,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { CATS_EN, TOPICS_EN, DEMO_LABELS_EN, specInEnglish, coverInEnglish } from '../app/catalog-en.mjs';
 import { editorPayload } from './embed-reshiki.mjs';
+import { listTopics } from './topic-facts.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const lf = s => s.replace(/^﻿/, '').replace(/\r\n?/g, '\n');
@@ -70,7 +71,7 @@ function logo(suffix) {
 }
 
 // ── 专题清单（界面文字；核验数从各专题的规格或 verification.json 现算）──
-const CATS = { synth: '合成路线', carbonyl: '羰基化学', arom: '芳香与周环', alkene: '烯烃加成' };
+const CATS = { synth: '合成路线', subst: '取代与消除', carbonyl: '羰基化学', arom: '芳香与周环', alkene: '烯烃加成', rad: '自由基与重排' };
 const TOPICS = [
   { id: 'fischer-esterification', cat: 'carbonyl', short: 'Fischer 酯化', title: 'PADPED 六步：乙酸 + 乙醇 → 乙酸乙酯', subtitle: '酸催化的加成–消除：质子化、四面体中间体、质子转移与脱水。', kind: '分步机理', coverFrame: 1, keywords: 'fischer 酯化 padped 乙酸 乙醇 乙酸乙酯 四面体中间体 酸催化 18o' },
   { id: 'birch-anisic-acid-steps', cat: 'synth', short: 'Birch 还原–烷基化', title: '羧基领路，甲氧基伪装成酮', subtitle: '邻甲氧基苯甲酸 → 2-丁基环己-2-烯酮：Birch 还原、烷基化、烯醇醚水解与脱羧。', kind: '分步机理 · 11 帧', cover: 'COc1ccccc1C(=O)O>>CCCCC1=CCCCC1=O', keywords: 'birch 还原 烷基化 邻甲氧基苯甲酸 烯醇醚 水解 脱羧 互变异构' },
@@ -80,6 +81,20 @@ const TOPICS = [
   { id: 'eas-bromination', cat: 'arom', short: '苯的溴代', title: '亲电芳香取代：苯的 FeBr₃ 催化溴代', subtitle: 'Br₂ 被 FeBr₃ 活化，π 电子进攻生成 Wheland 中间体，再失去质子复芳构化。', kind: '分步机理', coverFrame: 1, keywords: 'eas 亲电芳香取代 苯 溴代 febr3 br2 wheland 芳鎓离子' },
   { id: 'diels-alder', cat: 'arom', short: 'Diels–Alder', title: '[4+2] 协同环加成：丁二烯 + 丙烯醛', subtitle: 's-cis 构象的双烯与亲双烯体一步成环，三根弯箭头同时发生。', kind: '分步机理', coverFrame: 1, keywords: 'diels alder 环加成 4+2 丁二烯 丙烯醛 s-cis 协同 周环' },
   { id: 'alkene-hbr-addition', cat: 'alkene', short: '烯烃 + HBr', title: '烯烃亲电加成与马氏规则', subtitle: '丙烯 + HBr → 2-溴丙烷：π 键质子化生成更稳定的仲碳正离子，再被 Br⁻ 捕获。', kind: '分步机理', coverFrame: 0, keywords: '烯烃 亲电加成 丙烯 hbr 2-溴丙烷 马氏规则 markovnikov 碳正离子' },
+  { id: 'sn2-azide-inversion', cat: 'subst', short: 'SN2 与构型翻转', title: '背面进攻，Walden 翻转', subtitle: '(R)-2-溴丁烷 + N₃⁻ → (S)-2-叠氮丁烷：C–N 键生成与 C–Br 键断裂同步，R 变成 S。', kind: '分步机理', coverFrame: 0, keywords: 'sn2 双分子亲核取代 叠氮 背面进攻 构型翻转 walden 2-溴丁烷 立体化学' },
+  { id: 'sn1-tert-butyl-bromide', cat: 'subst', short: 'SN1 溶剂解', title: '先电离，再捕获', subtitle: '叔丁基溴 + 水 → 叔丁醇：C–Br 键慢速异裂，水捕获碳正离子，再去质子。', kind: '分步机理', coverFrame: 1, keywords: 'sn1 单分子亲核取代 溶剂解 叔丁基溴 叔丁醇 碳正离子 消旋' },
+  { id: 'e2-anti-elimination', cat: 'subst', short: 'E2 消除', title: '反式共平面与立体专一', subtitle: 'meso-1,2-二溴-1,2-二苯乙烷 → (E)-1-溴-1,2-二苯乙烯：三根箭头一步走完，底物构型决定 E / Z。', kind: '分步机理', coverFrame: 0, keywords: 'e2 双分子消除 反式共平面 立体专一 meso 内消旋 zaitsev hofmann 二苯乙烯' },
+  { id: 'e1-dehydration', cat: 'subst', short: 'E1 脱水', title: '三级醇在酸中失水', subtitle: '1-甲基环己醇 → 1-甲基环己烯：质子化、失水、再按 Zaitsev 规则失去 β-氢。', kind: '分步机理', coverFrame: 2, keywords: 'e1 单分子消除 脱水 1-甲基环己醇 1-甲基环己烯 zaitsev 碳正离子' },
+  { id: 'epoxide-opening-acid', cat: 'subst', short: '环氧酸性开环', title: '进攻取代较多的碳', subtitle: '2,2-二甲基环氧乙烷 + 甲醇：质子化后，甲醇从离去氧的背面进攻三级碳。', kind: '分步机理', coverFrame: 1, keywords: '环氧化物 开环 酸性 区域选择 甲醇 环张力 epoxide oxirane' },
+  { id: 'grignard-addition', cat: 'carbonyl', short: 'Grignard 加成', title: '碳亲核试剂遇上羰基', subtitle: 'CH₃MgBr + 苯甲醛 → 1-苯基乙醇：形成 C–C 键，得到烷氧基镁，再单独加酸水后处理。', kind: '分步机理', coverFrame: 0, keywords: 'grignard 格氏试剂 甲基溴化镁 苯甲醛 1-苯基乙醇 亲核加成 有机金属' },
+  { id: 'wittig-olefination', cat: 'carbonyl', short: 'Wittig 反应', title: '把 C=O 换成 C=C', subtitle: '叶立德 + 苯甲醛 → 苯乙烯：[2+2] 成氧磷杂四元环，逆 [2+2] 放出烯烃与 Ph₃P=O。', kind: '分步机理', coverFrame: 2, keywords: 'wittig 叶立德 鏻盐 三苯基膦 氧磷杂环丁烷 苯乙烯 烯基化' },
+  { id: 'claisen-condensation', cat: 'carbonyl', short: 'Claisen 缩合', title: '两分子酯变成 β-酮酯', subtitle: '2 乙酸乙酯 → 乙酰乙酸乙酯：烯醇负离子、加成–消除，最后的去质子拉动平衡。', kind: '分步机理', coverFrame: 1, keywords: 'claisen 缩合 乙酸乙酯 乙酰乙酸乙酯 β-酮酯 烯醇负离子 乙醇钠 dieckmann' },
+  { id: 'michael-addition', cat: 'carbonyl', short: 'Michael 加成', title: '共轭加成到 β 碳', subtitle: '丙二酸二乙酯 + 甲基乙烯基酮：稳定的碳负离子做 1,4-加成，得到 1,5-二羰基化合物。', kind: '分步机理', coverFrame: 1, keywords: 'michael 共轭加成 1,4-加成 丙二酸二乙酯 甲基乙烯基酮 mvk robinson' },
+  { id: 'cannizzaro-reaction', cat: 'carbonyl', short: 'Cannizzaro 歧化', title: '负氢从一个醛转到另一个醛', subtitle: '2 苯甲醛 + HO⁻ → 苯甲酸根 + 苯甲醇：负氢直接转移，一半被氧化，一半被还原。', kind: '分步机理', coverFrame: 1, keywords: 'cannizzaro 歧化 苯甲醛 苯甲酸 苯甲醇 负氢转移 浓碱' },
+  { id: 'friedel-crafts-acylation', cat: 'arom', short: 'F–C 酰基化', title: '酰基正离子与芳鎓离子', subtitle: '苯 + 乙酰氯 / AlCl₃ → 苯乙酮：酰基正离子不重排，产物会占住 AlCl₃。', kind: '分步机理', coverFrame: 2, keywords: 'friedel crafts 傅克 酰基化 苯 乙酰氯 苯乙酮 alcl3 酰基正离子 芳鎓离子 eas' },
+  { id: 'hydroboration-oxidation', cat: 'alkene', short: '硼氢化–氧化', title: '反马氏水合', subtitle: '丙烯 → 1-丙醇：B–H 协同加成，随后碳从硼迁移到氧。', kind: '分步机理', coverFrame: 0, keywords: '硼氢化 氧化 丙烯 1-丙醇 反马氏 同面加成 硼烷 过氧化氢 1,2-迁移' },
+  { id: 'radical-bromination', cat: 'rad', short: '自由基溴代', title: '链式反应，一次一个电子', subtitle: '异丁烷 + Br₂（光照）→ 叔丁基溴：引发、链增长与终止，用单电子箭头画出。', kind: '分步机理', coverFrame: 1, keywords: '自由基 溴代 链式反应 引发 链增长 终止 均裂 异丁烷 单电子箭头 fishhook' },
+  { id: 'beckmann-rearrangement', cat: 'rad', short: 'Beckmann 重排', title: '与 –OH 反位的基团迁移', subtitle: '(E)-苯乙酮肟 → 乙酰苯胺：芳基迁移到氮上，同时失水，水再加到腈鎓离子上。', kind: '分步机理', coverFrame: 1, keywords: 'beckmann 重排 肟 苯乙酮肟 乙酰苯胺 腈鎓离子 己内酰胺 1,2-迁移' },
 ];
 const FEATURED = ['fischer-esterification', 'birch-anisic-acid-steps', 'diels-alder'];
 const STAGE_TOPIC = 'fischer-esterification';
@@ -155,6 +170,8 @@ export async function buildAppHTML({ kit = false, schemes = {} } = {}) {
   const version = pkgVersion();
   const build = new Date().toISOString().slice(0, 10);
   const topics = await topicData(L);
+  const absent = listTopics(root).filter(x => !topics.some(t => t.id === x.id)).map(x => x.id);
+  if (absent.length) throw new Error('topics/ 里有专题没写进 TOPICS：' + absent.join(', '));
   // 模型起草规格时读的格式说明与约定（与 Skill 同一份）
   const aiGuide = ['spec-format.md', 'conventions.md'].map(f => lf(read('skills/organic-chemistry-graph/references/' + f)).trim()).join('\n\n');
   const demos = DEMOS.map(d => ({ ...d, en: { label: DEMO_LABELS_EN[d.id], spec: specInEnglish(d.spec) } }));
@@ -173,8 +190,9 @@ export async function buildAppHTML({ kit = false, schemes = {} } = {}) {
     .replace(/__LOGO__/g, () => logo(++n))
     .replace(/__VERSION__/g, version)
     .replace(/__BUILD__/g, build)
+    .replace(/__TOPICS__/g, topics.length)
     .replace(/__I_([A-Z]+)__/g, (_, k) => { const key = k.toLowerCase(); if (!ICONS[key]) throw new Error('没有图标 ' + k); return ICONS[key]; });
-  const left = html.match(/__(?:CSS|DATA|LIB|APP|FAVICON|LOGO|VERSION|BUILD|I_[A-Z]+)__/);
+  const left = html.match(/__(?:CSS|DATA|LIB|APP|FAVICON|LOGO|VERSION|BUILD|TOPICS|I_[A-Z]+)__/);
   if (left) throw new Error('模板里还有没替换的占位符：' + left[0]);
   const ext = externalResources(html);
   if (ext.length) throw new Error('App 引用了在线资源：' + ext.join(', '));

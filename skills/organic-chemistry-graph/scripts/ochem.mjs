@@ -67,7 +67,7 @@ check 不看 @ / @@ 与 / \\；构型翻转还是保持请用 ochem stereo。${R
   --no-extra   只求系数，不添加任何物种
   ${OUT}
 
-结果的 status：already_balanced 本来就平；balanced 只需改系数；completed 补了物种（added: true，式子里带 *）；
+结果的 status：already_balanced 本来就平；balanced 改系数、或把催化剂一类净变化为零的物种（spectators）移到箭头上即可；completed 补了物种（added: true，式子里带 *）；
 not_unique 系数不唯一；impossible 配不平。后两种退出码 2。
 配平只是记账：能配平不说明反应会发生，补上的物种是提议，请对照实际反应。${REACTION}
 例：ochem balance "CCO.[O-][Cr](=O)(=O)O[Cr](=O)(=O)[O-]>>CC(=O)O.[Cr+3]" --acid`,
@@ -116,7 +116,8 @@ label 为 null 时看 reason（拒判原因）。相似度和排名分数不是�
   ${OUT}
 
 规格里已经画的箭头不参与推算。steps 每项的 arrows 可直接写进那一帧；reason 是 ambiguous 时看 alternatives；
-unmapped 列出还缺映射号的原子；no_single_step 多半是中间缺一帧。推不出箭头的步骤使退出码为 2。
+unmapped 列出还缺映射号的原子；no_single_step 多半是中间缺一帧；有 rewrite 时先把那几个物种换成给出的凯库勒式。
+推不出箭头的步骤使退出码为 2。
 推出的箭头只说明与画出的两帧一致，不是反应真按这条路径走的证据。`,
   },
   draft: {
@@ -337,6 +338,7 @@ function balanceSuggestion(reaction) {
     ...(best ? {
       equation: best.equation, reactionSmiles: best.reactionSmiles,
       added: [...best.left.filter(x => x.added).map(x => ({ side: 'left', smiles: x.smiles, n: x.n })), ...best.right.filter(x => x.added).map(x => ({ side: 'right', smiles: x.smiles, n: x.n }))],
+      ...(best.spectators ? { spectators: best.spectators.map(x => x.smiles) } : {}),
       alternatives: others.map(s => s.equation),
     } : {}),
     ...(r.detail ? { detail: r.detail } : {}),

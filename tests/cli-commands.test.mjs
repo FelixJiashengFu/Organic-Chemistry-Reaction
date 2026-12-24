@@ -133,6 +133,8 @@ test('check 不守恒时给出补法；守恒或只是映射号有错时不给',
   assert.deepEqual(suggestion.added, [{ side: 'right', smiles: 'O', n: 1 }]);
   assert.equal(json(['check', suggestion.reactionSmiles]).balanced, true);
   assert.equal(json(['check', 'CCO.O=O>>O=C=O.O'], 2).suggestion.equation, 'C2H6O + 3 O2 → 2 CO2 + 3 H2O');
+  // 催化剂只写在左边：元素对不上，但不缺产物，说明它是旁观者
+  assert.deepEqual(json(['check', 'CC(=O)O.OCC.[H+]>>CC(=O)OCC.O'], 2).suggestion.spectators, ['[H+]']);
   assert.ok(!('suggestion' in json(['check', 'CC(=O)O.OCC>>CC(=O)OCC.O'])));
   assert.ok(!('suggestion' in json(['check', '[CH3:1][OH:2]>>[CH3:2][OH:1]'], 2)));
 });

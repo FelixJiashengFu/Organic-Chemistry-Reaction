@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Organic Chemistry Graph MCP 服务器。零依赖，Node ≥ 18（也可用 Deno / Bun 运行）。
 //
-//   stdio（默认）：            node server.mjs
+//   stdio（默认）：            node server.mjs [--stdio]
 //   Streamable HTTP + SSE：    node server.mjs --http [--port 8848] [--host 127.0.0.1]
 //       POST /mcp              Streamable HTTP（无状态，返回 application/json）
 //       GET  /sse + POST /messages   旧版 HTTP+SSE（Dify、部分国内平台）
@@ -22,7 +22,8 @@
 //                        没设令牌时，监听本机地址默认只接受 Host 为 127.0.0.1 / localhost / [::1] 加本端口（防 DNS 重绑定）；* 表示不检查。
 //                        设了 OCG_TOKEN 就不检查 Host：重绑定的网页拿不到令牌，隧道 / 反向代理的外部域名直接可用
 //   OCG_TOOL_TIMEOUT_MS  单次重计算工具（analyze_molecule、render_structure、check_reaction、verify_mechanism、build_mechanism_page、
-//                        analyze_functional_groups、compare_molecules、export_cdxml、read_structure_file）的时限，默认 15000。这些工具在 worker 线程里跑，超时就终止该线程、换一个新的，返回 isError
+//                        analyze_functional_groups、compare_molecules、export_cdxml、read_structure_file、balance_reaction、suggest_arrows、draft_mechanism 等）的时限，默认 15000。
+//                        这些工具在 worker 线程里跑，超时就终止该线程、换一个新的，返回 isError
 //   OCG_OFFLINE          =1 时禁用外部开源化学 API 查询（OPSIN / PubChem）
 //   OCG_NET_TIMEOUT_MS   外部化学 API 单次请求时限，毫秒，默认 10000
 //   OCG_PUBCHEM_BASE     自定义 PubChem REST 基础地址（默认 https://pubchem.ncbi.nlm.nih.gov/rest）
@@ -36,7 +37,8 @@ import { fileURLToPath } from 'node:url';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import {
   analyze, renderMolecule, standaloneSVG, checkReaction, verifyMechanism, buildPage, externalResources, toMol, components,
-  descriptors, compareMolecules, mechanismToCDXML, moleculeToCDXML, VERSION,
+  descriptors, compareMolecules, mechanismToCDXML, moleculeToCDXML, parseHighlight, VERSION,
+  balanceReaction, suggestArrows, draftMechanism, validateSpec, readStructure,
 } from './lib/index.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -44,10 +46,25 @@ const NAME = 'organic-chemistry-graph';
 const SUPPORTED = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 // 本文件同时是 worker 线程的入口：主线程 new Worker(本文件) 时带上 workerData.ocg，worker 里只跑重计算工具
 const IS_WORKER = !isMainThread && workerData != null && typeof workerData === 'object' && workerData.ocg === 'tool-worker';
-const args = IS_WORKER ? [] : process.argv.slice(2);
-const argVal = (k, d) => { const i = args.indexOf(k); return i >= 0 && args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : d; };
+// 启动选项只认这几个：拼错的（如 --htpp）要报错，不能悄悄当成 stdio 启动
+const USAGE = '用法：node server.mjs [--stdio] | --http [--port 8848] [--host 127.0.0.1] | --version | --help';
+const OPTIONS = { '--stdio': false, '--http': false, '--sse': false, '--port': true, '--host': true, '--version': false, '--help': false }; // true：后面要跟一个值
+function parseOptions(argv) {
+  const opts = {}, bad = msg => ({ error: `${msg}。${USAGE}` });
+  for (let i = 0; i < argv.length; i++) {
+    const [, k, inline] = /^(--[^=]*)=([^]*)$/.exec(argv[i]) || [, argv[i]];
+    if (!Object.hasOwn(OPTIONS, k)) return bad(`不认识的启动选项 ${argv[i]}`);
+    if (!OPTIONS[k]) { if (inline != null) return bad(`${k} 后面不用跟值`); opts[k] = true; continue; }
+    const v = inline ?? (argv[i + 1] != null && !argv[i + 1].startsWith('--') ? argv[++i] : '');
+    if (!v) return bad(`${k} 后面缺少值`);
+    opts[k] = v;
+  }
+  if (opts['--stdio'] && (opts['--http'] || opts['--sse'])) return bad('--stdio 与 --http 只能选一个');
+  return opts;
+}
+const args = IS_WORKER ? {} : parseOptions(process.argv.slice(2));
 // worker 的 process.argv 里没有 --http，模式由主线程经 workerData 传过来
-const HTTP_MODE = IS_WORKER ? workerData.http === true : args.includes('--http') || args.includes('--sse');
+const HTTP_MODE = IS_WORKER ? workerData.http === true : !!(args['--http'] || args['--sse']);
 const log = (...a) => process.stderr.write('[ocg-mcp] ' + a.join(' ') + '\n');
 
 const readText = rel => { try { return fs.readFileSync(path.join(here, rel), 'utf8'); } catch { return ''; } };
@@ -65,6 +82,10 @@ const ANY_PATH = process.env.OCG_ALLOW_ANY_PATH === '1';
 const LIMITS = {
   smiles: 500,          // 单个 SMILES 的字符数
   reaction: 2000,       // 反应 SMILES 的字符数
+  chain: 20000,         // draft_mechanism 的一串反应 SMILES 的字符数
+  draftFrames: 40,      // draft_mechanism 的帧数（core/suggest.js 的上限）
+  structureText: 2e6,   // read_structure_file 的 MOL / SDF / RXN 文本字符数
+  structures: 200,      // 一次最多读出的结构数
   atoms: 150,           // 单个分子（含显式写出的 H）的原子数
   specChars: 1000000,   // 机理规格 JSON 的字符数
   frames: 60,           // 帧数
@@ -82,7 +103,11 @@ const HEAVY = new Set([
   'analyze_molecule', 'render_structure', 'check_reaction', 'verify_mechanism', 'build_mechanism_page',
   'analyze_functional_groups', 'compare_molecules', 'export_cdxml', 'read_structure_file',
   'check_stereochemistry', 'classify_reaction', 'research_reaction',
+  'balance_reaction', 'suggest_arrows', 'draft_mechanism',
 ]);
+// 联网查询工具：stdio 不再逐条排队之后，同时最多放行 NET_PARALLEL 个，免得一次发来几十条就把 PubChem 的限速（每秒 5 次）打爆
+const NET_TOOLS = new Set(['name_to_smiles', 'lookup_compound', 'get_compound_safety', 'search_similar_compounds']);
+const NET_PARALLEL = 3;
 const DEFAULT_TIMEOUT_MS = 15000;
 const DEFAULT_NET_TIMEOUT_MS = 10000;
 const NET_RO = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true };
@@ -119,7 +144,7 @@ const TOOLS = [
       properties: {
         smiles: { type: 'string', description: 'SMILES' },
         renderer: rendererProp,
-        highlight: { type: 'string', description: '追踪圈，格式 "映射号:颜色,..."，颜色 purple / teal / amber / blue，如 "1:purple,4:teal"。' },
+        highlight: { type: 'string', description: '追踪圈，格式 "映射号:颜色,..."，颜色 purple / teal / amber / blue，如 "1:purple,4:teal"。写错格式或颜色会报错；SMILES 里没有的映射号画不出来，写在结果的 warnings 里。' },
         show_maps: { type: 'boolean', description: '是否在原子旁标映射号。' },
         lone_pairs: { type: 'boolean', description: '是否画杂原子的孤对电子（默认 true）。' },
         save_path: { type: 'string', description: '可选：保存 .svg 的路径。相对路径以 OCG_OUTPUT_DIR 为基准，结果必须落在 OCG_OUTPUT_DIR 之内；指向目录（如 "." 或以 / 结尾）时存成该目录下的 structure.svg；仅本地模式。' },
@@ -141,6 +166,21 @@ const TOOLS = [
     description: '用本地教学模型对已知反应物及产物做反应分类，返回最相似样例和拒判原因。分数不是概率，不用于推断机理、产率或可行性。',
     inputSchema: { type: 'object', properties: { reaction: { type: 'string', description: '反应 SMILES' } }, required: ['reaction'] },
     annotations: { title: '离线反应分类', ...RO },
+  },
+  {
+    name: 'balance_reaction',
+    title: '反应配平',
+    description: `给反应 SMILES 配平：求整数系数；缺小分子时从固定的常见小分子 / 离子清单里补（补上去的物种标 added: true，是建议，不是事实）；medium 为 acid / base 时用 H2O、H+（或 HO−）和 e− 配氧化还原半反应。status：already_balanced 本来就平、balanced 只调系数、completed 补了物种、not_unique 可拆成几个独立反应所以系数不唯一、impossible 配不平。只保证元素、同位素、电荷守恒，不说明反应真的会这样发生；有多个候选时逐个给出，由你按化学判断。映射号和立体标记不参与配平。最长 ${LIMITS.reaction} 个字符。`,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        reaction: { type: 'string', description: '反应 SMILES，如 CC(=O)O.OCC>>CC(=O)OCC（少了水也行）' },
+        medium: { type: 'string', enum: ['acid', 'base'], description: '酸性或碱性介质：允许用 H2O、H+ / HO− 和电子 e− 配平氧化还原半反应。不写就按普通反应配平。' },
+        extra: { type: 'boolean', description: '是否允许补充反应式里没写的小分子（默认 true）。false 时只调系数。' },
+      },
+      required: ['reaction'],
+    },
+    annotations: { title: '反应配平', ...RO },
   },
   ...(HTTP_MODE ? [] : [{
     name: 'research_reaction', title: '反应研究工作流',
@@ -170,9 +210,36 @@ const TOOLS = [
   {
     name: 'verify_mechanism',
     title: '核验机理',
-    description: '逐帧核验一份机理规格：每个物种的价键与电子账；弯箭头写法有无歧义、出发点拿不拿得出电子（成对箭头每根 2 个）；相邻帧元素/电荷/电子守恒；并按弯箭头推出下一帧每个映射原子的键级与非键电子变化，与实际画出的结构逐个原子对照（异裂箭头把电子给错了一端、没画箭头就挪了 H 都会报出来）。弯箭头：from 是电子对现在的位置（原子 = 孤对 / 负电荷，键 [A, B] = 成键电子），to 是去处（原子 = 成为该原子的孤对，键位置 [P, X] = 成为 P–X 键）；键 [A, B] 的电子去与别的原子 X 成键必须写 to: [B, X]（先写源键中与 X 成新键的那一端），写成 to: X 会报错。核验只看 from / to 的写法，flipX / rotate / at 等只改画面。返回逐项结果；有 error 时先改规格再生成页面。',
+    description: '逐帧核验一份机理规格：每个物种的价键与电子账；弯箭头写法有无歧义、出发点拿不拿得出电子（成对箭头每根 2 个）；相邻帧元素/电荷/电子守恒；并按弯箭头推出下一帧每个映射原子的键级与非键电子变化，与实际画出的结构逐个原子对照（异裂箭头把电子给错了一端、没画箭头就挪了 H 都会报出来）。弯箭头：from 是电子对现在的位置（原子 = 孤对 / 负电荷，键 [A, B] = 成键电子），to 是去处（原子 = 成为该原子的孤对，键位置 [P, X] = 成为 P–X 键）；键 [A, B] 的电子去与别的原子 X 成键必须写 to: [B, X]（先写源键中与 X 成新键的那一端），写成 to: X 会报错。单电子（鱼钩）箭头写 kind: "single"，每根只移动 1 个电子，同样逐个电子推算：均裂或成一根键都要画两根。核验只看 from / to 的写法，flipX / rotate / at 等只改画面。返回逐项结果；有 error 时先改规格再生成页面。',
     inputSchema: { type: 'object', properties: specProps },
     annotations: { title: '核验机理', ...RO },
+  },
+  {
+    name: 'suggest_arrows',
+    title: '建议弯箭头',
+    description: '给机理规格里相邻两帧推出弯箭头：比较每个带映射号的原子的键级与非键电子，列出能解释全部变化的箭头写法，可直接放进该帧的 arrows；第一种写法会再跑一遍核验（verified）。几种写法都对得上时 reason 为 ambiguous，其余写法在 alternatives 里。推不出时说明原因：unmapped 有原子缺映射号（转移的 H 也要编号）、no_single_step 电子一步挪不到位（中间多半缺一帧）、not_conserved 电子不守恒。建议只与画出的两帧自洽，不是反应真的这样走的证据。只有映射反应 SMILES、还没有规格时用 draft_mechanism。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        ...specProps,
+        frame: { type: 'integer', description: '只看第几帧到下一帧（从 1 开始）；不写就逐帧都给。' },
+      },
+    },
+    annotations: { title: '建议弯箭头', ...RO },
+  },
+  {
+    name: 'draft_mechanism',
+    title: '起草机理规格',
+    description: `把一串带映射号的反应 SMILES（帧1>>帧2>>帧3，每帧写全体系里的物种）变成机理规格草稿：自动命名物种、推出每一步的弯箭头并核验。草稿的说明是空的、分层是 schematic，标题与讲解要你来写；unresolved 列出没推出箭头的帧。不会替你想出中间体：总反应要先拆成一步一帧。改好后用 verify_mechanism 核验、build_mechanism_page 出页面。最长 ${LIMITS.chain} 个字符、${LIMITS.draftFrames} 帧。`,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        reaction: { type: 'string', description: '用 >> 连接的各帧，参与变化的原子（含转移的 H）都要带映射号，如 [OH-:1].[CH3:2][Br:3]>>[OH:1][CH3:2].[Br-:3]' },
+        title: { type: 'string', description: '可选：规格标题' },
+      },
+      required: ['reaction'],
+    },
+    annotations: { title: '起草机理规格', ...RO },
   },
   {
     name: 'build_mechanism_page',
@@ -183,9 +250,9 @@ const TOOLS = [
       properties: {
         ...specProps,
         renderer: rendererProp,
-        output_path: { type: 'string', description: '可选：输出 .html 路径。相对路径以 OCG_OUTPUT_DIR 为基准，结果必须落在 OCG_OUTPUT_DIR 之内；指向目录（如 "." 或以 / 结尾）时写成该目录下的 <spec.id>.html。默认 <spec.id>.html。' },
+        output_path: { type: 'string', description: '可选：输出 .html 路径（远程只读模式不写文件，会忽略它并在 warnings 里说明）。相对路径以 OCG_OUTPUT_DIR 为基准，结果必须落在 OCG_OUTPUT_DIR 之内；指向目录（如 "." 或以 / 结尾）时写成该目录下的 <spec.id>.html。默认 <spec.id>.html。' },
         overwrite: overwriteProp,
-        return_html: { type: 'boolean', description: '是否在结果里附上完整 HTML（远程模式默认 true）。' },
+        return_html: { type: 'boolean', description: '是否在结果里附上完整 HTML（远程模式默认 true；没有写成文件时总会附上）。' },
         force: { type: 'boolean', description: '核验有错误时仍然生成（页面会标“核验未通过”）。' },
       },
     },
@@ -206,18 +273,27 @@ const TOOLS = [
         ...(HTTP_MODE ? {} : { check: { type: 'boolean', description: '导出后用 ChemDraw Skill 读回核对每个结构（需要本机已装其运行环境：npm run chemdraw:install）。' } }),
         output_path: { type: 'string', description: '可选：输出 .cdxml 路径。相对路径以 OCG_OUTPUT_DIR 为基准；默认机理写成 <spec.id>.cdxml，SMILES 不给路径时只返回文本；仅本地模式写文件。' },
         overwrite: overwriteProp,
-        return_cdxml: { type: 'boolean', description: '是否在结果里附上 CDXML 文本（远程模式与未写文件时默认 true）。' },
+        return_cdxml: { type: 'boolean', description: '是否在结果里附上 CDXML 文本（远程模式与未写文件时默认 true；既没写成文件也没有 check 时总会附上）。' },
       },
     },
     annotations: { title: '导出 ChemDraw 文件', ...WRITES },
   },
-  ...(HTTP_MODE ? [] : [{
+  {
     name: 'read_structure_file',
     title: '读取 ChemDraw / 结构文件',
-    description: '读取本机的 .cdxml / .cdx / .mol / .sdf / .smi 或含 ChemDraw 对象的 Office 文件，用 ChemDraw Skill 的 cdxml_toolkit 列出每个结构的 SMILES、InChIKey、分子式与分子量，并用本库的电子账逐个核对（价键错误、电荷、不饱和度）。得到的 SMILES 可直接写进机理规格。仅本地 stdio 模式，需要本机已装 ChemDraw Skill 运行环境。',
-    inputSchema: { type: 'object', properties: { path: { type: 'string', description: '文件的绝对路径，或相对 OCG_OUTPUT_DIR 的路径。' } }, required: ['path'] },
+    description: '读出文件里的每个结构：SMILES、分子式、分子量，并用本库的电子账逐个核对（价键错误、电荷、不饱和度）。得到的 SMILES 可直接写进机理规格。MOL / SDF / RXN 由内置解析器读，不需要装别的；内置解析器只读连接方式，楔形键与顺反不进 SMILES，也不算 InChIKey，有立体中心时会在 warnings 里提醒。'
+      + (HTTP_MODE ? '远程模式只收 text：把文件内容作为文本传进来。' : '给 path 读本机文件，或给 text 直接传 MOL / SDF / RXN 的内容，二选一。.cdxml / .cdx / .smi 与含 ChemDraw 对象的 Office 文件要用 ChemDraw Skill 的 cdxml_toolkit（需本机已装其运行环境）；装了它时 .mol / .sdf 也由它读，多给 InChIKey。'),
+    inputSchema: {
+      type: 'object',
+      properties: {
+        ...(HTTP_MODE ? {} : { path: { type: 'string', description: '文件的绝对路径，或相对 OCG_OUTPUT_DIR 的路径。与 text 二选一。' } }),
+        text: { type: 'string', description: `MOL / SDF / RXN 文件的内容，保留原来的换行。最长 ${LIMITS.structureText} 个字符，最多读 ${LIMITS.structures} 个结构。` },
+        format: { type: 'string', enum: ['mol', 'sdf', 'rxn'], description: 'text 的格式；不写就按内容判断。' },
+      },
+      ...(HTTP_MODE ? { required: ['text'] } : {}),
+    },
     annotations: { title: '读取结构文件', ...RO },
-  }]),
+  },
   {
     name: 'list_topics',
     title: '列出专题',
@@ -333,6 +409,71 @@ const TOOLS = [
   },
 ];
 
+// ───────── 结果的 JSON Schema ─────────
+// outputSchema 从 2025-06-18 版协议才有，只发给协商到这一版或更新版本的客户端（见 toolsFor）。声明了就必须遵守：
+// 这里只写稳定的字段，其余字段照常返回、不在 schema 里约束；会是 null 的写成 ['string', 'null']
+const T = (type, description, more) => ({ type, ...(description ? { description } : {}), ...more });
+const str = d => T('string', d), num = d => T('number', d), int = d => T('integer', d), bool = d => T('boolean', d);
+const arr = (items, d) => T('array', d, { items });
+const obj = (properties, required = Object.keys(properties), d) => T('object', d, { properties, required });
+const optional = (o, properties) => ({ ...o, properties: { ...o.properties, ...properties } });
+const outIssue = obj({ level: str('error / warning / info'), msg: str() });
+const outSide = obj({ formula: str(), charge: int(), electrons: int() });
+const outSummary = obj({ total: int(), passed: int(), errors: int(), warnings: int() });
+const outCheck = obj({ name: str(), level: str(), detail: str() });
+const outBalanceSide = arr(obj({ smiles: str('e- 表示电子'), n: int('系数'), formula: str(), added: bool('true：反应式里没有、建议补上的物种') }));
+const outArrow = T('object', '一根弯箭头：from / to 是 "物种id:映射号" 或两个这样的引用组成的键；单电子箭头带 kind: "single"');
+const STEP_REASONS = 'unique / ambiguous / no_change / unmapped / not_conserved / no_single_step / too_complex';
+const outStep = { frame: int('从这一帧到下一帧'), message: str(), arrows: arr(outArrow), alternatives: arr(arr(outArrow)), alternativesTotal: int() };
+const outStepMore = { unmapped: arr(T('object')), detail: str(), warnings: arr(T('object')) };
+const outBrief = obj({ display: str(), molecularWeight: num(), unsaturation: num(), tpsa: num(), functionalGroups: arr(str()) });
+const outTopic = { id: str(), title: str(), url: str(), text: str() };
+const OUTPUT_SCHEMAS = {
+  analyze_molecule: obj({
+    formula: str(), elementalFormula: str('不分同位素的元素组成'), charge: int(), display: str('带电荷的分子式'), elements: T('object', '元素 → 个数'),
+    molecularWeight: num(), monoisotopicMass: num(), electrons: int('电子总数'), rings: int(), piBonds: num(), ringsPlusPi: num('图上直接数的环 + π 键，随画法变'),
+    unsaturation: num('不饱和度，只由分子式与电荷决定；可以是半整数或负数'), ok: bool('价键账没有 error'), issues: arr(outIssue), notes: arr(str()),
+    atoms: arr(optional(obj({ index: int(), el: str(), charge: int(), h: int() }), { map: int(), isotope: int(), lonePairs: num('主族原子才有'), unpaired: num('主族原子才有') })),
+  }),
+  check_reaction: optional(obj({
+    balanced: bool(), left: outSide, right: outSide, difference: T('object', '元素 → 右侧减左侧'), issues: arr(outIssue), reactants: int(), products: int(),
+  }), { agents: str() }),
+  classify_reaction: obj({
+    model: str(), label: T(['string', 'null'], '类别；拒判时为 null'), reason: T(['string', 'null'], '拒判原因；给出类别时为 null'),
+    candidates: arr(obj({ label: str(), score: num('不是概率') })), neighbors: arr(obj({ label: str(), reaction: str(), similarity: num() })),
+  }),
+  compare_molecules: obj({
+    tanimoto: num(), sameFormula: bool(), sameConnectivity: bool(), relationship: str(), delta: T('object', 'b 减 a 的差异'), a: outBrief, b: outBrief,
+  }),
+  check_stereochemistry: obj({
+    ok: bool('给了 inversion / retention 却没能判定时也是 false'), expect: str(), summary: T('object', '各类中心与双键的计数'),
+    centers: arr(T('object')), doubleBonds: arr(T('object')), issues: arr(T('object')),
+    balance: obj({ balanced: bool(), issues: arr(outIssue) }),
+  }),
+  verify_mechanism: optional(obj({
+    ok: bool('没有 error'), summary: outSummary, errors: arr(outCheck), warnings: arr(outCheck),
+    frames: arr(optional(obj({ frame: int('从 1 开始'), species: arr(str()) }), { title: str(), error: str() })), passed: arr(str()),
+  }), { coverage: T('object', '哪些核验真的做过') }),
+  balance_reaction: optional(obj({
+    status: str('already_balanced / balanced / completed / not_unique / impossible'),
+    solutions: arr(obj({ equation: str('带 * 的是补上的物种'), reactionSmiles: T(['string', 'null'], '按系数展开；含电子时为 null'), left: outBalanceSide, right: outBalanceSide })), note: str(),
+  }), { medium: T(['string', 'null']), nullity: int(), detail: str() }),
+  suggest_arrows: obj({
+    steps: arr(optional(obj({ ...outStep, reason: str(STEP_REASONS), ok: bool('推出了箭头，或带映射号的原子本来就没有变化') }), { ...outStepMore, verified: bool('把 arrows 放进这一帧后核验通过'), problems: arr(str()) })),
+    note: str(),
+  }),
+  draft_mechanism: obj({
+    spec: T('object', '机理规格草稿'), steps: arr(optional(obj({ ...outStep, status: str(STEP_REASONS) }), outStepMore)), reactingMaps: arr(int()),
+    unresolved: arr(int(), '没推出箭头的帧'), verify: obj({ ok: bool(), summary: outSummary }), note: str(),
+  }),
+  read_structure_file: optional(obj({ count: int(), structures: arr(T('object')), warnings: arr(T(['string', 'object'])) }), { file: str(), reader: str(), reaction: str() }),
+  search: obj({ results: arr(obj(outTopic)) }),
+  fetch: obj({ ...outTopic, metadata: T('object') }),
+};
+const TOOLS_WITH_OUTPUT = TOOLS.map(t => (Object.hasOwn(OUTPUT_SCHEMAS, t.name) ? { ...t, outputSchema: OUTPUT_SCHEMAS[t.name] } : t));
+// 协议版本是 YYYY-MM-DD，按字符串比较；没协商过（或 HTTP 没带版本头，按规范当成 2025-03-26）就不带 outputSchema
+const toolsFor = version => (version != null && version >= '2025-06-18' ? TOOLS_WITH_OUTPUT : TOOLS);
+
 const PROMPTS = [
   {
     name: 'draw_mechanism',
@@ -376,6 +517,56 @@ const fail = msg => ({ content: [{ type: 'text', text: msg }], isError: true });
 const isObj = x => x != null && typeof x === 'object' && !Array.isArray(x);
 const asList = x => (x == null ? [] : Array.isArray(x) ? x : [x]);
 const molOf = sp => (typeof sp === 'string' ? sp : isObj(sp) ? sp.smiles ?? sp.mol : undefined);
+
+// ───────── 参数检查 ─────────
+// tools/call 的参数先按该工具自己声明的 inputSchema 查一遍（type、enum、required），不合格就回 isError 说清楚哪里不对，模型可以照着改。
+// 以前不查：force: "false" 这个字符串会被当成真。null 与枚举参数的空字符串都当没传；不认识的参数不报错，在结果里提醒。
+// 没有歧义的写法照旧接受：spec 传 JSON 字符串、整数写成 "85"、数组只有一项时不加方括号
+const TYPE_NAME = { string: '字符串', boolean: '布尔值 true 或 false（不加引号）', integer: '整数', number: '数字', array: '数组', object: '对象' };
+const typeOk = (t, v) => (t === 'array' ? Array.isArray(v) : t === 'object' ? isObj(v) : t === 'integer' ? Number.isInteger(v) : t === 'number' ? Number.isFinite(v) : typeof v === t);
+const describeValue = v => {
+  if (Array.isArray(v)) return '数组';
+  if (isObj(v)) return '对象';
+  const text = JSON.stringify(v);
+  return `${typeof v === 'string' ? '字符串' : typeof v === 'number' ? '数字' : '布尔值'} ${text.length > 80 ? text.slice(0, 80) + '…' : text}`;
+};
+function normalizeArg(name, schema, v) {
+  if (schema.type === 'integer' && typeof v === 'string' && /^\s*-?\d+\s*$/.test(v)) return Number(v);
+  if (schema.type === 'array' && !Array.isArray(v)) return [normalizeArg(name, schema.items, v)];
+  return v;
+}
+function checkArg(name, schema, v) {
+  if (name === 'spec' && typeof v === 'string') return; // 交给 loadSpec 解析
+  if (!typeOk(schema.type, v)) throw new UserError(`${name} 必须是${TYPE_NAME[schema.type]}，收到${describeValue(v)}`);
+  if (schema.enum && !schema.enum.includes(v)) {
+    if (name === 'renderer' && v === 'nvkchem') return; // 远程模式不列出它；useNVKChem 会说明只支持本机
+    throw new UserError(`${name} 只能是 ${schema.enum.join(' / ')}，收到${describeValue(v)}`);
+  }
+  if (schema.items) v.forEach((x, i) => checkArg(`${name}[${i}]`, schema.items, x));
+}
+function checkArgs(tool, raw) {
+  const props = tool.inputSchema.properties || {}, out = { ...raw }, unknown = [];
+  for (const [k, v] of Object.entries(raw)) {
+    const schema = Object.hasOwn(props, k) ? props[k] : null;
+    if (v == null || (schema && schema.enum && v === '')) { delete out[k]; continue; }
+    if (!schema) { unknown.push(k); continue; }
+    out[k] = normalizeArg(k, schema, v);
+    checkArg(k, schema, out[k]);
+  }
+  const known = Object.keys(props).join('、') || '无';
+  const missing = (tool.inputSchema.required || []).filter(k => !Object.hasOwn(out, k));
+  if (missing.length) throw new UserError(`缺少必填参数 ${missing.join('、')}${unknown.length ? `；收到了不认识的参数 ${unknown.slice(0, 10).join('、')}` : ''}。${tool.name} 的参数：${known}`);
+  return { args: out, warning: unknown.length ? `忽略了不认识的参数 ${unknown.slice(0, 10).join('、')}。${tool.name} 的参数：${known}` : null };
+}
+// 提醒写进结构化结果（正文里的 JSON 跟着更新，两边保持一致）；结果是纯文本的工具就另加一段文字
+function addWarning(result, warning) {
+  const first = result.content[0];
+  if (isObj(result.structuredContent) && first?.type === 'text') {
+    const structuredContent = { ...result.structuredContent, argumentWarnings: [warning] };
+    return { ...result, content: [{ ...first, text: json(structuredContent) }, ...result.content.slice(1)], structuredContent };
+  }
+  return { ...result, content: [...result.content, { type: 'text', text: '提醒：' + warning }] };
+}
 
 // 取字符串参数并限制长度
 function strArg(a, k, max) {
@@ -447,7 +638,7 @@ function loadSpec(a) {
       text = fs.readFileSync(a.spec_path, 'utf8');
     } else throw new UserError('需要 spec、spec_json 或 spec_path 之一');
     if (text.length > LIMITS.specChars) throw tooBig(text.length);
-    spec = JSON.parse(text);
+    spec = JSON.parse(text.replace(/^\uFEFF/, '')); // 有些 Windows 编辑器会在 JSON 开头写 BOM
   }
   if (!isObj(spec)) throw new UserError('机理规格必须是 JSON 对象');
   checkSpecBudget(spec);
@@ -561,9 +752,12 @@ function cacheSet(key, value) {
 function assertOnline() {
   if (netOffline()) throw new UserError('当前处于离线模式（OCG_OFFLINE=1），已禁用外部化学服务查询');
 }
-async function fetchJson(url, opts = {}, allow404 = false) {
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), NET_TIMEOUT_MS);
+// opts.signal 是这次工具调用的取消信号：客户端取消后立刻断开，不等超时
+async function fetchJson(url, { signal, ...opts } = {}, allow404 = false) {
+  if (signal?.aborted) throw new UserError('请求已取消');
+  const ctl = new AbortController(), stop = () => ctl.abort();
+  const timer = setTimeout(stop, NET_TIMEOUT_MS);
+  signal?.addEventListener('abort', stop, { once: true });
   try {
     const res = await fetch(url, {
       ...opts,
@@ -581,10 +775,12 @@ async function fetchJson(url, opts = {}, allow404 = false) {
     return data;
   } catch (e) {
     if (e instanceof UserError) throw e;
+    if (signal?.aborted) throw new UserError('请求已取消');
     if (e && e.name === 'AbortError') throw new UserError(`外部化学服务请求超时（>${NET_TIMEOUT_MS} ms）：${url}`);
     throw new UserError(`无法连接外部化学服务：${e && e.message ? e.message : e}`);
   } finally {
     clearTimeout(timer);
+    signal?.removeEventListener('abort', stop);
   }
 }
 const pickSmiles = p => (p ? (p.IsomericSMILES || p.SMILES || p.ConnectivitySMILES || p.CanonicalSMILES || '') : '');
@@ -601,19 +797,20 @@ const GHS_ZH = {
   'Acute Toxic': '急性毒性', Oxidizer: '氧化性', 'Environmental Hazard': '环境危害',
   Explosive: '爆炸性', 'Compressed Gas': '压缩气体',
 };
-async function pubchemProps(query, queryType) {
+async function pubchemProps(query, queryType, signal) {
   const key = `pc:${queryType}:${query}`;
   const hit = cacheGet(key);
   if (hit !== undefined) return hit;
   let data;
   if (queryType === 'smiles') {
     data = await fetchJson(`${pubchemBase()}/pug/compound/smiles/property/${PROP_FIELDS}/JSON`, {
+      signal,
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: 'smiles=' + encodeURIComponent(query),
     }, true);
   } else {
-    data = await fetchJson(`${pubchemBase()}/pug/compound/${queryType}/${encodeURIComponent(query)}/property/${PROP_FIELDS}/JSON`, {}, true);
+    data = await fetchJson(`${pubchemBase()}/pug/compound/${queryType}/${encodeURIComponent(query)}/property/${PROP_FIELDS}/JSON`, { signal }, true);
   }
   const prop = data?.PropertyTable?.Properties?.[0] || null;
   return cacheSet(key, prop);
@@ -651,6 +848,57 @@ function parseGhsSections(record) {
   };
 }
 
+const BALANCE_NOTE = '只保证元素、同位素与电荷守恒，不说明反应会这样发生。added: true（equation 里带 *）的物种是建议补上的，请按化学判断；多个 solutions 是并列候选。';
+const ARROW_REASONS = {
+  unique: '只有一种写法能解释这一步的全部变化',
+  ambiguous: '不止一种写法对得上，给出的是按常见推电子习惯排在最前的一种，其余见 alternatives',
+  no_change: '带映射号的原子在这两帧之间没有变化，不需要弯箭头；没有映射号的原子不参与比较',
+  unmapped: '有原子与未编号的原子或隐含氢之间的键变了：先给参与变化的原子（含转移的 H，写成 [H:n]）加映射号，见 unmapped',
+  not_conserved: '出发与到达的电子数不等：两帧之间电子不守恒，或有带映射号的原子离开了画面',
+  no_single_step: '电子一步挪不到位：两帧之间多半缺一个中间体',
+  too_complex: '这一步的变化太多，没有排完：请拆成几帧',
+};
+const MAX_ALTERNATIVES = 5;
+// core 给的一步建议 → 结果里的写法：说明原因，其余写法只带前几种
+const arrowStep = (frame, reason, { arrows, alternatives, unmapped, detail, warnings }) => ({
+  frame, reason, message: ARROW_REASONS[reason] || detail || reason, arrows,
+  alternatives: alternatives.slice(0, MAX_ALTERNATIVES), alternativesTotal: alternatives.length,
+  ...(unmapped?.length ? { unmapped } : {}), ...(detail ? { detail } : {}), ...(warnings?.length ? { warnings } : {}),
+});
+
+// ───────── MOL / SDF / RXN：内置解析器 ─────────
+const accounts = smiles => {
+  try { const x = analyze(smiles); return { display: x.display, ok: x.ok, unsaturation: x.unsaturation, issues: x.issues.filter(i => i.level === 'error') }; }
+  catch (e) { return { error: e.message }; }
+};
+const clip = (s, n) => (s.length > n ? s.slice(0, n) + '…' : s);
+const chargeText = q => (q ? (q > 0 ? '+' : '-') + (Math.abs(q) > 1 ? Math.abs(q) : '') : ''); // 与 ChemDraw 工具包给的分子式同一写法：H4N+、Ca+2
+function readStructureText(text, format) {
+  const r = readStructure(text, { ...(format ? { format } : {}), tolerant: true }); // tolerant：SDF 里一条坏记录不拖垮整份文件
+  const records = r.records.slice(0, LIMITS.structures), warnings = [], noStereo = [];
+  if (r.records.length > records.length) warnings.push(`共 ${r.records.length} 个结构，只读了前 ${records.length} 个`);
+  const structures = records.map((x, i) => {
+    const index = i + 1, head = { index, ...(x.role ? { role: x.role } : {}), ...(x.name ? { label: x.name } : {}) };
+    if (x.error || !x.smiles) { warnings.push(`第 ${index} 个结构没读出来：${x.error}`); return { ...head, error: x.error }; }
+    const mol = toMol(x.smiles), a = analyze(mol), data = Object.entries(x.data || {});
+    if (mol.atoms.length <= LIMITS.atoms && !/[@/\\]/.test(x.smiles) && descriptors(mol).stereocenters.totalStereocenters) noStereo.push(index);
+    if (x.notes?.length) warnings.push(`第 ${index} 个结构：${x.notes.join('；')}`);
+    return {
+      ...head, smiles: x.smiles, formula: a.formula + chargeText(a.charge), mw: a.molecularWeight, exact_mass: a.monoisotopicMass, ocg: accounts(x.smiles),
+      ...(data.length ? { data: Object.fromEntries(data.map(([k, v]) => [k, clip(String(v), 500)])) } : {}),
+    };
+  });
+  if (!structures.length) throw new UserError('文本里没有结构');
+  if (structures.every(x => x.error)) throw new UserError(`一个结构也没读出来。${warnings.join('；')}`);
+  if (noStereo.length) warnings.push(`第 ${noStereo.slice(0, 30).join('、')} 个结构有立体中心或可顺反的双键；内置解析器只读连接方式，SMILES 里没有构型`);
+  const out = { count: structures.length, structures, warnings, reader: 'ocg' };
+  if (r.reaction) {
+    const b = checkReaction(r.reaction);
+    Object.assign(out, { reaction: r.reaction, balance: { balanced: b.balanced, issues: b.issues } });
+  }
+  return out;
+}
+
 const HANDLERS = {
   analyze_molecule: a => ok(analyze(strArg(a, 'smiles', LIMITS.smiles))),
   analyze_functional_groups: a => {
@@ -666,7 +914,7 @@ const HANDLERS = {
     if (mB.atoms.length > LIMITS.atoms) throw new UserError(`smiles_b：有 ${mB.atoms.length} 个原子，超过单个分子上限 ${LIMITS.atoms}`);
     return ok(compareMolecules(mA, mB));
   },
-  name_to_smiles: async a => {
+  name_to_smiles: async (a, _deadline, signal) => {
     assertOnline();
     const name = strArg(a, 'name', 300).trim();
     if (!name) throw new UserError('name 不能为空');
@@ -680,7 +928,7 @@ const HANDLERS = {
     let opsinErr = null;
     if (source !== 'pubchem') {
       try {
-        const od = await fetchJson(`${opsinBase()}/${encodeURIComponent(name)}.json`, {}, true);
+        const od = await fetchJson(`${opsinBase()}/${encodeURIComponent(name)}.json`, { signal }, true);
         if (od && od.status === 'SUCCESS' && (od.stdSMILES || od.smiles)) {
           const smiles = od.stdSMILES || od.smiles;
           result = { query: name, source: 'opsin', smiles, inchi: od.inchi || null, stdinchikey: od.stdinchikey || null, localAnalysis: safeAnalyze(smiles) };
@@ -691,7 +939,7 @@ const HANDLERS = {
       }
     }
     if (!result && source !== 'opsin') {
-      const prop = await pubchemProps(name, 'name');
+      const prop = await pubchemProps(name, 'name', signal);
       if (prop && pickSmiles(prop)) {
         const smiles = pickSmiles(prop);
         result = {
@@ -709,7 +957,7 @@ const HANDLERS = {
     if (!result) throw new UserError(`未能解析化合物名称 “${name}”${opsinErr ? `（OPSIN：${opsinErr}）` : ''}`);
     return ok(cacheSet(key, result));
   },
-  lookup_compound: async a => {
+  lookup_compound: async (a, _deadline, signal) => {
     assertOnline();
     const q = strArg(a, 'query', LIMITS.smiles).trim();
     if (!q) throw new UserError('query 不能为空');
@@ -720,13 +968,13 @@ const HANDLERS = {
     const cached = cacheGet(key);
     if (cached) return ok({ ...cached, cached: true });
 
-    const prop = await pubchemProps(q, qt);
+    const prop = await pubchemProps(q, qt, signal);
     if (!prop) throw new UserError(`PubChem 未找到化合物：${q}（类型 ${qt}）`);
     let synonyms = [];
     try {
-      const syn = await fetchJson(`${pubchemBase()}/pug/compound/cid/${prop.CID}/synonyms/JSON`, {}, true);
+      const syn = await fetchJson(`${pubchemBase()}/pug/compound/cid/${prop.CID}/synonyms/JSON`, { signal }, true);
       synonyms = (syn?.InformationList?.Information?.[0]?.Synonym || []).slice(0, 10);
-    } catch {}
+    } catch (e) { if (signal?.aborted) throw e; } // 取消时不能把缺了别名的结果存进缓存
     const smiles = pickSmiles(prop);
     let localGroups = null;
     if (smiles) {
@@ -756,7 +1004,7 @@ const HANDLERS = {
     };
     return ok(cacheSet(key, out));
   },
-  get_compound_safety: async a => {
+  get_compound_safety: async (a, _deadline, signal) => {
     assertOnline();
     const q = strArg(a, 'query', LIMITS.smiles).trim();
     if (!q) throw new UserError('query 不能为空');
@@ -770,12 +1018,12 @@ const HANDLERS = {
     let cid = qt === 'cid' ? +q : null;
     let iupacName = null;
     if (!cid) {
-      const prop = await pubchemProps(q, qt);
+      const prop = await pubchemProps(q, qt, signal);
       if (!prop || !prop.CID) throw new UserError(`PubChem 未找到化合物：${q}`);
       cid = prop.CID;
       iupacName = prop.IUPACName || null;
     }
-    const ghs = await fetchJson(`${pubchemBase()}/pug_view/data/compound/${cid}/JSON/?heading=GHS+Classification`, {}, true);
+    const ghs = await fetchJson(`${pubchemBase()}/pug_view/data/compound/${cid}/JSON/?heading=GHS+Classification`, { signal }, true);
     const safetyUrl = `https://pubchem.ncbi.nlm.nih.gov/compound/${cid}#section=Safety-and-Hazards`;
     if (!ghs || !ghs.Record) {
       const empty = { cid, iupacName, foundGhs: false, signal: null, pictograms: [], hazardStatements: [], precautionaryCodes: [], safetyUrl, note: 'PubChem 暂无该化合物的 GHS 分类记录' };
@@ -785,7 +1033,7 @@ const HANDLERS = {
     const out = { cid, title: ghs.Record.RecordTitle || iupacName || null, foundGhs: !!(parsed.signal || parsed.pictograms.length || parsed.hazardStatements.length), ...parsed, safetyUrl };
     return ok(cacheSet(key, out));
   },
-  search_similar_compounds: async a => {
+  search_similar_compounds: async (a, _deadline, signal) => {
     assertOnline();
     const smiles = strArg(a, 'smiles', LIMITS.smiles).trim();
     const queryMol = toMol(smiles);
@@ -799,13 +1047,14 @@ const HANDLERS = {
     if (cached) return ok({ ...cached, cached: true });
 
     const idData = await fetchJson(`${pubchemBase()}/pug/compound/fastsimilarity_2d/smiles/cids/JSON?Threshold=${thr}&MaxRecords=${maxR}`, {
+      signal,
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: 'smiles=' + encodeURIComponent(smiles),
     }, true);
     const cids = (idData?.IdentifierList?.CID || []).filter(c => Number.isInteger(c) && c > 0).slice(0, maxR);
     if (!cids.length) return ok(cacheSet(key, { query: smiles, threshold: thr, count: 0, results: [] }));
-    const propsData = await fetchJson(`${pubchemBase()}/pug/compound/cid/${cids.join(',')}/property/IUPACName,MolecularFormula,MolecularWeight,SMILES,ConnectivitySMILES,XLogP,TPSA/JSON`, {}, true);
+    const propsData = await fetchJson(`${pubchemBase()}/pug/compound/cid/${cids.join(',')}/property/IUPACName,MolecularFormula,MolecularWeight,SMILES,ConnectivitySMILES,XLogP,TPSA/JSON`, { signal }, true);
     const props = propsData?.PropertyTable?.Properties || [];
     const results = props.map(p => {
       const hitSmi = pickSmiles(p);
@@ -825,7 +1074,6 @@ const HANDLERS = {
     });
     return ok(cacheSet(key, { query: smiles, threshold: thr, count: results.length, results }));
   },
-  analyze_molecule: a => ok(analyze(strArg(a, 'smiles', LIMITS.smiles))),
   render_structure: async (a, deadline) => {
     const nvk = useNVKChem(a.renderer);
     const smiles = strArg(a, 'smiles', LIMITS.smiles);
@@ -839,17 +1087,26 @@ const HANDLERS = {
     const mol = toMol(smiles);
     if (mol.atoms.length > LIMITS.atoms) throw new UserError(`smiles：有 ${mol.atoms.length} 个原子，超过单个分子上限 ${LIMITS.atoms}`);
     const { display, molecularWeight, ok: valid, issues } = analyze(mol);
-    const highlight = a.highlight ? Object.fromEntries(String(a.highlight).split(',').map(s => s.trim().split(':')).filter(x => x[0]).map(([k, v]) => [+k, v || 'purple'])) : undefined;
+    // 映射号不在分子里只提醒（没编号的分子照样画出来），写错格式或颜色才报错
+    const warnings = [];
+    const highlight = parseHighlight(a.highlight, mol, { onMissing: m => warnings.push(m) });
     const opts = { highlight, showMaps: !!a.show_maps, lonePairs: a.lone_pairs === false ? false : undefined };
     const rendererWarnings = [];
     if (nvk) opts.onWarning = message => rendererWarnings.push({ message });
     const svg = nvk ? (await import('./nvkchem.mjs')).renderNVKMolecule(mol, opts, deadline) : standaloneSVG(renderMolecule(mol, opts));
     const res = { svg, analysis: { display, molecularWeight, ok: valid, issues } };
+    if (warnings.length) res.warnings = warnings;
     if (nvk) Object.assign(res, { renderer: 'nvkchem', rendererWarnings });
     if (out) { writeOut(out, res.svg, a.overwrite === true); res.saved = out; }
     return ok(res);
   },
   check_reaction: a => ok(checkReaction(strArg(a, 'reaction', LIMITS.reaction))),
+  balance_reaction: a => {
+    const reaction = strArg(a, 'reaction', LIMITS.reaction), sides = reaction.split('>');
+    if (sides.length === 3 && !(sides[0].trim() && sides[2].trim())) throw new UserError('配平需要反应两侧都至少写一个物种');
+    const r = balanceReaction(reaction, { medium: a.medium ?? null, extra: a.extra !== false });
+    return ok({ ...r, note: r.note ?? BALANCE_NOTE });
+  },
   classify_reaction: async a => {
     const { classify } = await import('./research.mjs');
     return ok(classify(strArg(a, 'reaction', LIMITS.reaction)));
@@ -900,7 +1157,12 @@ const HANDLERS = {
       res.path = out;
       res.url = 'file://' + out;
     }
-    const wantHtml = a.return_html ?? !WRITABLE;
+    // 没写成文件又不附 HTML，调用方就什么也拿不到：这时总是附上，并说明忽略了什么
+    if (!out) {
+      const ignored = [a.output_path && 'output_path（远程模式不写文件）', a.return_html === false && 'return_html: false'].filter(Boolean);
+      if (ignored.length) res.warnings = [`已忽略 ${ignored.join(' 与 ')}；HTML 附在结果里`];
+    }
+    const wantHtml = !out || a.return_html === true;
     const result = ok(res);
     if (wantHtml) result.content.push({ type: 'text', text: html });
     return result;
@@ -946,26 +1208,64 @@ const HANDLERS = {
         res.check = bridge.checkCDXML(tmp, expected, { deadline });
       } finally { fs.rmSync(dir, { recursive: true, force: true }); }
     }
+    const wantText = a.return_cdxml ?? !out, onlyCopy = !out && !a.check; // 没写文件也没核对：文本是唯一的产出
+    if (!out) {
+      const ignored = [a.output_path && 'output_path（远程模式不写文件）', !wantText && onlyCopy && 'return_cdxml: false'].filter(Boolean);
+      if (ignored.length) res.warnings = [`已忽略 ${ignored.join(' 与 ')}${wantText || onlyCopy ? '；CDXML 附在结果里' : ''}`];
+    }
     const result = ok(res);
-    if (a.return_cdxml ?? !out) result.content.push({ type: 'text', text: cdxml });
+    if (wantText || onlyCopy) result.content.push({ type: 'text', text: cdxml });
     return res.check && !res.check.ok ? { ...result, isError: true } : result;
   },
+  suggest_arrows: a => {
+    const spec = loadSpec(a), bad = validateSpec({ title: 'arrows', ...spec });
+    if (bad.length) throw new UserError('规格格式有误：' + bad.slice(0, 5).join('；'));
+    const last = spec.frames.length - 1;
+    if (last < 1) throw new UserError('至少要有两帧才能推弯箭头');
+    if (a.frame != null && (a.frame < 1 || a.frame > last)) throw new UserError(`frame 必须在 1–${last} 之间（最后一帧后面没有下一帧），收到 ${a.frame}`);
+    let note;
+    const steps = (a.frame != null ? [a.frame] : spec.frames.slice(1).map((_, i) => i + 1)).map(k => {
+      const r = suggestArrows({ ...spec.frames[k - 1], checkArrows: true }, spec.frames[k]);
+      note = r.note;
+      return { ...arrowStep(k, r.reason, r), ok: r.ok, ...(r.verify ? { verified: r.verify.ok, problems: r.verify.problems } : {}) };
+    });
+    return ok({ steps, note });
+  },
+  draft_mechanism: a => {
+    const chain = strArg(a, 'reaction', LIMITS.chain);
+    checkSpecBudget({ frames: chain.split('>>').map(x => ({ species: x.split('.') })) });
+    const d = draftMechanism(chain, { title: a.title });
+    return ok({
+      ...d, steps: d.steps.map(({ frame, status, ...x }) => { const { reason, ...step } = arrowStep(frame, status, x); return { status, ...step }; }),
+      unresolved: d.steps.filter(x => x.status !== 'unique' && x.status !== 'ambiguous').map(x => x.frame),
+      note: d.note + '标题、讲解与分层是占位内容，写完再用 verify_mechanism 核验。',
+    });
+  },
   read_structure_file: async (a, deadline) => {
-    if (HTTP_MODE) throw new UserError('read_structure_file 只支持本机 stdio 模式');
+    if (a.path != null && HTTP_MODE) throw new UserError('path 只支持本机 stdio 模式；远程请把 MOL / SDF / RXN 内容放在 text 里');
+    if ((a.path != null) === (a.text != null)) throw new UserError('path 与 text 二选一：path 是文件路径，text 是 MOL / SDF / RXN 的内容');
+    if (a.text != null) return ok(readStructureText(strArg(a, 'text', LIMITS.structureText), a.format));
     const p = strArg(a, 'path', 4096);
     const file = path.isAbsolute(p) ? p : path.resolve(outputDir(), p);
-    if (!fs.existsSync(file)) throw new UserError('文件不存在：' + file);
+    const st = fs.statSync(file, { throwIfNoEntry: false });
+    if (!st) throw new UserError('文件不存在：' + file);
+    if (!st.isFile()) throw new UserError('不是普通文件：' + file);
+    const ext = path.extname(file).toLowerCase(), format = { '.mol': 'mol', '.sdf': 'sdf', '.sd': 'sdf', '.rxn': 'rxn' }[ext];
+    const readHere = () => {
+      if (st.size > LIMITS.structureText * 2) throw new UserError(`文件有 ${st.size} 字节，太大；请拆小`);
+      return ok({ file, ...readStructureText(fs.readFileSync(file, 'utf8'), format) });
+    };
     const bridge = await import('./chemdraw.mjs');
-    const r = bridge.inspectFile(file, { deadline });
-    const structures = (r.structures || []).map(s => {
-      let ocg = null;
-      if (s.smiles) {
-        try { const x = analyze(s.smiles); ocg = { display: x.display, ok: x.ok, unsaturation: x.unsaturation, issues: x.issues.filter(i => i.level === 'error') }; }
-        catch (e) { ocg = { error: e.message }; }
-      }
-      return { ...s, ocg };
-    });
-    return ok({ file, count: structures.length, structures, warnings: r.warnings || [] });
+    // RXN 只有内置解析器认识；.mol / .sdf 在装了 ChemDraw Skill 时仍由它读（多给 InChIKey），没装就用内置解析器
+    if (format === 'rxn' || (format && !bridge.cdxScript())) return readHere();
+    let r;
+    try { r = bridge.inspectFile(file, { deadline }); }
+    catch (e) {
+      if (!format) throw e;
+      try { return readHere(); } catch (own) { throw new UserError(`${errText(own)}；ChemDraw 工具包也没读出来：${clip(e.message, 300)}`); }
+    }
+    const structures = (r.structures || []).map(x => ({ ...x, ocg: x.smiles ? accounts(x.smiles) : null }));
+    return ok({ file, count: structures.length, structures, warnings: r.warnings || [], reader: 'chemdraw-skill' });
   },
   list_topics: () => ok({ site: CATALOG.site, topics: CATALOG.topics.map(({ id, title, summary, url, verification, hasSpec }) => ({ id, title, summary, url, verification, hasSpec })) }),
   get_topic: a => {
@@ -987,8 +1287,8 @@ const HANDLERS = {
 
 // 跑一个工具：任何异常都变成 isError 结果（UserError / ChemError 的说明原样交给用户）
 const errText = e => (e && e.name === 'ChemError' ? '化学错误：' : e instanceof SyntaxError ? 'JSON 解析失败：' : '') + (e && e.message != null ? e.message : String(e));
-async function runTool(name, a, deadline = Date.now() + TOOL_TIMEOUT_MS) {
-  try { return await HANDLERS[name](a, deadline); }
+async function runTool(name, a, { deadline = Date.now() + TOOL_TIMEOUT_MS, signal } = {}) {
+  try { return await HANDLERS[name](a, deadline, signal); }
   catch (e) { return fail(errText(e)); }
 }
 
@@ -1002,7 +1302,7 @@ function workerMain() {
       return;
     }
     deferredWrites = [];
-    const result = await runTool(msg.name, isObj(msg.args) ? msg.args : {}, msg.deadline);
+    const result = await runTool(msg.name, isObj(msg.args) ? msg.args : {}, { deadline: msg.deadline });
     const writes = result && result.isError ? [] : deferredWrites;
     deferredWrites = null;
     try { parentPort.postMessage({ id, result, writes }); }
@@ -1073,6 +1373,7 @@ function onWorkerMessage(st, m) {
   st.w.unref?.();
   pool.idle.push(st);
   let result = m.result;
+  if (job.cancelled) { pump(); return; } // 客户端早就取消了：不写文件、不回应
   // worker 记下的写文件在这里真正执行（writeOut 会再查一遍目标，期间被别人建出来的文件照样不覆盖）
   try { for (const x of Array.isArray(m.writes) ? m.writes : []) writeOut(x.p, x.data, x.overwrite === true); }
   catch (e) { result = fail(errText(e)); }
@@ -1139,11 +1440,51 @@ function pump() {
   }
 }
 
-// 工具调用的总入口：重计算工具交给 worker，其余（读目录、说明）直接在主线程里跑
-function callTool(name, a) {
-  if (IS_WORKER || !HEAVY.has(name) || pool.off) return runTool(name, a);
-  if (pool.queue.length >= LIMITS.queue) return Promise.resolve(fail(`服务器正忙：已有 ${pool.queue.length} 个计算在排队，请稍后再试`));
-  return new Promise(resolve => { pool.queue.push({ id: ++pool.seq, name, args: a, resolve }); pump(); });
+// 取消一个重计算调用：还在排队就拿掉；正在算就终止那个线程（写文件都推迟到主线程，不会留下半个文件）。
+// 线程真正退出之前仍占着名额，反复“调用再取消”不会越积越多。
+// 正等着 Python 子进程的调用终止不了（spawnSync 是同步的），硬停还会漏掉临时文件夹：让它在自己的时限内跑完，结果丢掉、不写文件
+const waitsForPython = ({ name, args: a }) => name === 'check_stereochemistry' || name === 'research_reaction' || (name === 'read_structure_file' && a.path != null) || a.check === true || a.renderer === 'nvkchem';
+function cancelJob(job) {
+  job.cancelled = true;
+  const q = pool.queue.indexOf(job);
+  if (q >= 0) pool.queue.splice(q, 1);
+  if (!waitsForPython(job)) for (const st of pool.all) if (st.job === job) {
+    clearTimeout(job.timer);
+    st.job = null;
+    st.killed = true;
+    st.w.unref?.();
+    Promise.resolve().then(() => st.w.terminate()).catch(() => {}).finally(() => { if (pool.all.delete(st)) pump(); });
+  }
+  job.resolve(null);
+}
+
+// 联网查询的并发上限（只在 stdio：HTTP 本来就是各请求各跑）
+const net = { active: 0, waiting: [] };
+async function callNetTool(name, a, signal) {
+  if (net.active >= NET_PARALLEL) {
+    const turn = await new Promise(resolve => {
+      net.waiting.push(resolve);
+      signal?.addEventListener('abort', () => { const i = net.waiting.indexOf(resolve); if (i >= 0) { net.waiting.splice(i, 1); resolve(false); } }, { once: true });
+    });
+    if (!turn) return null; // 还没轮到就被取消了，没占名额
+  } else net.active++;
+  try { return await runTool(name, a, { signal }); }
+  finally { const next = net.waiting.shift(); if (next) next(true); else net.active--; } // 名额直接转给下一个
+}
+
+// 工具调用的总入口：重计算工具交给 worker，其余（读目录、说明、联网查询）在主线程里跑。被取消的调用返回 null
+function callTool(name, a, signal) {
+  if (IS_WORKER) return runTool(name, a);
+  if (NET_TOOLS.has(name) && !HTTP_MODE) return callNetTool(name, a, signal);
+  if (!HEAVY.has(name) || pool.off) return runTool(name, a, { signal });
+  // stdio 只有一个客户端，发来多少就排多少（以前逐条处理时也是全部收下）；HTTP 要挡住无限排队
+  if (HTTP_MODE && pool.queue.length >= LIMITS.queue) return Promise.resolve(fail(`服务器正忙：已有 ${pool.queue.length} 个计算在排队，请稍后再试`));
+  return new Promise(resolve => {
+    const job = { id: ++pool.seq, name, args: a, resolve };
+    signal?.addEventListener('abort', () => cancelJob(job), { once: true });
+    pool.queue.push(job);
+    pump();
+  });
 }
 
 // stdio 收尾：所有调用都处理完了，关掉空闲的 worker（unref 不可靠的运行时里也能自然退出）
@@ -1181,7 +1522,7 @@ function promptMessages(name, a = {}) {
           type: 'text',
           text: `请为以下有机实验准备预习计量与安全检查表：「${reaction}」：
 1. 用 name_to_smiles 与 lookup_compound 解析各反应物、溶剂与产物的 SMILES 和分子量。
-2. 用 check_reaction 核对化学反应式左右两端的元素、电荷与电子守恒（标出需要补充的副产物或催化剂）。
+2. 用 check_reaction 核对化学反应式左右两端的元素、电荷与电子守恒；缺副产物或系数时用 balance_reaction，补上的物种要标明是建议。
 3. 对每个试剂调用 get_compound_safety 获取 PubChem GHS 信号词、象形图、H 危险说明与 P 防范代码，汇总成实验安全注意事项表（不要编造未查到的 SDS 数据）。`,
         },
       }],
@@ -1197,13 +1538,13 @@ function promptMessages(name, a = {}) {
         text: `请把下面的反应画成 Organic Chemistry Graph 机理页：${a.reaction || '（未给出）'}${a.level ? `；读者：${a.level}` : ''}。
 步骤：
 1. 调用 get_style_guide 读规则与规格格式。
-2. 先用 analyze_molecule 逐个核对起始物、中间体、产物的 SMILES；用 check_reaction 核对总反应守恒。不饱和度只由分子式和电荷决定：同一物种换一种共振式不会变，加 / 去质子也不改变它。
-3. 写机理规格：每帧列出体系里全部物种，参与成键变化的原子（含转移的 H，写成 [H:n]）都加映射号；要推电子的芳环写成凯库勒式（如 C1=CC=CC=C1）。
+2. 先用 analyze_molecule 逐个核对起始物、中间体、产物的 SMILES；用 check_reaction 核对总反应守恒，不守恒时用 balance_reaction 看差什么。不饱和度只由分子式和电荷决定：同一物种换一种共振式不会变，加 / 去质子也不改变它。
+3. 写机理规格（可以先把各步写成带映射号的 帧1>>帧2>>帧3，用 draft_mechanism 起草，再补标题与讲解）：每帧列出体系里全部物种，参与成键变化的原子（含转移的 H，写成 [H:n]）都加映射号；要推电子的芳环写成凯库勒式（如 C1=CC=CC=C1）。
    弯箭头 = 一对电子的流向：from 是电子现在的位置（原子 = 孤对 / 负电荷，键 [A, B] = 成键电子），to 是去处（原子 = 成为该原子的孤对，键位置 [P, X] = 成为 P–X 键）。
    - 键 [A, B] 的电子去与别的原子 X 成键，必须写 to: [B, X]：先写源键中与 X 成新键的那一端，再写 X。例：丙烯 C1=C2 的 π 电子进攻 HBr 的 H3、H 加到 C1（马氏）：{"from": ["ene:1", "ene:2"], "to": ["ene:1", "hbr:3"]}。写成 to: "hbr:3" 有歧义，核验直接报错（不按画面远近猜）。
    - 异裂：键 [A, B] → A，表示电子对留给 A（离去基团那一端）。
    - 核验会逐个映射原子对照箭头推出的键级与非键电子变化，所以电子给哪一端要写对；只换共振式、确实不需要箭头的帧写 checkArrows: false 并在 caption 里说明。
-4. 调用 verify_mechanism，逐条修正 error 直到全部通过。
+4. 调用 verify_mechanism，逐条修正 error 直到全部通过；弯箭头拿不准时用 suggest_arrows 对照，它只保证与画出的两帧自洽，机理对不对仍要按文献或教材判断。
 5. 调用 build_mechanism_page 生成页面，告诉我路径与核验结果（同名文件已存在时先问我，再传 overwrite: true）。
 分清：用户原图 / 精确（脚本核验）/ 文献 / 教学示意；术语中英对照。`,
       },
@@ -1230,7 +1571,27 @@ const rpcError = (id, code, message) => ({ jsonrpc: '2.0', id: id ?? null, error
 const rpcResult = (id, result) => ({ jsonrpc: '2.0', id, result });
 const validId = v => typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v));
 
-async function handle(msg) {
+// 连接上下文：stdio 整个进程一个，旧版 SSE 每条连接一个，无状态的 /mcp 每个请求一个。
+// version 是协商到的协议版本；calls 是还没答复的 tools/call（请求 id → AbortController），供 notifications/cancelled 查找。
+// /mcp 不同客户端的 id 会重复，又没有会话可以区分，所以不登记（calls 为 null）：按规范，取消通知可以忽略
+const newContext = (version = null, calls = new Map()) => ({ version, calls });
+function openCall(ctx, msg) {
+  if (!ctx.calls || !isObj(msg) || msg.method !== 'tools/call' || !validId(msg.id)) return null;
+  const ctl = new AbortController();
+  ctx.calls.set(msg.id, ctl);
+  return ctl;
+}
+const closeCall = (ctx, msg, ctl) => { if (ctl && ctx.calls.get(msg.id) === ctl) ctx.calls.delete(msg.id); };
+function cancelCall(ctx, params) {
+  const ctl = ctx.calls && isObj(params) && ctx.calls.get(params.requestId);
+  if (!ctl) return; // 不认识、已经答复、格式不对的取消通知：忽略
+  const reason = typeof params.reason === 'string' ? '：' + params.reason.replace(/[\x00-\x1f\x7f]+/g, ' ').slice(0, 200) : '';
+  log(`客户端取消了请求 ${JSON.stringify(params.requestId).slice(0, 80)}${reason}`);
+  ctl.abort();
+}
+
+// 返回要回的消息；通知、被取消的请求返回 null
+async function handle(msg, ctx, signal) {
   if (!isObj(msg)) return rpcError(null, -32600, 'Invalid Request：每条消息必须是 JSON 对象');
   // 是不是通知只看有没有 id 这个成员（JSON-RPC 2.0）；id: null 不是通知
   const hasId = Object.hasOwn(msg, 'id');
@@ -1242,7 +1603,11 @@ async function handle(msg) {
   if (msg.jsonrpc !== '2.0') return rpcError(replyId, -32600, 'Invalid Request：jsonrpc 必须是 "2.0"');
   if (hasId && !validId(msg.id)) return rpcError(null, -32600, msg.id === null ? 'Invalid Request：id 不能为 null（不需要回应的通知请省略 id）' : 'Invalid Request：id 必须是字符串或数字');
   const { id, method } = msg;
-  if (method.startsWith('notifications/')) return hasId ? rpcError(id, -32600, `Invalid Request：${method} 是通知，不能带 id`) : null;
+  if (method.startsWith('notifications/')) {
+    if (hasId) return rpcError(id, -32600, `Invalid Request：${method} 是通知，不能带 id`);
+    if (method === 'notifications/cancelled') cancelCall(ctx, msg.params);
+    return null;
+  }
   if (!hasId) return null; // 没有 id 的就是通知：不回应，请求类方法也不执行
   const params = msg.params ?? {};
   if (!isObj(params)) return rpcError(id, -32602, 'Invalid params：params 必须是对象');
@@ -1251,23 +1616,32 @@ async function handle(msg) {
     switch (method) {
       case 'initialize': {
         const v = SUPPORTED.includes(params.protocolVersion) ? params.protocolVersion : SUPPORTED[0];
+        ctx.version = v;
         result = {
           protocolVersion: v,
           capabilities: { tools: { listChanged: false }, prompts: { listChanged: false }, resources: { listChanged: false, subscribe: false }, logging: {} },
           serverInfo: { name: NAME, title: 'Organic Chemistry Graph｜有机化学图解', version: VERSION },
-          instructions: '有机化学机理图解、化学信息学分析与开源化学查询。写结构前用 analyze_molecule 核对 SMILES、analyze_functional_groups 查官能团/TPSA/IR/pKa、compare_molecules 对比两个结构；名称/文献物化/GHS 安全可用 name_to_smiles（OPSIN+PubChem）、lookup_compound、get_compound_safety、search_similar_compounds（OCG_OFFLINE=1 时禁用联网）。画机理先读 get_style_guide（弯箭头 from = 电子现在的位置，to = 去处；键 [A, B] 的电子去与别的原子 X 成键写 to: [B, X]），再写规格 → verify_mechanism 改到全部通过 → build_mechanism_page。查已有专题用 list_topics / search / fetch。',
+          instructions: '有机化学机理图解、化学信息学分析与开源化学查询。写结构前用 analyze_molecule 核对 SMILES、analyze_functional_groups 查官能团/TPSA/IR/pKa、compare_molecules 对比两个结构；名称/文献物化/GHS 安全可用 name_to_smiles（OPSIN+PubChem）、lookup_compound、get_compound_safety、search_similar_compounds（OCG_OFFLINE=1 时禁用联网）。画机理先读 get_style_guide（弯箭头 from = 电子现在的位置，to = 去处；键 [A, B] 的电子去与别的原子 X 成键写 to: [B, X]），再写规格（有映射反应 SMILES 时可用 draft_mechanism 起草，缺箭头时用 suggest_arrows）→ verify_mechanism 改到全部通过 → build_mechanism_page。反应式缺小分子或要系数时用 balance_reaction；手上是 MOL / SDF / RXN 内容时用 read_structure_file 的 text。查已有专题用 list_topics / search / fetch。',
         };
         break;
       }
       case 'ping': result = {}; break;
-      case 'tools/list': result = { tools: TOOLS }; break;
+      case 'tools/list': result = { tools: toolsFor(ctx.version) }; break;
       case 'tools/call': {
         // 只认 HANDLERS 自己的属性：'constructor'、'toString' 之类继承来的成员不是工具
         const h = typeof params.name === 'string' && Object.hasOwn(HANDLERS, params.name) ? HANDLERS[params.name] : null;
         if (!h) return rpcError(id, -32602, `Unknown tool: ${params.name}`);
-        const a = params.arguments ?? {};
+        let a = params.arguments ?? {}, warning = null;
         if (!isObj(a)) return rpcError(id, -32602, 'Invalid params：arguments 必须是对象');
-        result = await callTool(params.name, a); // 不会抛错：异常、超时都变成 isError 结果
+        // 参数不合格是工具执行错误（isError），不是协议错误：模型看得到，能照着改。这个模式下没列出的工具由处理函数自己说明
+        const tool = TOOLS.find(t => t.name === params.name);
+        if (tool) {
+          try { ({ args: a, warning } = checkArgs(tool, a)); }
+          catch (e) { if (!(e instanceof UserError)) throw e; result = fail(e.message); break; }
+        }
+        result = await callTool(params.name, a, signal); // 不会抛错：异常、超时都变成 isError 结果
+        if (signal?.aborted) return null; // 已取消：不再回应
+        if (warning) result = addWarning(result, warning);
         break;
       }
       case 'prompts/list': result = { prompts: PROMPTS }; break;
@@ -1292,14 +1666,17 @@ async function handle(msg) {
 }
 
 const tick = () => new Promise(r => setTimeout(r, 0));
-async function handleBody(body) {
-  if (!Array.isArray(body)) return handle(body);
+async function handleBody(body, ctx) {
+  if (!Array.isArray(body)) {
+    const ctl = openCall(ctx, body);
+    try { return await handle(body, ctx, ctl?.signal); } finally { closeCall(ctx, body, ctl); }
+  }
   if (!body.length) return rpcError(null, -32600, 'Invalid Request：批量请求不能是空数组');
   if (body.length > LIMITS.batch) return rpcError(null, -32600, `Invalid Request：批量请求最多 ${LIMITS.batch} 条，收到 ${body.length} 条`);
-  const out = [];
-  for (const m of body) {
-    const r = await handle(m);
-    if (r) out.push(r);
+  const out = [], calls = body.map(m => openCall(ctx, m)); // 先全部登记：排在后面的也能取消
+  for (const [i, m] of body.entries()) {
+    const ctl = calls[i];
+    try { const r = ctl?.signal.aborted ? null : await handle(m, ctx, ctl?.signal); if (r) out.push(r); } finally { closeCall(ctx, m, ctl); }
     await tick(); // 条与条之间让出事件循环，别的连接（健康检查、SSE 心跳）不用等整批做完
   }
   return out.length ? out : null;
@@ -1308,23 +1685,27 @@ async function handleBody(body) {
 // ───────── stdio ─────────
 function startStdio() {
   let buf = '', queue = Promise.resolve();
+  const ctx = newContext(), running = new Set();
   // 客户端先关了读端：再写会 EPIPE，安静退出
   process.stdout.on('error', e => { if (e.code !== 'EPIPE') log('stdout 出错：' + e.message); process.exit(e.code === 'EPIPE' ? 0 : 1); });
-  const processLine = async raw => {
+  const reply = res => process.stdout.write(JSON.stringify(res) + '\n');
+  const answer = async msg => {
+    try { const res = await handleBody(msg, ctx); if (res) reply(res); }
+    catch (e) { log('处理消息出错：' + (e && e.stack || e)); reply(rpcError(null, -32603, 'Internal error')); }
+  };
+  // 消息按到达顺序开始处理。工具调用只管开始、不等做完（谁先算完谁先回，JSON-RPC 靠 id 对应），
+  // 一个慢查询不会挡住 ping、取消通知和别的调用；其余消息很快，仍然依次答复
+  const isCall = m => isObj(m) && m.method === 'tools/call';
+  const processLine = raw => {
     const line = raw.replace(/\r$/, '');
     if (!line.trim()) return;
-    let res;
-    try {
-      let msg;
-      try { msg = JSON.parse(line); } catch { res = rpcError(null, -32700, 'Parse error'); }
-      if (!res) res = await handleBody(msg);
-      if (res) process.stdout.write(JSON.stringify(res) + '\n');
-    } catch (e) {
-      log('处理消息出错：' + (e && e.stack || e));
-      process.stdout.write(JSON.stringify(rpcError(null, -32603, 'Internal error')) + '\n');
-    }
+    let msg;
+    try { msg = JSON.parse(line); } catch { reply(rpcError(null, -32700, 'Parse error')); return; }
+    const done = answer(msg);
+    if (!(Array.isArray(msg) ? msg.some(isCall) : isCall(msg))) return done;
+    running.add(done);
+    done.then(() => running.delete(done));
   };
-  // 按到达顺序逐条处理
   const enqueue = line => { queue = queue.then(() => processLine(line)); };
   process.stdin.setEncoding('utf8');
   process.stdin.on('data', chunk => {
@@ -1334,7 +1715,8 @@ function startStdio() {
   });
   // 客户端关 stdin 是 MCP stdio 规定的关闭方式。不能立刻 process.exit：管道上的 stdout 是异步写的（macOS），
   // 排队的输出会被丢掉、大结果在 64 KiB 处截断。处理完剩下的消息后什么都不做，等 stdout 写完、事件循环空了自然退出
-  process.stdin.on('end', () => { if (buf.trim()) enqueue(buf); buf = ''; queue = queue.then(closePool); });
+  process.stdin.on('end', () => { if (buf.trim()) enqueue(buf); buf = ''; queue = queue.then(() => Promise.all(running)).then(closePool); });
+  if (args['--port'] || args['--host']) log('--port / --host 只在 --http 模式下有用；现在是 stdio 模式');
   log(`stdio 就绪 v${VERSION}；输出目录 ${outputDir()}`);
 }
 
@@ -1354,8 +1736,14 @@ const isLoopbackOrigin = o => { try { const u = new URL(o); return (u.protocol =
 const splitHost = h => { const m = /^(\[[0-9a-f:.]*\]|[^:\[\]]*)(?::(\d{1,5}))?$/i.exec(String(h).trim().toLowerCase()); return m && m[1] ? { name: m[1], port: m[2] ? +m[2] : null } : null; };
 
 function startHttp() {
-  const port = +argVal('--port', process.env.PORT || 8848);
-  const bindHost = argVal('--host', process.env.HOST || '127.0.0.1');
+  const rawPort = args['--port'] ?? (process.env.PORT || '8848');
+  if (!/^\d{1,5}$/.test(rawPort) || +rawPort > 65535) {
+    log(`${args['--port'] != null ? '--port' : '环境变量 PORT'} 必须是 0–65535 的整数，收到 ${rawPort}。${USAGE}`);
+    process.exitCode = 1;
+    return;
+  }
+  const port = +rawPort;
+  const bindHost = args['--host'] ?? (process.env.HOST || '127.0.0.1');
   const listenHost = bindHost.replace(/^\[(.*)\]$/, '$1');
   const loopback = /^(localhost|::1|127(\.\d{1,3}){3})$/i.test(listenHost);
   const token = process.env.OCG_TOKEN || '';
@@ -1453,11 +1841,18 @@ function startHttp() {
     };
     if (url.pathname === '/mcp') {
       if (req.method === 'GET') return reply(405, { error: '本服务器无状态，不提供服务器推送流；请用 POST' }, { Allow: 'POST' });
-      if (req.method === 'DELETE') return reply(200, null);
+      // MCP-Protocol-Version 带了就必须是支持的版本，否则 400；没带按规范当成 2025-03-26。
+      // initialize 不查：版本在它的正文里协商，更新的客户端正是靠它退回到我们支持的版本。
+      // 错误码用 -32000：2026-07-28 版的客户端看到 -32022 会以为这是新式服务器，就不再退回 initialize 握手了
+      const version = req.headers['mcp-protocol-version']?.trim();
+      const versionOk = version == null || SUPPORTED.includes(version);
+      const badVersion = id => reply(400, rpcError(id, -32000, `Bad Request: Unsupported protocol version ${clip(String(version), 40)} (supported versions: ${SUPPORTED.join(', ')})`));
+      if (req.method === 'DELETE') return versionOk ? reply(200, null) : badVersion(null);
       if (req.method !== 'POST') return reply(405, null, { Allow: 'POST' });
       const body = await readJson();
       if (body === NONE) return;
-      const out = await handleBody(body);
+      if (!versionOk && !asList(body).some(m => isObj(m) && m.method === 'initialize')) return badVersion(isObj(body) && validId(body.id) ? body.id : null);
+      const out = await handleBody(body, newContext(versionOk ? version : null, null));
       if (!out) { res.writeHead(202, cors); return res.end(); }
       return reply(200, out);
     }
@@ -1468,18 +1863,19 @@ function startHttp() {
       const q = token && url.searchParams.get('token') ? `&token=${encodeURIComponent(url.searchParams.get('token'))}` : '';
       res.write(`event: endpoint\ndata: /messages?sessionId=${sid}${q}\n\n`);
       const ping = setInterval(() => { if (!res.destroyed) res.write(': ping\n\n'); }, 25000);
-      sse.set(sid, res);
+      sse.set(sid, { stream: res, ctx: newContext() });
       req.on('close', () => { clearInterval(ping); sse.delete(sid); });
       return;
     }
     if (url.pathname === '/messages' && req.method === 'POST') {
-      const stream = sse.get(url.searchParams.get('sessionId'));
-      if (!stream) return reply(404, { error: 'unknown sessionId' });
+      const session = sse.get(url.searchParams.get('sessionId'));
+      if (!session) return reply(404, { error: 'unknown sessionId' });
+      const { stream, ctx } = session;
       const body = await readJson();
       if (body === NONE) return;
       res.writeHead(202, cors);
       res.end('Accepted');
-      const out = await handleBody(body);
+      const out = await handleBody(body, ctx);
       if (out && !stream.destroyed && !stream.writableEnded) stream.write(`event: message\ndata: ${JSON.stringify(out)}\n\n`);
       return;
     }
@@ -1505,8 +1901,9 @@ function startHttp() {
 }
 
 if (IS_WORKER) workerMain();
-else if (args.includes('--version')) { process.stdout.write(VERSION + '\n'); process.exit(0); }
-else if (args.includes('--help')) {
-  process.stdout.write(`organic-chemistry-graph-mcp ${VERSION}\n  stdio：node server.mjs\n  HTTP ：node server.mjs --http [--port 8848] [--host 127.0.0.1]\n  工具 ：${TOOLS.map(t => t.name).join(', ')}\n`);
+else if (args.error) { log(args.error); process.exitCode = 1; }
+else if (args['--version']) { process.stdout.write(VERSION + '\n'); process.exit(0); }
+else if (args['--help']) {
+  process.stdout.write(`organic-chemistry-graph-mcp ${VERSION}\n  stdio：node server.mjs [--stdio]\n  HTTP ：node server.mjs --http [--port 8848] [--host 127.0.0.1]\n  工具 ：${TOOLS.map(t => t.name).join(', ')}\n`);
   process.exit(0);
 } else if (HTTP_MODE) startHttp(); else startStdio();

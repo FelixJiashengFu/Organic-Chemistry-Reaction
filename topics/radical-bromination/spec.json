@@ -2,7 +2,7 @@
   "id": "radical-bromination",
   "title": "自由基溴代：异丁烷 + Br₂（光照）→ 叔丁基溴",
   "title_en": "Radical bromination: isobutane + Br₂ (hν) → tert-butyl bromide",
-  "summary": "链式反应分三个阶段：引发（1 帧）、两步链增长（2、3 帧）、终止（4 帧）。每根虚线箭头只移动 **一个** 电子。**C1**（紫圈）是被溴代的三级碳，H2（青圈）被溴原子夺走。",
+  "summary": "链式反应分三个阶段：引发（1 帧）、两步链增长（2、3 帧）、终止（4 帧）。每根单电子箭头（鱼钩）只移动 **一个** 电子。**C1**（紫圈）是被溴代的三级碳，H2（青圈）被溴原子夺走。",
   "highlight": {
     "1": "purple",
     "2": "teal"
@@ -229,7 +229,7 @@
       ]
     }
   ],
-  "notes": "**选择性**：溴代对三级氢的偏好远大于氯代。氯原子夺氢放热、过渡态靠前，选择性低，产物是混合物（Hammond 假说）。\n**单电子箭头的记账**：每根箭头只移动一个电子，形成或断开一根 σ 键都需要两根。脚本是否逐键核对了这些箭头，以本页的核验汇总为准。\n**溶剂与光源**：实验室常用 NBS 做烯丙位、苄位溴代，以保持低浓度的 Br₂。",
+  "notes": "**选择性**：溴代对三级氢的偏好远大于氯代。氯原子夺氢放热、过渡态靠前，选择性低，产物是混合物（Hammond 假说）。\n**单电子箭头的记账**：每根箭头只移动一个电子，形成或断开一根 σ 键都要用掉两个电子，也就是两根箭头。本页的核验同样逐键、逐原子核对这些单电子箭头。\n**低浓度的 Br₂**：做烯丙位、苄位溴代时常改用 NBS，它与 HBr 作用，缓慢放出少量 Br₂，避免 Br₂ 直接加到双键上。",
   "glossary": [
     {
       "zh": "自由基链反应",
@@ -260,7 +260,8 @@
       "url": "https://doi.org/10.1021/ja01620a020"
     },
     {
-      "text": "J. Clayden, N. Greeves, S. Warren, Organic Chemistry, 2nd ed., Oxford University Press, 2012, Ch. 37 (Radical reactions)."
+      "text": "J. Clayden, N. Greeves, S. Warren, Organic Chemistry, 2nd ed., Oxford University Press, 2012, Ch. 37 (Radical reactions).",
+      "url": "https://doi.org/10.1093/hesc/9780199270293.003.0037"
     }
   ]
 }

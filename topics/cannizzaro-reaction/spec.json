@@ -4,9 +4,9 @@
   "title_en": "Cannizzaro reaction: 2 benzaldehyde + hydroxide → benzoate + benzyl alcohol",
   "summary": "没有 α-H 的醛在浓碱中自身氧化还原：一分子失去负氢成为羧酸根，另一分子得到负氢成为醇。**H1**（琥珀圈）带着一对电子从 **C2**（紫圈）直接转移到 **C5**（青圈），不经过溶剂。",
   "highlight": {
+    "1": "amber",
     "2": "purple",
-    "5": "teal",
-    "1": "amber"
+    "5": "teal"
   },
   "frames": [
     {
@@ -95,7 +95,8 @@
         {
           "id": "acid",
           "smiles": "[O:3]=[C:2]([O:4][H:6])c1ccccc1",
-          "label": "苯甲酸"
+          "label": "苯甲酸",
+          "flipX": true
         },
         {
           "id": "alk",
@@ -135,7 +136,7 @@
       ]
     }
   ],
-  "notes": "**同位素证据**：在 D₂O 中反应，苯甲醇的 CH₂ 上不含 D，说明转移的氢来自另一分子醛的 C–H，而不是溶剂。\n**适用范围**：醛不能有 α-H，否则羟醛缩合快得多。\n**交叉 Cannizzaro**：加入过量甲醛，甲醛优先被氧化成甲酸根，另一种醛几乎全部被还原成醇。",
+  "notes": "**同位素证据**：在 D₂O 中反应，苯甲醇的 CH₂ 上不含 D，说明转移的氢来自另一分子醛的 C–H，而不是溶剂（Fredenhagen 与 Bonhoeffer，1937）。\n**适用范围**：醛不能有 α-H，否则羟醛缩合快得多。\n**交叉 Cannizzaro**：加入过量甲醛，甲醛优先被氧化成甲酸根，另一种醛几乎全部被还原成醇。",
   "glossary": [
     {
       "zh": "歧化",
@@ -162,6 +163,10 @@
     {
       "text": "S. Cannizzaro, Ueber den der Benzoësäure entsprechenden Alkohol. Justus Liebigs Ann. Chem. 1853, 88, 129–130.",
       "url": "https://doi.org/10.1002/jlac.18530880114"
+    },
+    {
+      "text": "H. Fredenhagen, K. F. Bonhoeffer, Untersuchungen über die Cannizzarosche Reaktion in schwerem Wasser. Z. Phys. Chem. 1937, 181A, 379–391.",
+      "url": "https://doi.org/10.1515/zpch-1937-18138"
     },
     {
       "text": "C. G. Swain, A. L. Powell, W. A. Sheppard, C. R. Morgan, Mechanism of the Cannizzaro reaction. J. Am. Chem. Soc. 1979, 101, 3576–3583.",

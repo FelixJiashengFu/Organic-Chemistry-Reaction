@@ -65,7 +65,8 @@
           "to": [
             "oxH:4",
             "oxH:2"
-          ]
+          ],
+          "bend": 16
         },
         {
           "from": [
@@ -79,7 +80,8 @@
           "to": [
             "oxH:2",
             "oxH:1"
-          ]
+          ],
+          "bend": 8
         }
       ]
     },
@@ -89,14 +91,14 @@
       "caption": "O6 的孤对电子进攻 C1，C1≡N2 的一对 π 电子回到 N2。",
       "species": [
         {
-          "id": "nit",
-          "smiles": "C[C:1]#[N+:2][c:4]1ccccc1",
-          "label": "腈鎓离子 nitrilium"
-        },
-        {
           "id": "w6",
           "smiles": "[O:6]([H:8])[H:9]",
           "label": "水（亲核试剂）"
+        },
+        {
+          "id": "nit",
+          "smiles": "C[C:1]#[N+:2][c:4]1ccccc1",
+          "label": "腈鎓离子 nitrilium"
         },
         {
           "id": "w3",
@@ -124,14 +126,15 @@
       "caption": "水 O3 夺走 H8，O6–H8 键的电子留给 O6。",
       "species": [
         {
+          "id": "w3",
+          "smiles": "[OH:3][H:5]",
+          "label": "水",
+          "flipX": true
+        },
+        {
           "id": "ad",
           "smiles": "C[C:1]([O+:6]([H:8])[H:9])=[N:2][c:4]1ccccc1",
           "label": "加水后的氧鎓离子"
-        },
-        {
-          "id": "w3",
-          "smiles": "[OH:3][H:5]",
-          "label": "水"
         }
       ],
       "arrows": [
@@ -156,7 +159,8 @@
         {
           "id": "imi",
           "smiles": "C[C:1]([O:6][H:9])=[N:2][c:4]1ccccc1",
-          "label": "亚胺酸 imidic acid"
+          "label": "亚胺酸 imidic acid",
+          "flipY": true
         },
         {
           "id": "h3o",
@@ -184,14 +188,15 @@
       "caption": "水夺走 H9，O6–H9 键的电子成为 C1=O6 的 π 键，C1=N2 的 π 电子回到 N2。",
       "species": [
         {
+          "id": "w3",
+          "smiles": "[OH:3][H:5]",
+          "label": "水",
+          "flipX": true
+        },
+        {
           "id": "amH",
           "smiles": "C[C:1]([O:6][H:9])=[N+:2]([H:8])[c:4]1ccccc1",
           "label": "质子化的酰胺"
-        },
-        {
-          "id": "w3",
-          "smiles": "[OH:3][H:5]",
-          "label": "水"
         }
       ],
       "arrows": [
@@ -271,7 +276,8 @@
       "url": "https://doi.org/10.1002/cber.188601901222"
     },
     {
-      "text": "J. Clayden, N. Greeves, S. Warren, Organic Chemistry, 2nd ed., Oxford University Press, 2012, Ch. 36 (Participation, rearrangement, and fragmentation)."
+      "text": "J. Clayden, N. Greeves, S. Warren, Organic Chemistry, 2nd ed., Oxford University Press, 2012, Ch. 36 (Participation, rearrangement, and fragmentation).",
+      "url": "https://doi.org/10.1093/hesc/9780199270293.003.0036"
     }
   ]
 }

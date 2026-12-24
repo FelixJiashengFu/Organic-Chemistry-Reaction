@@ -4,9 +4,9 @@
   "title_en": "Stereospecific E2: meso-1,2-dibromo-1,2-diphenylethane → (E)-1-bromo-1,2-diphenylethene",
   "summary": "一步协同消除，三根弯箭头同时走：碱夺走 H4，C3–H4 键的电子变成 C2=C3 的 π 键，Br1 带着电子离开。H4 与 Br1 必须处在反式共平面的位置，所以内消旋底物只给 **E** 型烯烃。紫圈是失去 Br 的 C2，青圈是失去 H 的 C3。",
   "highlight": {
+    "1": "amber",
     "2": "purple",
-    "3": "teal",
-    "1": "amber"
+    "3": "teal"
   },
   "frames": [
     {
@@ -52,7 +52,7 @@
     {
       "title": "产物：(E)-1-溴-1,2-二苯乙烯",
       "layer": "exact",
-      "caption": "净反应 C₁₄H₁₂Br₂ + HO⁻ → C₁₄H₁₁Br + H₂O + Br⁻。从反式共平面的构象出发，留下的 H7 与 Br5 在双键同侧，两个苯环也在同侧；按 CIP 规则，Br5 与 C2 上的苯基分居两侧，是 E 型。引擎的 `verify` 只核对原子连接与电子，不读 SMILES 里的 @、/、\\ 标记；本页的 meso → E 关系另用 RDKit 三维构象（把 H4–C3–C2–Br1 转到 180°）核对过，产物写成带坐标的 mol 对象（对应 SMILES 为 [H]/C(c1ccccc1)=C(Br)/c1ccccc1），画面上 H 与 Br 同侧，就是真实的 E 构型；",
+      "caption": "净反应 C₁₄H₁₂Br₂ + HO⁻ → C₁₄H₁₁Br + H₂O + Br⁻。从反式共平面的构象出发，留下的 H7 与 Br5 在双键同侧，两个苯环也在同侧；C3 上优先的 Br5 与 C2 上优先的苯基分居两侧，按 CIP 规则是 **E** 型。产物按坐标绘制，画面上 H7 与 Br5 同侧，就是真实的几何。引擎的 `verify` 只核对原子连接与电子，不读 SMILES 里的 @、/、\\ 标记；meso → E 的关系另用 RDKit 核对：把 H4–C3–C2–Br1 的二面角转到 180°，H7 与 Br5 正好落在同一侧。",
       "species": [
         {
           "id": "ene",
@@ -97,7 +97,7 @@
               {
                 "el": "C",
                 "h": 1,
-                "x": -2.0,
+                "x": -2,
                 "y": -1.732
               },
               {
@@ -115,7 +115,7 @@
               {
                 "el": "C",
                 "h": 1,
-                "x": -0.0,
+                "x": 0,
                 "y": -1.732
               },
               {
@@ -127,7 +127,7 @@
               {
                 "el": "C",
                 "h": 1,
-                "x": 1.0,
+                "x": 1,
                 "y": -1.732
               },
               {
@@ -145,7 +145,7 @@
               {
                 "el": "C",
                 "h": 1,
-                "x": 3.0,
+                "x": 3,
                 "y": -1.732
               },
               {
@@ -258,7 +258,7 @@
       ]
     }
   ],
-  "notes": "**立体专一**：换成外消旋的 (R,R)/(S,S)-二溴化物，同样的反式消除给出 Z 型烯烃。底物的构型决定产物的几何，这叫立体专一（stereospecific），与“某一种产物较多”的立体选择（stereoselective）不同。\n**速率方程**：rate = k[RBr][碱]。\n**区域选择**：有多种 β-H 时，小体积碱多给取代较多的烯烃（Zaitsev），叔丁醇钾一类大体积碱多给取代较少的烯烃（Hofmann）。本例只有一种 β-H，不涉及这个问题。",
+  "notes": "**立体专一**：换成外消旋的 (R,R)/(S,S)-二溴化物，同样的反式消除给出 Z 型烯烃。底物的构型决定产物的几何，这叫立体专一（stereospecific），与“某一种产物较多”的立体选择（stereoselective）不同。\n**速率方程**：rate = k[RBr][碱]。实验常用 KOH 的醇溶液，真正的碱是 HO⁻ 与 RO⁻ 的混合物，这里只画 HO⁻。\n**区域选择**：有多种 β-H 时，小体积碱多给取代较多的烯烃（Zaitsev），叔丁醇钾一类大体积碱多给取代较少的烯烃（Hofmann）。本例只有一种 β-H，不涉及这个问题。",
   "glossary": [
     {
       "zh": "双分子消除",
@@ -284,11 +284,16 @@
   ],
   "references": [
     {
+      "text": "P. Pfeiffer, Beitrag zur Stereochemie der Kohlenstoffverbindungen speziell der ungesättigten Systeme. Z. Phys. Chem. 1904, 48U, 40–62.",
+      "url": "https://doi.org/10.1515/zpch-1904-4803"
+    },
+    {
       "text": "S. J. Cristol, The Kinetics of the Alkaline Dehydrochlorination of the Benzene Hexachloride Isomers. The Mechanism of Second-Order Elimination Reactions. J. Am. Chem. Soc. 1947, 69, 338–342.",
       "url": "https://doi.org/10.1021/ja01194a054"
     },
     {
-      "text": "J. Clayden, N. Greeves, S. Warren, Organic Chemistry, 2nd ed., Oxford University Press, 2012, Ch. 17 (Elimination reactions)."
+      "text": "J. Clayden, N. Greeves, S. Warren, Organic Chemistry, 2nd ed., Oxford University Press, 2012, Ch. 17 (Elimination reactions).",
+      "url": "https://doi.org/10.1093/hesc/9780199270293.003.0017"
     }
   ]
 }

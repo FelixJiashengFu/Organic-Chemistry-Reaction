@@ -5,8 +5,8 @@
   "summary": "环氧质子化后，甲醇 O6（青圈）进攻取代 **较多** 的 **C1**（紫圈）：这里的 C–O 键在过渡态中拉得更长，正电荷更多落在三级碳上。酸性与碱性条件的区域选择相反。",
   "highlight": {
     "1": "purple",
-    "6": "teal",
-    "3": "amber"
+    "3": "amber",
+    "6": "teal"
   },
   "frames": [
     {
@@ -50,14 +50,15 @@
       "caption": "O6 的孤对电子与 C1 成键，C1–O3 键的电子对随 O3 离开。这一步介于 SN1 与 SN2 之间：键的断裂走在前面，所以选三级碳；C–O 键没有完全断开，所以仍从离去氧的背面进攻。",
       "species": [
         {
+          "id": "nuc",
+          "smiles": "C[O:6][H:7]",
+          "label": "甲醇",
+          "flipY": true
+        },
+        {
           "id": "epoH",
           "smiles": "C[C:1]1(C)[CH2:2][O+:3]1[H:4]",
           "label": "质子化的环氧化物"
-        },
-        {
-          "id": "nuc",
-          "smiles": "C[O:6][H:7]",
-          "label": "甲醇"
         },
         {
           "id": "base",
@@ -128,7 +129,7 @@
       ]
     }
   ],
-  "notes": "**碱性条件相反**：甲醇钠 / 甲醇中没有质子化，甲氧负离子按普通 SN2 进攻位阻小的 CH₂，得到 1-甲氧基-2-甲基-2-丙醇。\n**没有画的副反应**：三级碳上也可能失去质子生成烯丙醇类产物。",
+  "notes": "**碱性条件相反**：甲醇钠 / 甲醇中没有质子化，甲氧负离子按普通 SN2 进攻位阻小的 CH₂，得到 1-甲氧基-2-甲基-2-丙醇。\n**没有画的副反应**：C1 上的正电荷也可能靠相邻甲基失去质子来消除，生成 2-甲基-2-丙烯-1-醇；或经 1,2-氢迁移重排成异丁醛。",
   "glossary": [
     {
       "zh": "环氧化物",
@@ -158,7 +159,8 @@
       "url": "https://doi.org/10.1021/cr50028a006"
     },
     {
-      "text": "J. Clayden, N. Greeves, S. Warren, Organic Chemistry, 2nd ed., Oxford University Press, 2012, Ch. 24 (Regioselectivity)."
+      "text": "J. Clayden, N. Greeves, S. Warren, Organic Chemistry, 2nd ed., Oxford University Press, 2012, Ch. 24 (Regioselectivity).",
+      "url": "https://doi.org/10.1093/hesc/9780199270293.003.0024"
     }
   ]
 }

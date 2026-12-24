@@ -5,14 +5,14 @@
   "summary": "叠氮根从 C–Br 键的背面进攻 **C1**（紫圈），C–N 键生成与 C–Br 键断裂在同一步完成，没有中间体。N5（青圈）进来，Br2（琥珀圈）带着成键电子离开，C1 的构型由 R 翻转为 S（Walden 翻转）。",
   "highlight": {
     "1": "purple",
-    "5": "teal",
-    "2": "amber"
+    "2": "amber",
+    "5": "teal"
   },
   "frames": [
     {
       "title": "背面进攻，协同离去",
       "layer": "literature",
-      "caption": "N₃⁻ 末端氮 N5 的一对孤对电子进攻 C1，同时 C1–Br2 键的电子对随 Br2 离开。进攻方向与离去方向相差 180°，对应的过渡态里 C1 连着五个基团；它是能量最高点，不是中间体，所以不单独画成一帧。叠氮根亲核性强而碱性弱，适合二级卤代烷：换成强碱（如 HO⁻、EtO⁻），E2 消除会占上风。",
+      "caption": "N₃⁻ 末端氮 N5 的一对孤对电子进攻 C1，同时 C1–Br2 键的电子对随 Br2 离开。N5 从 Br2 的正背面靠近，N5–C1–Br2 接近 180°，对应的过渡态里 C1 连着五个基团；它是能量最高点，不是中间体，所以不单独画成一帧。叠氮根亲核性强而碱性弱，适合二级卤代烷：换成强碱（如 HO⁻、EtO⁻），E2 消除会占上风。",
       "species": [
         {
           "id": "az",
@@ -59,7 +59,7 @@
       ]
     }
   ],
-  "notes": "**速率方程**：rate = k[RBr][N₃⁻]，两者都出现在唯一的一步里。\n**底物顺序**：CH₃X、一级 > 二级 ≫ 三级（三级底物背面太挤，实际不走 SN2）。\n**R/S 与翻转是两回事**：这里 Br 与 N 在各自分子里都是优先级最高的基团，其余三个基团顺序不变，所以几何翻转正好表现为 R → S；换成别的取代基，几何翻转了标记也可能不变。",
+  "notes": "**速率方程**：rate = k[RBr][N₃⁻]，两者都出现在唯一的一步里。\n**底物顺序**：CH₃X > 一级 > 二级 ≫ 三级（三级底物背面太挤，实际不走 SN2）。\n**溶剂**：常用 DMF、DMSO 一类极性非质子溶剂。它们溶剂化 Na⁺，却不用氢键束缚 N₃⁻，反应快得多。\n**安全**：小分子有机叠氮化物受热、撞击可能爆炸，不要蒸干或大量囤积；叠氮化钠有剧毒，遇酸放出 HN₃，也不能与 CH₂Cl₂ 等多卤甲烷混用。\n**R/S 与翻转是两回事**：这里 Br 与 N 在各自分子里都是优先级最高的基团，其余三个基团顺序不变，所以几何翻转正好表现为 R → S；换成别的取代基，几何翻转了标记也可能不变。",
   "glossary": [
     {
       "zh": "双分子亲核取代",
@@ -89,11 +89,12 @@
       "url": "https://doi.org/10.1002/cber.18960290127"
     },
     {
-      "text": "W. A. Cowdrey, E. D. Hughes, C. K. Ingold, S. Masterman, A. D. Scott, Reaction kinetics and the Walden inversion. Part VI. J. Chem. Soc. 1937, 1252.",
+      "text": "W. A. Cowdrey, E. D. Hughes, C. K. Ingold, S. Masterman, A. D. Scott, Reaction kinetics and the Walden inversion. Part VI. Relation of steric orientation to mechanism in substitutions involving halogen atoms and simple or substituted hydroxyl groups. J. Chem. Soc. 1937, 1252.",
       "url": "https://doi.org/10.1039/jr9370001252"
     },
     {
-      "text": "J. Clayden, N. Greeves, S. Warren, Organic Chemistry, 2nd ed., Oxford University Press, 2012, Ch. 15 (Nucleophilic substitution at saturated carbon)."
+      "text": "J. Clayden, N. Greeves, S. Warren, Organic Chemistry, 2nd ed., Oxford University Press, 2012, Ch. 15 (Nucleophilic substitution at saturated carbon).",
+      "url": "https://doi.org/10.1093/hesc/9780199270293.003.0015"
     }
   ]
 }

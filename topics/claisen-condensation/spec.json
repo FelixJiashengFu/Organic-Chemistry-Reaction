@@ -2,7 +2,7 @@
   "id": "claisen-condensation",
   "title": "Claisen 缩合：2 乙酸乙酯 → 乙酰乙酸乙酯",
   "title_en": "Claisen condensation: 2 ethyl acetate → ethyl acetoacetate",
-  "summary": "一分子乙酸乙酯变成烯醇负离子，进攻另一分子的羰基，再排出乙氧基，得到 β-酮酯。**C3**（紫圈）是亲核的 α 碳，**C6**（青圈）是被进攻的羰基碳。前三步平衡都不利，靠第 4 步把 β-酮酯不可逆地去质子来拉动，所以乙醇钠要用足一当量。",
+  "summary": "一分子乙酸乙酯变成烯醇负离子，进攻另一分子的羰基，再排出乙氧基，得到 β-酮酯。**C3**（紫圈）是亲核的 α 碳，**C6**（青圈）是被进攻的羰基碳。前三步都可逆，合起来平衡偏向原料，靠第 4 步把 β-酮酯几乎不可逆地去质子来拉动，所以乙醇钠要用足一当量。",
   "highlight": {
     "3": "purple",
     "6": "teal",
@@ -138,7 +138,7 @@
     {
       "title": "β-酮酯去质子（推动力）",
       "layer": "literature",
-      "caption": "新生成的 β-酮酯，夹在两个羰基之间的氢 pKa 约 11，比乙醇强约 10⁵ 倍，被乙氧负离子几乎完全夺走。这一步把前面不利的平衡拉过来。若 C3 上不再有氢，这一步走不了，缩合得不到好的产率。",
+      "caption": "新生成的 β-酮酯，夹在两个羰基之间的氢 pKa 约 11，酸性比乙醇（约 16）强约 10⁵ 倍，被乙氧负离子几乎完全夺走。这一步把前面不利的平衡拉过来。若 C3 上不再有氢，这一步走不了，缩合得不到好的产率。",
       "species": [
         {
           "id": "bke",
@@ -293,7 +293,8 @@
       "url": "https://doi.org/10.1002/cber.188702001149"
     },
     {
-      "text": "J. Clayden, N. Greeves, S. Warren, Organic Chemistry, 2nd ed., Oxford University Press, 2012, Ch. 26 (Reactions of enolates with carbonyl compounds: the aldol and Claisen reactions)."
+      "text": "J. Clayden, N. Greeves, S. Warren, Organic Chemistry, 2nd ed., Oxford University Press, 2012, Ch. 26 (Reactions of enolates with carbonyl compounds: the aldol and Claisen reactions).",
+      "url": "https://doi.org/10.1093/hesc/9780199270293.003.0026"
     }
   ]
 }

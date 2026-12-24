@@ -5,8 +5,8 @@
   "summary": "三级醇在酸中脱水：质子化把 –OH 变成好的离去基团，失水生成三级碳正离子，再从相邻的 **C3**（青圈）失去质子形成双键。**C1**（紫圈）是带过 –OH 的碳。H₃O⁺ 在第 1 帧消耗、第 4 帧再生，是催化剂。",
   "highlight": {
     "1": "purple",
-    "3": "teal",
-    "2": "amber"
+    "2": "amber",
+    "3": "teal"
   },
   "frames": [
     {
@@ -72,14 +72,15 @@
       "caption": "水夺走 C3 上的 H6，C3–H6 键的电子流入 C1 的空 p 轨道成为 π 键。甲基上的氢也能失去，给出环外双键的亚甲基环己烷；环内双键取代较多、更稳定，是主要产物（Zaitsev）。",
       "species": [
         {
+          "id": "w4",
+          "smiles": "[OH2:4]",
+          "label": "水（碱）",
+          "flipX": true
+        },
+        {
           "id": "cat",
           "smiles": "C[C+:1]1[CH:3]([H:6])CCCC1",
           "label": "1-甲基环己基正离子"
-        },
-        {
-          "id": "w4",
-          "smiles": "[OH2:4]",
-          "label": "水（碱）"
         },
         {
           "id": "w2",
@@ -127,7 +128,7 @@
       ]
     }
   ],
-  "notes": "**醇的反应性**：三级 > 二级 > 一级，与碳正离子的稳定性一致；一级醇脱水通常不经过游离的一级碳正离子。\n**重排**：二级碳正离子可能先发生 1,2-氢迁移或烷基迁移再失去质子；这里已是三级碳正离子，没有画重排。",
+  "notes": "**条件**：常用浓硫酸或磷酸加热；这里用 H₃O⁺ 代表酸。\n**醇的反应性**：三级 > 二级 > 一级，与碳正离子的稳定性一致；一级醇脱水通常不经过游离的一级碳正离子。\n**重排**：二级碳正离子可能先发生 1,2-氢迁移或烷基迁移再失去质子；这里已是三级碳正离子，没有画重排。",
   "glossary": [
     {
       "zh": "单分子消除",
@@ -150,11 +151,12 @@
   ],
   "references": [
     {
-      "text": "A. Saytzeff, Zur Kenntniss der Reihenfolge der Analgerung und Ausscheidung der Jodwasserstoffelemente in organischen Verbindungen. Justus Liebigs Ann. Chem. 1875, 179, 296–301.",
+      "text": "A. Saytzeff, Zur Kenntniss der Reihenfolge der Anlagerung und Ausscheidung der Jodwasserstoffelemente in organischen Verbindungen. Justus Liebigs Ann. Chem. 1875, 179, 296–301.",
       "url": "https://doi.org/10.1002/jlac.18751790304"
     },
     {
-      "text": "J. Clayden, N. Greeves, S. Warren, Organic Chemistry, 2nd ed., Oxford University Press, 2012, Ch. 17 (Elimination reactions)."
+      "text": "J. Clayden, N. Greeves, S. Warren, Organic Chemistry, 2nd ed., Oxford University Press, 2012, Ch. 17 (Elimination reactions).",
+      "url": "https://doi.org/10.1093/hesc/9780199270293.003.0017"
     }
   ]
 }

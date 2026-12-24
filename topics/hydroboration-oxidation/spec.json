@@ -5,8 +5,8 @@
   "summary": "硼加到取代较少的 **C1**（紫圈），氢 H4（琥珀圈）加到 C2，两者从双键同一面同时加上；随后 C1 带着成键电子从硼迁移到氧 **O5**（青圈），构型保持。净结果是反马氏方向的水合。BH₃ 会连续加三次，这里画第三次加成和第一根 C–B 键的氧化。",
   "highlight": {
     "1": "purple",
-    "5": "teal",
-    "4": "amber"
+    "4": "amber",
+    "5": "teal"
   },
   "frames": [
     {
@@ -17,12 +17,14 @@
         {
           "id": "ene",
           "smiles": "[CH2:1]=[CH:2]C",
-          "label": "丙烯 propene"
+          "label": "丙烯 propene",
+          "rotate": -120
         },
         {
           "id": "hbr2",
           "smiles": "[H:4][B:3](CCC)CCC",
-          "label": "二丙基硼烷"
+          "label": "二丙基硼烷",
+          "rotate": -30
         }
       ],
       "arrows": [
@@ -56,7 +58,8 @@
         {
           "id": "br3",
           "smiles": "C[CH:2]([H:4])[CH2:1][B:3](CCC)CCC",
-          "label": "三丙基硼烷"
+          "label": "三丙基硼烷",
+          "rotate": 30
         },
         {
           "id": "ooh",
@@ -262,7 +265,8 @@
       "url": "https://doi.org/10.1021/ja01472a028"
     },
     {
-      "text": "J. Clayden, N. Greeves, S. Warren, Organic Chemistry, 2nd ed., Oxford University Press, 2012, Ch. 19 (Electrophilic addition to alkenes)."
+      "text": "J. Clayden, N. Greeves, S. Warren, Organic Chemistry, 2nd ed., Oxford University Press, 2012, Ch. 19 (Electrophilic addition to alkenes).",
+      "url": "https://doi.org/10.1093/hesc/9780199270293.003.0019"
     }
   ]
 }

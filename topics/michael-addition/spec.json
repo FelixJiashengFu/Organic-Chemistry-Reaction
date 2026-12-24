@@ -12,7 +12,7 @@
     {
       "title": "丙二酸酯去质子",
       "layer": "literature",
-      "caption": "乙氧负离子 O5 夺走 C1 上的 H2，C1–H2 键的电子流向 C1 与 C3 之间，C3=O4 的 π 电子移到 O4。夹在两个酯羰基之间的 α-H pKa 约 13，比乙醇（约 16）酸，去质子基本完全。",
+      "caption": "乙氧负离子 O5 夺走 C1 上的 H2，C1–H2 键的电子流向 C1 与 C3 之间，C3=O4 的 π 电子移到 O4。夹在两个酯羰基之间的 α-H pKa 约 13，比乙醇（约 16）酸，所以加入的少量乙氧负离子几乎全部变成丙二酸酯负离子。",
       "species": [
         {
           "id": "oet",
@@ -57,7 +57,7 @@
     {
       "title": "共轭加成到 β 碳",
       "layer": "literature",
-      "caption": "O4 的电子回推，C1 端带着 π 电子与 C6 成键；C6=C7 的 π 电子移到 C7–C8 之间，C8=O9 的 π 电子移到 O9。电子一路推到电负性最大的氧上，所以被进攻的是 β 碳。",
+      "caption": "O4 的电子回推，C1 端带着 π 电子与 C6 成键；C6=C7 的 π 电子移到 C7–C8 之间，C8=O9 的 π 电子移到 O9。受体的电子能一路推到电负性大的 O9 上，所以 β 碳也是亲电位点。直接进攻羰基碳（1,2-加成）对这种稳定的碳负离子是可逆的，1,4-加成产物更稳定，最后占优。",
       "species": [
         {
           "id": "enl",
@@ -125,7 +125,8 @@
         {
           "id": "etoh",
           "smiles": "CC[O:5][H:2]",
-          "label": "乙醇"
+          "label": "乙醇",
+          "flipX": true
         }
       ],
       "arrows": [
@@ -203,7 +204,8 @@
       "url": "https://doi.org/10.1002/prac.18870350136"
     },
     {
-      "text": "J. Clayden, N. Greeves, S. Warren, Organic Chemistry, 2nd ed., Oxford University Press, 2012, Ch. 22 (Conjugate addition and nucleophilic aromatic substitution)."
+      "text": "J. Clayden, N. Greeves, S. Warren, Organic Chemistry, 2nd ed., Oxford University Press, 2012, Ch. 22 (Conjugate addition and nucleophilic aromatic substitution).",
+      "url": "https://doi.org/10.1093/hesc/9780199270293.003.0022"
     }
   ]
 }

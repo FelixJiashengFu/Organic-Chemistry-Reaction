@@ -5,8 +5,8 @@
   "summary": "AlCl₃ 从乙酰氯上拉走氯，生成酰基正离子（acylium）；苯的 π 电子进攻 **C1**（紫圈），再从 **C5**（青圈）失去质子恢复芳香性。产物酮会牢牢结合 AlCl₃，所以 AlCl₃ 要用一当量以上，不是催化量。",
   "highlight": {
     "1": "purple",
-    "5": "teal",
-    "4": "amber"
+    "4": "amber",
+    "5": "teal"
   },
   "frames": [
     {
@@ -71,7 +71,7 @@
       ]
     },
     {
-      "title": "苯环进攻酰基正离子（决速步）",
+      "title": "苯环进攻酰基正离子（通常是决速步）",
       "layer": "literature",
       "caption": "C5=C6 的 π 电子由 C5 端与 C1 成键，C1–O2 三键中的一对 π 电子回到 O2。芳香性暂时失去。",
       "species": [
@@ -117,14 +117,16 @@
       "caption": "AlCl₄⁻ 的 Al4–Cl3 键电子由 Cl3 端夺取 H11，C5–H11 键的电子回到 C5–C6 之间。正电荷实际离域在 C6、C8、C10 三处，这里只画了其中一个共振式。",
       "species": [
         {
+          "id": "alcl4",
+          "smiles": "[Cl:3][Al-:4](Cl)(Cl)Cl",
+          "label": "AlCl₄⁻",
+          "flipX": true,
+          "rotate": 30
+        },
+        {
           "id": "ar",
           "smiles": "[H:11][C:5]1([C:1](=[O:2])C)[CH+:6][CH:7]=[CH:8][CH:9]=[CH:10]1",
           "label": "芳鎓离子（σ-络合物）"
-        },
-        {
-          "id": "alcl4",
-          "smiles": "[Cl:3][Al-:4](Cl)(Cl)Cl",
-          "label": "AlCl₄⁻"
         }
       ],
       "arrows": [
@@ -156,14 +158,14 @@
       "caption": "苯乙酮的 O2 用孤对电子与 AlCl₃ 配位，把它占住，因此 AlCl₃ 的用量要超过一当量。",
       "species": [
         {
-          "id": "ket",
-          "smiles": "C[C:1](=[O:2])[C:5]1=[CH:6][CH:7]=[CH:8][CH:9]=[CH:10]1",
-          "label": "苯乙酮 acetophenone"
-        },
-        {
           "id": "alcl3",
           "smiles": "Cl[Al:4](Cl)Cl",
           "label": "AlCl₃"
+        },
+        {
+          "id": "ket",
+          "smiles": "C[C:1](=[O:2])[C:5]1=[CH:6][CH:7]=[CH:8][CH:9]=[CH:10]1",
+          "label": "苯乙酮 acetophenone"
         },
         {
           "id": "hcl",
@@ -226,7 +228,8 @@
       "url": "https://doi.org/10.1021/cr60058a002"
     },
     {
-      "text": "J. Clayden, N. Greeves, S. Warren, Organic Chemistry, 2nd ed., Oxford University Press, 2012, Ch. 21 (Electrophilic aromatic substitution)."
+      "text": "J. Clayden, N. Greeves, S. Warren, Organic Chemistry, 2nd ed., Oxford University Press, 2012, Ch. 21 (Electrophilic aromatic substitution).",
+      "url": "https://doi.org/10.1093/hesc/9780199270293.003.0021"
     }
   ]
 }

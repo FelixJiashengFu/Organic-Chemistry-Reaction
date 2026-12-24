@@ -5,8 +5,8 @@
   "summary": "三级卤代烷先自行电离，再被溶剂捕获。**C1**（紫圈）依次是四面体碳、平面碳正离子、四面体碳；水的 O3（青圈）进来，Br2（琥珀圈）离开。决速步只涉及底物，所以速率与亲核试剂浓度无关。",
   "highlight": {
     "1": "purple",
-    "3": "teal",
-    "2": "amber"
+    "2": "amber",
+    "3": "teal"
   },
   "frames": [
     {
@@ -22,7 +22,8 @@
         {
           "id": "w1",
           "smiles": "[H:4][OH:3]",
-          "label": "水（亲核试剂）"
+          "label": "水（亲核试剂）",
+          "flipX": true
         },
         {
           "id": "w2",
@@ -53,7 +54,8 @@
         {
           "id": "w1",
           "smiles": "[H:4][OH:3]",
-          "label": "水"
+          "label": "水",
+          "flipX": true
         },
         {
           "id": "w2",
@@ -131,7 +133,7 @@
       ]
     }
   ],
-  "notes": "**速率方程**：rate = k[RBr]。加大水以外亲核试剂的浓度不加快反应，但会改变产物比例。\n**与 SN2 对照**：SN1 有中间体、底物顺序是三级 > 二级 ≫ 一级；SN2 没有中间体，顺序相反。\n**简化之处**：真实溶液里先形成紧密离子对，这里把离子画成分开的。",
+  "notes": "**速率方程**：rate = k[RBr]。加大水以外亲核试剂的浓度不加快反应，但会改变产物比例。\n**与 SN2 对照**：SN1 有中间体、底物顺序是三级 > 二级 ≫ 一级；SN2 没有中间体，顺序相反。\n**条件**：叔丁基溴难溶于水，实验多用含水乙醇或含水丙酮；用含水乙醇时，乙醇也会捕获碳正离子，生成叔丁基乙基醚。\n**简化之处**：真实溶液里先形成紧密离子对，这里把离子画成分开的。",
   "glossary": [
     {
       "zh": "单分子亲核取代",
@@ -158,11 +160,12 @@
   ],
   "references": [
     {
-      "text": "E. D. Hughes, C. K. Ingold, Mechanism of substitution at a saturated carbon atom. Part IV. J. Chem. Soc. 1935, 244.",
+      "text": "E. D. Hughes, C. K. Ingold, Mechanism of substitution at a saturated carbon atom. Part IV. A discussion of constitutional and solvent effects on the mechanism, kinetics, velocity, and orientation of substitution. J. Chem. Soc. 1935, 244.",
       "url": "https://doi.org/10.1039/jr9350000244"
     },
     {
-      "text": "J. Clayden, N. Greeves, S. Warren, Organic Chemistry, 2nd ed., Oxford University Press, 2012, Ch. 15 (Nucleophilic substitution at saturated carbon)."
+      "text": "J. Clayden, N. Greeves, S. Warren, Organic Chemistry, 2nd ed., Oxford University Press, 2012, Ch. 15 (Nucleophilic substitution at saturated carbon).",
+      "url": "https://doi.org/10.1093/hesc/9780199270293.003.0015"
     }
   ]
 }

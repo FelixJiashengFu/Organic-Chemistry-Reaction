@@ -516,12 +516,14 @@ const json = o => JSON.stringify(o, null, 2);
 const ok = (obj, extra = []) => ({ content: [{ type: 'text', text: typeof obj === 'string' ? obj : json(obj) }, ...extra], ...(typeof obj === 'object' ? { structuredContent: obj } : {}) });
 const fail = msg => ({ content: [{ type: 'text', text: msg }], isError: true });
 const isObj = x => x != null && typeof x === 'object' && !Array.isArray(x);
+const given = x => x != null && x !== ''; // “几选一”的参数里，空字符串等于没给
 const asList = x => (x == null ? [] : Array.isArray(x) ? x : [x]);
 const molOf = sp => (typeof sp === 'string' ? sp : isObj(sp) ? sp.smiles ?? sp.mol : undefined);
 
 // ───────── 参数检查 ─────────
 // tools/call 的参数先按该工具自己声明的 inputSchema 查一遍（type、enum、required），不合格就回 isError 说清楚哪里不对，模型可以照着改。
-// 以前不查：force: "false" 这个字符串会被当成真。null 与枚举参数的空字符串都当没传；不认识的参数不报错，在结果里提醒。
+// 以前不查：force: "false" 这个字符串会被当成真。null 当没传；空字符串也当没传（有的平台把没填的参数一律发成 ""），
+// 只有自由文本参数照原样交给工具。不认识的参数不报错，在结果里提醒。
 // 没有歧义的写法照旧接受：spec 传 JSON 字符串、整数写成 "85"、数组只有一项时不加方括号
 const TYPE_NAME = { string: '字符串', boolean: '布尔值 true 或 false（不加引号）', integer: '整数', number: '数字', array: '数组', object: '对象' };
 const typeOk = (t, v) => (t === 'array' ? Array.isArray(v) : t === 'object' ? isObj(v) : t === 'integer' ? Number.isInteger(v) : t === 'number' ? Number.isFinite(v) : typeof v === t);
@@ -549,7 +551,7 @@ function checkArgs(tool, raw) {
   const props = tool.inputSchema.properties || {}, out = { ...raw }, unknown = [];
   for (const [k, v] of Object.entries(raw)) {
     const schema = Object.hasOwn(props, k) ? props[k] : null;
-    if (v == null || (schema && schema.enum && v === '')) { delete out[k]; continue; }
+    if (v == null || (v === '' && schema && (schema.enum || schema.type !== 'string'))) { delete out[k]; continue; }
     if (!schema) { unknown.push(k); continue; }
     out[k] = normalizeArg(k, schema, v);
     checkArg(k, schema, out[k]);
@@ -874,8 +876,11 @@ const accounts = smiles => {
 const clip = (s, n) => (s.length > n ? s.slice(0, n) + '…' : s);
 const chargeText = q => (q ? (q > 0 ? '+' : '-') + (Math.abs(q) > 1 ? Math.abs(q) : '') : ''); // 与 ChemDraw 工具包给的分子式同一写法：H4N+、Ca+2
 function readStructureText(text, format) {
+  if (format === 'mol' && /^\$\$\$\$/m.test(text)) format = 'sdf'; // 有记录分隔符就是 SDF：按 mol 读只会得到第一个结构
   const r = readStructure(text, { ...(format ? { format } : {}), tolerant: true }); // tolerant：SDF 里一条坏记录不拖垮整份文件
   const records = r.records.slice(0, LIMITS.structures), warnings = [], noStereo = [];
+  const blocks = r.format === 'rxn' ? 0 : (text.match(/^M {2}END/gm) || []).length;
+  if (blocks > r.records.length) warnings.push(`文本里有 ${blocks} 个结构，只读出 ${r.records.length} 个：几个结构放在一起时，每个后面要有一行 $$$$`);
   if (r.records.length > records.length) warnings.push(`共 ${r.records.length} 个结构，只读了前 ${records.length} 个`);
   const structures = records.map((x, i) => {
     const index = i + 1, head = { index, ...(x.role ? { role: x.role } : {}), ...(x.name ? { label: x.name } : {}) };
@@ -1163,8 +1168,8 @@ const HANDLERS = {
     return result;
   },
   export_cdxml: async (a, deadline) => {
-    const hasSpec = a.spec != null || a.spec_json != null || a.spec_path != null;
-    if (hasSpec === (a.smiles != null)) throw new UserError('smiles 与 spec / spec_json / spec_path 二选一');
+    const hasSpec = [a.spec, a.spec_json, a.spec_path].some(given);
+    if (hasSpec === given(a.smiles)) throw new UserError('smiles 与 spec / spec_json / spec_path 二选一');
     if (a.check && HTTP_MODE) throw new UserError('check 只支持本机 stdio 模式');
     const frames = a.frames == null ? undefined : asList(a.frames);
     if (frames && !frames.every(Number.isInteger)) throw new UserError('frames 必须是整数数组（帧号从 1 开始）');
@@ -1233,9 +1238,9 @@ const HANDLERS = {
     });
   },
   read_structure_file: async (a, deadline) => {
-    if (a.path != null && HTTP_MODE) throw new UserError('path 只支持本机 stdio 模式；远程请把 MOL / SDF / RXN 内容放在 text 里');
-    if ((a.path != null) === (a.text != null)) throw new UserError('path 与 text 二选一：path 是文件路径，text 是 MOL / SDF / RXN 的内容');
-    if (a.text != null) return ok(readStructureText(strArg(a, 'text', LIMITS.structureText), a.format));
+    if (given(a.path) && HTTP_MODE) throw new UserError('path 只支持本机 stdio 模式；远程请把 MOL / SDF / RXN 内容放在 text 里');
+    if (given(a.path) === given(a.text)) throw new UserError('path 与 text 二选一：path 是文件路径，text 是 MOL / SDF / RXN 的内容');
+    if (given(a.text)) return ok(readStructureText(strArg(a, 'text', LIMITS.structureText), a.format));
     const p = strArg(a, 'path', 4096);
     const file = path.isAbsolute(p) ? p : path.resolve(outputDir(), p);
     const st = fs.statSync(file, { throwIfNoEntry: false });
@@ -1434,7 +1439,7 @@ function pump() {
 // 取消一个重计算调用：还在排队就拿掉；正在算就终止那个线程（写文件都推迟到主线程，不会留下半个文件）。
 // 线程真正退出之前仍占着名额，反复“调用再取消”不会越积越多。
 // 正等着 Python 子进程的调用终止不了（spawnSync 是同步的），硬停还会漏掉临时文件夹：让它在自己的时限内跑完，结果丢掉、不写文件
-const waitsForPython = ({ name, args: a }) => name === 'check_stereochemistry' || name === 'research_reaction' || (name === 'read_structure_file' && a.path != null) || a.check === true || a.renderer === 'nvkchem';
+const waitsForPython = ({ name, args: a }) => name === 'check_stereochemistry' || name === 'research_reaction' || (name === 'read_structure_file' && given(a.path)) || a.check === true || a.renderer === 'nvkchem';
 function cancelJob(job) {
   job.cancelled = true;
   const q = pool.queue.indexOf(job);

@@ -14,9 +14,8 @@ const specs = fs.readdirSync(path.join(root, 'topics')).filter(id => fs.existsSy
   .map(id => [id, JSON.parse(read(`topics/${id}/spec.json`))]);
 // 逐个测一遍都要开服务器：共用一个 stdio、一个 HTTP
 const stdio = stdioClient({ OCG_OUTPUT_DIR: mkdir('stdio'), OCG_CHEMDRAW_CDX: path.join(root, 'no-such-cdx.py') });
-let remote;
-test.before(async () => { remote = await startHttp(); });
-test.after(async () => { stdio.close(); await remote?.stop(); });
+const remote = await startHttp(); // 顶层 await：不依赖各版 Node 怎样处理顶层的 test.before
+test.after(async () => { stdio.close(); await remote.stop(); });
 
 const ATOM = (el, map = 0, x = 0) => `${x.toFixed(4).padStart(10)}${'0.0000'.padStart(10)}${'0.0000'.padStart(10)} ${el.padEnd(3)} 0  0  0  0  0  0  0  0  0${String(map).padStart(3)}  0  0`;
 const molBlock = (name, atoms, bonds, extra = []) => [name, '  test', '', `${String(atoms.length).padStart(3)}${String(bonds.length).padStart(3)}  0  0  0  0  0  0  0  0999 V2000`,
@@ -68,6 +67,20 @@ test('balance_reaction：补出小分子、介质、唯一与不唯一，只读'
   assert.equal((await stdio.tool('balance_reaction', { reaction: 'CC(=O)O.OCC>>CC(=O)OCC', extra: false })).structuredContent.status, 'impossible');
   for (const reaction of ['CCO', 'CCO>>', '>>CCO', 'C1CC>>C']) assert.equal((await stdio.tool('balance_reaction', { reaction })).isError, true, reaction);
   assert.match(textOf(await stdio.tool('balance_reaction', { reaction: 'C'.repeat(1000) + '>>' + 'C'.repeat(1001) })), /上限 2000/);
+});
+
+test('balance_reaction：含氧有机物的燃烧和光合作用不会补出甲醛；写了份数、只缺水时能补上', { timeout: 30000 }, async () => {
+  const glucose = 'OCC(O)C(O)C(O)C(O)C=O';
+  for (const [reaction, status, equation] of [
+    [`${glucose}.O=O>>O=C=O.O`, 'balanced', 'C6H12O6 + 6 O2 → 6 CO2 + 6 H2O'],
+    [`O=C=O.O>>${glucose}.O=O`, 'balanced', '6 CO2 + 6 H2O → C6H12O6 + 6 O2'],
+    ['CC(=O)O.O=O>>O=C=O.O', 'balanced', 'C2H4O2 + 2 O2 → 2 CO2 + 2 H2O'],
+    ['CC(=O)OC(C)=O.OC(=O)c1ccccc1O>>CC(=O)Oc1ccccc1C(=O)O', 'completed', 'C4H6O3 + C7H6O3 → C9H8O4 + C2H4O2*'],
+    ['C=C.C=C.O=O.CC(=O)O.CC(=O)O>>CC(=O)OC=C.CC(=O)OC=C', 'completed', '2 C2H4 + O2 + 2 C2H4O2 → 2 C4H6O2 + 2 H2O*'],
+  ]) {
+    const r = (await stdio.tool('balance_reaction', { reaction })).structuredContent;
+    assert.deepEqual([r.status, r.solutions[0]?.equation], [status, equation], reaction);
+  }
 });
 
 // ═════════ 弯箭头 ═════════
@@ -201,6 +214,15 @@ test('read_structure_file：坏记录不拖垮整份 SDF，立体没读进来要
   assert.match(many.warnings[0], /共 205 个结构，只读了前 200 个/);
   for (const text of ['', 'hello', '<?xml version="1.0"?><CDXML/>', '$$$$\n']) assert.equal((await stdio.tool('read_structure_file', { text })).isError, true, text);
   assert.match(textOf(await stdio.tool('read_structure_file', { text: 'x'.repeat(2000001) })), /超过上限/);
+});
+
+test('read_structure_file：几个结构放在一起时不会悄悄只读第一个', { timeout: 30000 }, async () => {
+  const water = molBlock('water', [['O']], []);
+  const labelled = (await stdio.tool('read_structure_file', { text: `${ethanol}$$$$\n${water}`, format: 'mol' })).structuredContent;
+  assert.deepEqual(labelled.structures.map(x => x.formula), ['C2H6O', 'H2O']);
+  const joined = (await stdio.tool('read_structure_file', { text: ethanol + water })).structuredContent;
+  assert.equal(joined.count, 1);
+  assert.match(joined.warnings.join('\n'), /文本里有 2 个结构，只读出 1 个/);
 });
 
 test('read_structure_file：没装 ChemDraw Skill 时 .mol / .sdf / .rxn 文件用内置解析器读', { timeout: 30000 }, async () => {

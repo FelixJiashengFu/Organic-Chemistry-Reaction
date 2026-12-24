@@ -89,6 +89,23 @@ test('参数检查：null 等于没传；没有歧义的写法照旧接受', { t
   } finally { c.close(); }
 });
 
+test('参数检查：没填的参数发成空字符串时等于没传', { timeout: 30000 }, async () => {
+  const c = stdioClient({ OCG_OUTPUT_DIR: mkdir('blank') });
+  const good = async (name, args) => { const r = await c.tool(name, args); assert.equal(r.isError, undefined, `${name}：${textOf(r)}`); return r.structuredContent; };
+  try {
+    const plain = await good('render_structure', { smiles: 'CCO' });
+    assert.equal((await good('render_structure', { smiles: 'CCO', highlight: '', show_maps: '', lone_pairs: '', save_path: '', overwrite: '', renderer: '' })).svg, plain.svg);
+    assert.equal((await good('verify_mechanism', { spec: '', spec_json: fischer, spec_path: '' })).ok, true);
+    assert.equal((await good('suggest_arrows', { spec_json: fischer, frame: '' })).steps.length, 6);
+    assert.equal((await good('export_cdxml', { smiles: 'CCO', spec: '', spec_json: '', spec_path: '', frames: '', output_path: '', check: '' })).exported, true);
+    assert.equal((await good('export_cdxml', { smiles: '', spec_json: fischer, frames: [1], overwrite: '' })).exported, true);
+    const mol = '\n  test\n\n  1  0  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 O   0  0\nM  END\n';
+    assert.equal((await good('read_structure_file', { path: '', text: mol, format: '' })).structures[0].formula, 'H2O');
+    // 必填的、几选一里全空的仍然是错
+    for (const [name, args] of [['analyze_molecule', { smiles: '' }], ['export_cdxml', { smiles: '', spec_json: '' }], ['read_structure_file', { path: '', text: '' }]]) assert.equal((await c.tool(name, args)).isError, true, name);
+  } finally { c.close(); }
+});
+
 test('参数检查：不认识的参数在结果里提醒，两份内容保持一致；拼错必填参数时一并指出', { timeout: 30000 }, async () => {
   const c = stdioClient({ OCG_OUTPUT_DIR: mkdir('unknown') });
   try {

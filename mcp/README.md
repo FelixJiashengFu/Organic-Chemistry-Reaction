@@ -106,7 +106,7 @@ Windows PowerShell 里把 `--` 写成带引号的 `'--'`：npm 装的 `claude.ps
 
 ## 协议行为
 
-- **参数检查**：每次调用先按该工具的 `inputSchema` 检查类型、枚举与必填项，不合格时返回 `isError` 并说明应该怎么写，例如 `force 必须是布尔值 true 或 false（不加引号），收到字符串 "false"`。`null` 等于没传。不认识的参数不报错，在结果的 `argumentWarnings` 里提醒。
+- **参数检查**：每次调用先按该工具的 `inputSchema` 检查类型、枚举与必填项，不合格时返回 `isError` 并说明应该怎么写，例如 `force 必须是布尔值 true 或 false（不加引号），收到字符串 "false"`。`null` 等于没传；没填的参数发成空字符串 `""` 也一样。不认识的参数不报错，在结果的 `argumentWarnings` 里提醒。
 - **并发**：stdio 上的工具调用互不等待，谁先完成谁先回应，要按 `id` 对应；`ping`、`tools/list` 这类消息仍按到达顺序回应。后一个调用要用到前一个写出的文件时，请等前一个的回应。联网查询同时最多 3 个。
 - **取消**：收到 `notifications/cancelled` 后停止该次调用、不写文件、不再回应（stdio 与旧版 SSE）。正在等 Python 子进程的调用停不下来，会在时限内跑完，结果丢弃。`/mcp` 没有会话，取消通知会被忽略。
 - **结果 schema**：协商到 2025-06-18 或更新版本的客户端，会在 `tools/list` 里看到 12 个工具的 `outputSchema`（`analyze_molecule`、`check_reaction`、`classify_reaction`、`compare_molecules`、`check_stereochemistry`、`verify_mechanism`、`balance_reaction`、`suggest_arrows`、`draft_mechanism`、`read_structure_file`、`search`、`fetch`）。HTTP 按 `MCP-Protocol-Version` 请求头判断。

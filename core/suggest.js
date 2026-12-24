@@ -9,9 +9,12 @@
 //   3. 一根箭头只能连接恰好共用一个原子的两个槽。槽按共用原子分组；一组里有奇数个电子的变化就按单电子（鱼钩）推，否则按电子对。
 //      两组各差一个电子、一多一少 → 单电子转移（transfer: true，如 Na → 酮）。
 //   4. 每组回溯枚举出发槽 → 到达槽的完美匹配（去重、有个数上限、有步数预算），按 cost 的规则排序；箭头按电子流动的次序写出。
-//   5. 离去基团在下一帧没画出来（写进了 hidden / exit）时，若它必定带走成键电子，照常推出异裂箭头，并在 left 里注明。
+//   5. 小写芳香 SMILES 的单双键是程序排的，换个书写次序就可能变。推之前先把两帧的排法对齐（翻转六元环，使变化最小），
+//      否则没参加反应的苯环也会被推出三根“共振”箭头；改过的、或箭头推了它的 π 电子的物种以凯库勒式写进 rewrite。
+//   6. 离去基团在下一帧没画出来（写进了 hidden / exit）时，若它必定带走成键电子，照常推出异裂箭头，并在 left 里注明。
 import { toMol, components, subMol, ChemError } from './smiles.js';
 import { atomElectrons, analyze } from './chem.js';
+import { sssr } from './layout.js';
 import { verifyMechanism } from './mechanism.js';
 import { tidySmiles } from './molfile.js';
 
@@ -27,15 +30,19 @@ const molOf = s => (typeof s === 'string' ? s : s.smiles ?? s.mol ?? s);
 
 // 一帧可以写成：规格里的帧对象 { species, ... }、species 数组，或点号分隔的 SMILES（自动编 id：s1、s2…）
 function readFrame(f, what) {
-  let species = f;
   if (typeof f === 'string') {
-    const mol = toMol(f);
-    species = components(mol).map((c, k) => { return { id: `s${k + 1}`, smiles: tidySmiles(subMol(mol, c)) }; });
-  } else if (f && typeof f === 'object' && !Array.isArray(f)) species = f.species;
+    let whole;
+    try { whole = toMol(f); } catch (e) { throw new ChemError(`${what}：${e.message}`); }
+    return components(whole).map((c, k) => { const mol = subMol(whole, c), id = `s${k + 1}`; return { id, mol, source: { id, smiles: tidySmiles(mol) } }; });
+  }
+  const species = f && typeof f === 'object' && !Array.isArray(f) ? f.species : f;
   if (!Array.isArray(species) || !species.length) throw new ChemError(`${what}应为帧对象 { species: [...] }、物种数组或点号分隔的 SMILES`);
+  const ids = new Set();
   return species.map((s, k) => {
     if (s == null || (typeof s !== 'string' && typeof s !== 'object')) throw new ChemError(`${what}第 ${k + 1} 个物种应为 SMILES 或对象`);
     const id = typeof s === 'object' && s.id != null ? String(s.id) : `s${k + 1}`;
+    if (ids.has(id)) throw new ChemError(`${what}物种 id “${id}” 重复，箭头指向哪一个说不清`);
+    ids.add(id);
     let mol;
     try { mol = toMol(molOf(s)); } catch (e) { throw new ChemError(`${what}物种 ${id}：${e.message}`); }
     return { id, mol, source: typeof s === 'object' ? { ...s, id } : { id, smiles: s } };
@@ -86,6 +93,39 @@ function delta(A, B) {
   return { ta, tb, dBond, dNb, unmapped, away, lost: only(ta, tb), gained: only(tb, ta), common: [...ta.keys()].filter(both).length };
 }
 
+// 对齐小写芳香环的凯库勒式：翻转整个六元环（单双键互换）能让两帧之间的变化更少就翻。fixed = true 时不动 A（它已和更前一帧对齐）。
+// 直接改 mol 里的键级，返回被改过的物种
+function align(A, B, fixed) {
+  const rings = [], touched = new Set();
+  for (const sp of fixed ? B : [...A, ...B]) {
+    if (!sp.mol.bonds.some(b => b.aromatic) || !sp.mol.atoms.some(a => a.aromatic && a.map != null)) continue;
+    for (const r of sssr(sp.mol)) {
+      const bonds = r.map((x, k) => sp.mol.bonds.find(b => (b.a === x && b.b === r[(k + 1) % r.length]) || (b.b === x && b.a === r[(k + 1) % r.length])));
+      if (r.length === 6 && bonds.every(b => b && b.aromatic)) rings.push({ sp, bonds });
+    }
+  }
+  if (!rings.length) return touched;
+  const size = () => { const d = delta(A, B); return [...d.dBond.values()].reduce((t, x) => t + Math.abs(x), 0) + d.unmapped.reduce((t, x) => t + Math.abs(x.change), 0); };
+  const alternates = ({ bonds }) => bonds.every((b, k) => b.order + bonds[(k + 1) % 6].order === 3), flip = ({ bonds }) => bonds.forEach(b => { b.order = 3 - b.order; });
+  for (let now = size(), turn = 0; now && turn < 30; turn++) {
+    let best = null;
+    for (const r of rings) if (alternates(r)) { flip(r); const then = size(); flip(r); if (then < now && (!best || then < best.then)) best = { r, then }; }
+    if (!best) break;
+    flip(best.r); touched.add(best.r.sp); now = best.then;
+  }
+  return touched;
+}
+// 箭头从小写芳香环的 π 键出发 → 这个物种也要写成凯库勒式，否则箭头指的是哪根双键取决于书写次序
+function pushed(arrows, species) {
+  const out = new Set();
+  for (const x of arrows) if (Array.isArray(x.from)) for (const sp of species) {
+    const [p, q] = x.from.map(r => (r.startsWith(`${sp.id}:`) ? sp.mol.atoms.findIndex(a => a.map === +r.slice(sp.id.length + 1)) : -1));
+    if (p >= 0 && q >= 0 && sp.mol.bonds.some(b => b.aromatic && ((b.a === p && b.b === q) || (b.a === q && b.b === p)))) out.add(sp);
+  }
+  return out;
+}
+const kekule = sp => { const smiles = tidySmiles(sp.mol), { mol, ...rest } = sp.source; sp.source = { ...rest, smiles }; return smiles; };
+
 /**
  * 两帧之间映射原子的变化。
  * frameDelta(A, B) → { bonds: [{ maps: [a, b], change }], atoms: [{ map, el, change }], unmapped: [{ map, el, change, h? }], lost: [map], gained: [map] }
@@ -106,7 +146,7 @@ export function frameDelta(A, B) {
  * suggestArrows(A, B, { max: 64 })
  *   → { ok, reason, arrows: [{ from, to, kind?, transfer? }], alternatives: [[...]], unmapped: [{ map, el, change, h? }], left?: [map], detail?, truncated?,
  *       warnings: [{ type: 'forbidden_loop', pairs, atoms, message }], verify: { ok, errors, warnings, problems } | null,
- *       species?: [{ id, smiles }]（输入是 SMILES 字符串时，说明 arrows 里的 id 指哪个物种）, note }
+ *       rewrite?: [{ frame: 'before' | 'after', id, smiles }], species?: [{ id, smiles }]（输入是 SMILES 字符串时，说明 arrows 里的 id 指哪个物种）, note }
  * A、B：规格里的帧对象（会用到它的 hidden / enter / exit）、species 数组，或点号分隔的映射 SMILES。箭头里的引用是 “物种 id:映射号”，可直接写进 A 帧的 arrows。
  * reason：
  *   unique | ambiguous   推出一套 / 多套箭头（ambiguous 时其余画法在 alternatives；truncated: true 表示没有列全）
@@ -115,12 +155,15 @@ export function frameDelta(A, B) {
  *   not_conserved        出发与到达的电子数不等（电荷、氢数或自由基画错了）
  *   no_single_step       电子总数对得上，但没法一步挪到位，中间多半缺一帧
  *   too_complex          变化太多，步数预算内没有排完
+ * rewrite：这些物种用小写芳香 SMILES 写成，单双键排法不定；请换成给出的凯库勒式（不含立体标记），箭头才对得上。verify 也是按换过之后算的。
  * verify 是把箭头写回 A、连同 B 交给 verifyMechanism 复核的结果；problems 里可能有与箭头无关的问题（如没写 hidden 的离子）。
  */
 export function suggestArrows(A, B, { max = MAX_ALTERNATIVES } = {}) {
   if (!Number.isInteger(max) || max < 1 || max > 1000) throw new ChemError(`max 应为 1–1000 的整数，收到 ${JSON.stringify(max)}`);
-  const a = readFrame(A, '前一帧'), b = readFrame(B, '后一帧'), r = solve(a, b, max);
-  const out = { ...r, warnings: A.photochemical === true ? [] : loopWarnings(r.arrows, a), verify: r.ok && r.arrows.length ? recheck(A, B, a, b, r.arrows) : null, note: NOTE };
+  const a = readFrame(A, '前一帧'), b = readFrame(B, '后一帧'), turned = align(a, b, false), r = solve(a, b, max);
+  const redo = r.ok ? new Set([...turned, ...pushed(r.arrows, a)]) : new Set();
+  const rewrite = [['before', a], ['after', b]].flatMap(([frame, list]) => list.filter(sp => redo.has(sp)).map(sp => ({ frame, id: sp.id, smiles: kekule(sp) })));
+  const out = { ...r, warnings: A.photochemical === true ? [] : loopWarnings(r.arrows, a), verify: r.ok && r.arrows.length ? recheck(A, B, a, b, r.arrows) : null, ...(rewrite.length ? { rewrite } : {}), note: NOTE };
   if (typeof A === 'string') out.species = a.map(s => ({ id: s.id, smiles: s.source.smiles }));
   return out;
 }
@@ -315,7 +358,7 @@ const loopWarnings = (arrows, species) => loops(arrows, species).map(({ pairs, a
  * 由一串映射 SMILES 起草机理规格。
  * draftMechanism("帧1>>帧2>>帧3", { title, id: 'draft' })
  *   → { spec, steps: [{ frame, status, arrows, alternatives: [[...]], unmapped?, left?, truncated?, detail?, warnings? }], reactingMaps: [map], verify: { ok, summary }, note }
- * status 与 suggestArrows 的 reason 相同。草稿一律 layer: 'schematic'、caption 为空、label 用分子式，避免被当成写好的页面。
+ * status 与 suggestArrows 的 reason 相同。单双键排法会影响箭头的小写芳香物种改写成凯库勒式。草稿一律 layer: 'schematic'、caption 为空、label 用分子式，避免被当成写好的页面。
  */
 export function draftMechanism(chain, { title, id = 'draft' } = {}) {
   if (title != null && typeof title !== 'string') throw new ChemError('title 应为字符串');
@@ -343,14 +386,18 @@ export function draftMechanism(chain, { title, id = 'draft' } = {}) {
     });
     return { title: i + 1 < parts.length ? `第 ${i + 1} 步` : '产物', layer: 'schematic', caption: '', species };
   });
-  const steps = [], moved = new Set();
+  const steps = [], moved = new Set(), read = frames.map((f, i) => readFrame(f, `第 ${i + 1} 帧`)), redo = new Set();
   for (let i = 0; i + 1 < frames.length; i++) {
-    const a = readFrame(frames[i], `第 ${i + 1} 帧`), b = readFrame(frames[i + 1], `第 ${i + 2} 帧`), d = delta(a, b), s = solve(a, b, MAX_ALTERNATIVES), w = loopWarnings(s.arrows, a);
+    const a = read[i], b = read[i + 1];
+    for (const sp of align(a, b, i > 0)) redo.add(sp);
+    const d = delta(a, b), s = solve(a, b, MAX_ALTERNATIVES), w = loopWarnings(s.arrows, a);
+    for (const sp of pushed(s.arrows, a)) redo.add(sp);
     for (const k of d.dBond.keys()) ends(k).forEach(x => moved.add(x));
     for (const m of [...d.dNb.keys(), ...d.away.keys()]) moved.add(m);
     if (s.arrows.length) frames[i].arrows = s.arrows;
     steps.push({ frame: i + 1, status: s.reason, arrows: s.arrows, alternatives: s.alternatives, ...(s.unmapped.length ? { unmapped: s.unmapped } : {}), ...(s.left ? { left: s.left } : {}), ...(s.truncated ? { truncated: true } : {}), ...(s.detail ? { detail: s.detail } : {}), ...(w.length ? { warnings: w } : {}) });
   }
+  read.forEach((list, i) => list.forEach((sp, k) => { if (redo.has(sp)) frames[i].species[k].smiles = kekule(sp); }));
   const spec = { id, title: title || `${parts.length} 帧草稿`, frames }, r = verifyMechanism(spec);
   return { spec, steps, reactingMaps: [...moved].sort((a, b) => a - b), verify: { ok: r.ok, summary: r.summary }, note: NOTE };
 }

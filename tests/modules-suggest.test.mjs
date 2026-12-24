@@ -90,6 +90,28 @@ test('离去基团没画进下一帧（写在 hidden）时照样推出异裂；�
   assert.match(h.detail, /H5 在下一帧里没有画出/);
 });
 
+test('小写芳香环：书写次序不影响结果，没参加反应的苯环不出现“共振”箭头', () => {
+  const start = '[OH-:1].[CH2:2]([Br:3])[c:4]1[cH:5][cH:6][cH:7][cH:8][cH:9]1', want = 'pair 1>1-2 | pair 2-3>3';
+  for (const end of ['[OH:1][CH2:2][c:4]1[cH:5][cH:6][cH:7][cH:8][cH:9]1', '[cH:5]1[cH:6][cH:7][cH:8][cH:9][c:4]1[CH2:2][OH:1]', '[cH:9]1[cH:8][cH:7][cH:6][cH:5][c:4]1[CH2:2][OH:1]', '[cH:7]1[cH:8][cH:9][c:4]([CH2:2][OH:1])[cH:5][cH:6]1']) {
+    const s = step(`${start}>>${end}.[Br-:3]`);
+    assert.deepEqual([s.status, set(s.arrows), s.ok, s.summary.warnings], ['unique', want, true, 0], end);
+  }
+  // 环只有一部分编了号、萘环
+  const half = step('[OH-:1].[CH2:2]([Br:3])[c:4]1[cH:5]cccc1>>c1[cH:5][c:4](ccc1)[CH2:2][OH:1].[Br-:3]');
+  assert.deepEqual([half.status, set(half.arrows), half.ok], ['unique', want, true]);
+  const naph = step('[OH-:1].[CH2:2]([Br:3])[c:4]1[cH:5][cH:6][c:7]2[cH:8][cH:9][cH:10][cH:11][c:12]2[cH:13]1>>[cH:9]1[cH:10][cH:11][c:12]2[c:7]([cH:8]1)[cH:6][cH:5][c:4]([cH:13]2)[CH2:2][OH:1].[Br-:3]');
+  assert.deepEqual([naph.status, set(naph.arrows), naph.ok], ['unique', want, true]);
+});
+
+test('推了苯环 π 电子的草稿改写成凯库勒式；直接问箭头时在 rewrite 里给出', () => {
+  const d = draftMechanism('[cH:1]1[cH:2][cH:3][cH:4][cH:5][c:6]1[H:7].[Br:9][Br:8]>>[CH+:1]1[CH:2]=[CH:3][CH:4]=[CH:5][C:6]1([H:7])[Br:8].[Br-:9]>>[cH:3]1[cH:4][cH:5][c:6]([Br:8])[cH:1][cH:2]1.[H:7][Br:9]');
+  assert.deepEqual([d.verify.ok, d.verify.summary.warnings, d.steps.map(s => [s.status, s.arrows.length])], [true, 0, [['unique', 2], ['unique', 2]]]);
+  assert.doesNotMatch(d.spec.frames[0].species[0].smiles, /\[c/);
+  const s = suggestArrows('[cH:1]1[cH:2][cH:3][cH:4][cH:5][c:6]1[H:7].[Br:9][Br:8]', '[CH+:1]1[CH:2]=[CH:3][CH:4]=[CH:5][C:6]1([H:7])[Br:8].[Br-:9]');
+  assert.deepEqual([s.rewrite.map(x => [x.frame, x.id]), s.verify.ok, s.verify.warnings], [[['before', 's1']], true, 0]);
+  assert.doesNotMatch(s.rewrite[0].smiles, /c/);
+});
+
 test('拒答：没编号、氢没编号、电荷画错、中间缺一帧', () => {
   const no = (rxn, reason, re) => { const s = step(rxn); assert.deepEqual([s.status, s.arrows, s.alternatives], [reason, [], []], rxn); assert.match(s.detail, re); return s; };
   no('CBr.[OH-]>>CO.[Br-]', 'unmapped', /没有共同的映射号/);

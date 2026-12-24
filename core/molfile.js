@@ -111,18 +111,21 @@ function aliasNote(atom, k, text, notes) {
 }
 
 // ───────── V3000 ─────────
-function readV3000(L, head, base) {
-  // 续行：以 “-” 结尾的行与下一行相接
+// “M  V30 …” 各行拆成词：[{ no: 行号, t: [词] }]；以 “-” 结尾的行与下一行相接，引号、圆括号、方括号里的空格不拆
+function rowsV3000(L, from, base) {
   const rows = [];
-  let ended = false;
-  for (let i = head + 1; i < L.length; i++) {
-    if (/^M {2}END/.test(L[i])) { ended = true; break; }
+  for (let i = from; i < L.length; i++) {
+    if (/^M {2}END/.test(L[i])) return { rows, ended: true };
     if (!L[i].startsWith('M  V30 ')) continue;
     const no = base + i + 1;
     let s = L[i].slice(7).trimEnd();
     while (s.endsWith('-') && (L[i + 1] || '').startsWith('M  V30 ')) s = s.slice(0, -1) + L[++i].slice(7).trimEnd();
     rows.push({ no, t: s.match(/(?:"(?:[^"]|"")*"|\([^)]*\)|\[[^\]]*\]|[^\s"([])+/g) || [] });
   }
+  return { rows, ended: false };
+}
+function readV3000(L, head, base) {
+  const { rows, ended } = rowsV3000(L, head + 1, base);
   if (!ended) fail(base + L.length, '缺少 M  END（文件被截断？）');
   return ctabV3000(rows);
 }
@@ -217,7 +220,7 @@ function build(raw, keepHydrogens) {
 
 // L：一条记录的各行；base：它在整个文件里的行偏移（报错用）
 function readRecord(L, base, { keepHydrogens = false } = {}) {
-  let head = L.slice(0, 6).findIndex(s => /V[23]000\s*$/.test(s)); // 正常在第 4 行；粘贴时丢了开头的空行也认
+  let head = /V[23]000\s*$/.test(L[3] || '') ? 3 : L.slice(0, 6).findIndex(s => /^[ \d]{6}.*V[23]000\s*$/.test(s)); // 正常在第 4 行；粘贴时丢了开头的空行也认
   if (head < 0 && /^[ \d]{2}\d[ \d]{2}\d/.test(L[3] || '')) head = 3; // 没写版本号的老文件，格式与 V2000 相同
   if (head < 0) throw new ChemError(`不是 molfile：第 ${base + 4} 行应为以 V2000 或 V3000 结尾的计数行，实际是 “${(L[3] || '').trim().slice(0, 40)}”`);
   const raw = /V3000\s*$/.test(L[head]) ? readV3000(L, head, base) : readV2000(L, head, base);
@@ -282,15 +285,7 @@ export function parseRXN(text, options = {}) {
   };
   let counts;
   if (v3) {
-    const rows = [];
-    for (let i = at0 + 1; i < L.length; i++) {
-      if (!L[i].startsWith('M  V30 ')) continue;
-      const no = i + 1;
-      let s = L[i].slice(7).trimEnd();
-      while (s.endsWith('-') && (L[i + 1] || '').startsWith('M  V30 ')) s = s.slice(0, -1) + L[++i].slice(7).trimEnd();
-      rows.push({ no, t: s.match(/(?:"(?:[^"]|"")*"|\([^)]*\)|\[[^\]]*\]|[^\s"([])+/g) || [] });
-    }
-    const c = rows.find(r => r.t[0] === 'COUNTS');
+    const { rows } = rowsV3000(L, at0 + 1, 0), c = rows.find(r => r.t[0] === 'COUNTS');
     if (!c) throw new ChemError('V3000 RXN 缺少 COUNTS 行');
     counts = [1, 2, 3].map(k => toInt(c.t[k], c.no, '分子数'));
     let role = null, from = -1;

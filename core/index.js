@@ -16,3 +16,4 @@ export const VERSION = '2.4.0';
 export { balanceReaction } from './balance.js';
 export { frameDelta, suggestArrows, draftMechanism } from './suggest.js';
 export { parseMolfile, parseSDF, parseRXN } from './molfile.js';
+export { parseHighlight, HIGHLIGHT_COLORS } from './highlight.js';

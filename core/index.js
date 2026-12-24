@@ -14,6 +14,6 @@ export {
 } from './descriptors.js';
 export { reactionFeatures, classifyReaction, REACTION_ENCODING } from './reaction.js';
 export const VERSION = '2.4.0';
-export { balanceReaction, formatEquation, toReactionSmiles } from './balance.js';
+export { balanceReaction, formatEquation, toReactionSmiles, SMALL_SPECIES } from './balance.js';
 export { frameDelta, suggestArrows, draftMechanism, forbiddenLoops } from './suggest.js';
-export { parseMolfile, parseSDF, parseRXN, readStructure } from './molfile.js';
+export { parseMolfile, parseSDF, parseRXN, readStructure, tidySmiles } from './molfile.js';

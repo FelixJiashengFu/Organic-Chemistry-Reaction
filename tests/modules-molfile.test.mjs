@@ -116,6 +116,7 @@ test('坐标全在一点（没有坐标的文件）时交给引擎排版', () =>
 test('粘贴时丢了开头空行、没写版本号的老文件也认得', () => {
   assert.equal(display(v2000([atom('C')]).split('\n').slice(2).join('\n')), 'CH4');
   assert.equal(display(v2000([atom('C')]).replace('999 V2000', '')), 'CH4');
+  assert.equal(parseMolfile(v2000([atom('C')], [], [], 'Sample V2000')).name, 'Sample V2000', '名称里带 V2000 不会被当成计数行');
 });
 
 const V3 = (atoms, bonds, counts = `${atoms.length} ${bonds.length} 0 0 0`) => ['v3', '  test', '', '  0  0  0     0  0            999 V3000', 'M  V30 BEGIN CTAB', `M  V30 COUNTS ${counts}`,

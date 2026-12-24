@@ -122,7 +122,7 @@ td+td{min-width:8em}
       <h1>化学工具与 MCP 接入</h1>
       <p>让智能体核验结构、逐帧检查机理并导出可编辑图。核心计算离线运行，数据库查询可单独关闭。</p>
     </div>
-    <dl class="stats pane"><div><dt>本地工具</dt><dd>21</dd></div><div><dt>远程工具</dt><dd>19</dd></div><div><dt>提示模板</dt><dd>3</dd></div></dl>
+    <dl class="stats pane"><div><dt>本地工具</dt><dd>24</dd></div><div><dt>远程工具</dt><dd>23</dd></div><div><dt>提示模板</dt><dd>3</dd></div></dl>
   </div>
   <nav class="quick" aria-label="页内导航"><a href="#connect">快速接入 ↓</a><a href="#data">数据查询 ↓</a><a href="#expand">扩展能力 ↓</a></nav>
 </div></header>
@@ -133,13 +133,16 @@ td+td{min-width:8em}
     <div class="card"><span class="tag">只读</span><h3>analyze_molecule</h3><p>SMILES → 分子式、分子量、单同位素质量、不饱和度（与共振式写法无关）、逐原子非键电子账、价键/八隅体检查。</p></div>
     <div class="card"><span class="tag">可写/只读</span><h3>render_structure</h3><p>绘制带电荷、孤对电子与追踪圈的 SVG。默认图适应深浅配色。本地 stdio 支持另一套矢量绘图样式。</p></div>
     <div class="card"><span class="tag">只读</span><h3>check_reaction</h3><p>核对反应 SMILES 两侧的元素、同位素示踪（如 ¹⁸O）、电荷、电子总数与原子映射号守恒。</p></div>
+    <div class="card"><span class="tag">离线 · 只读</span><h3>balance_reaction</h3><p>给反应 SMILES 配系数。缺水、HBr 这类小分子时给出候选并标明是建议；可按酸性或碱性介质配氧化还原半反应。</p></div>
     <div class="card"><span class="tag">离线 · 只读</span><h3>classify_reaction</h3><p>用 12 类教学模型检索反应近邻，返回分类、相似度与拒判原因。</p></div>
     <div class="card"><span class="tag">stdio · 需扩展</span><h3>research_reaction</h3><p>核对结构、守恒与立体化学，提取断键与成键。可选自动原子映射与产物 NMR 位移预测。</p></div>
     <div class="card"><span class="tag">只读 · 需扩展</span><h3>check_stereochemistry</h3><p>按原子映射号比对反应两侧的构型：反应中心有没有按预期翻转 / 保持、旁观中心有没有悄悄变、双键 E/Z 有没有动。取代基优先级互换时先用哑原子对齐再比 CIP，减少构型误判。</p></div>
     <div class="card"><span class="tag">只读</span><h3>verify_mechanism</h3><p>逐帧核验机理规格 JSON：按弯箭头推算键级增减与每对电子去向，与下一帧结构逐原子对照。</p></div>
+    <div class="card"><span class="tag">离线 · 只读</span><h3>draft_mechanism</h3><p>把 <code>帧1&gt;&gt;帧2&gt;&gt;帧3</code> 形式的映射 SMILES 变成规格草稿：命名物种、推出弯箭头并核验，没推出的帧单独列出。</p></div>
+    <div class="card"><span class="tag">离线 · 只读</span><h3>suggest_arrows</h3><p>由相邻两帧推出弯箭头，并列出同样对得上的其他写法。只保证与画出的两帧自洽，不是机理的证据。</p></div>
     <div class="card"><span class="tag">可写/只读</span><h3>build_mechanism_page</h3><p>核验通过后生成单文件离线机理页。本地 stdio 可切换两种画法并逐帧下载 SVG。</p></div>
     <div class="card"><span class="tag">可写/只读</span><h3>export_cdxml</h3><p>把核验通过的机理（可选某几帧）或单个 SMILES 导出为可编辑 CDXML：弯箭头、孤对电子、⊕/⊖ 与追踪圈原位保留。本地 stdio 可传 <code>"check": true</code>，逐个读回结构并比对 InChIKey。</p></div>
-    <div class="card"><span class="tag">只读 · 仅本地</span><h3>read_structure_file</h3><p>读出 <code>.cdxml</code> / <code>.cdx</code> / <code>.mol</code> / <code>.sdf</code> 与支持的办公文档里的结构，每个结构给出 SMILES 与本地电子账核对。需要结构读回扩展。</p></div>
+    <div class="card"><span class="tag">只读</span><h3>read_structure_file</h3><p>读出 MOL / SDF / RXN 里的结构，每个给出 SMILES 与本地电子账核对；远程用 <code>text</code> 传内容。本机的 <code>.cdxml</code> / <code>.cdx</code> 与办公文档需要结构读回扩展。</p></div>
     <div class="card"><span class="tag">只读</span><h3>get_style_guide</h3><p>返回弯箭头书写规范（<code>to: [端, X]</code>）、分层标注与完整 JSON 规格示例。</p></div>
   </div>
 
@@ -160,7 +163,7 @@ td+td{min-width:8em}
 
   <h2 class="group">专题检索与工作流</h2>
   <div class="grid">
-    <div class="card"><span class="tag">专题目录</span><h3>list_topics / get_topic / search / fetch</h3><p>列出并检索全部 8 个已核验机理专题与文档全文，支持按关键词搜索及按标识符读取。</p></div>
+    <div class="card"><span class="tag">专题目录</span><h3>list_topics / get_topic / search / fetch</h3><p>列出并检索已收录的机理专题与文档全文，支持按关键词搜索及按标识符读取。</p></div>
     <div class="card"><span class="tag">提示模板</span><h3>机理 / 波谱 / 实验预习</h3><p>内置 <code>draw_mechanism</code>、<code>spectroscopy_and_structure</code>、<code>lab_safety_prep</code> 三个工作流提示词模板。</p></div>
   </div>
 

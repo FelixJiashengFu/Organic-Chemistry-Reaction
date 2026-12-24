@@ -145,7 +145,7 @@
     $('#stats').innerHTML = [
       [DATA.topics.length, T('核验专题')],
       [totalChecks, T('结构与弯箭头核验')],
-      [21, T('本地工具')],
+      [24, T('本地工具')],
       [0, T('网络请求')],
     ].map((s, i) => '<div class="stat"' + (i === 3 ? ' id="stat-net"' : '') + '><b>' + s[0] + '<small></small></b><span>' + s[1] + '</span></div>').join('');
     $('#featured').innerHTML = DATA.featured.map(id => card(byId[id])).join('');

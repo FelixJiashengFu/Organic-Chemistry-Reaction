@@ -77,11 +77,11 @@ metadata:
 
 ## 也有 MCP 服务器
 
-同一引擎还打包成 MCP 服务器（仓库 `mcp/`），本地 stdio 共 21 个工具（HTTP 19 个）：
-- 本地核心：`analyze_molecule`、`analyze_functional_groups`、`compare_molecules`、`render_structure`、`check_reaction`、`verify_mechanism`、`build_mechanism_page`
+同一引擎还打包成 MCP 服务器（仓库 `mcp/`），本地 stdio 共 24 个工具（HTTP 23 个）：
+- 本地核心：`analyze_molecule`、`analyze_functional_groups`、`compare_molecules`、`render_structure`、`check_reaction`、`balance_reaction`、`draft_mechanism`、`suggest_arrows`、`verify_mechanism`、`build_mechanism_page`
 - 立体化学：`check_stereochemistry`（需要 RDKit）
 - 离线反应分类 `classify_reaction` 和研究分析 `research_reaction`（后者仅 stdio，需要 RDKit）
-- ChemDraw：`export_cdxml`（本地可加 `check`）、`read_structure_file`（仅本地 stdio）
+- ChemDraw：`export_cdxml`（本地可加 `check`）、`read_structure_file`（MOL / SDF / RXN 文本本地远程都能读；本机文件仅 stdio）
 - 专题检索：`list_topics`、`get_topic`、`get_style_guide`、`search`、`fetch`
 - 开源公共服务（OPSIN / PubChem，免 Key）：`name_to_smiles`、`lookup_compound`、`get_compound_safety`、`search_similar_compounds`
 

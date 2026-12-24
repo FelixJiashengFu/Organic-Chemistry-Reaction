@@ -270,7 +270,7 @@ claude.ai、ChatGPT、Dify 等的连接器从它们自己的服务器发请求�
 
 ## 5. 工具一览
 
-本地 stdio 提供 21 个工具。HTTP 和 SSE 提供其中 19 个，不含本地文件读入和研究工作流。
+本地 stdio 提供 24 个工具。HTTP 和 SSE 提供其中 23 个，不含研究工作流；`read_structure_file` 在远程只收 `text`，不读服务器上的文件。
 
 | 工具 | 作用 |
 |---|---|
@@ -279,11 +279,14 @@ claude.ai、ChatGPT、Dify 等的连接器从它们自己的服务器发请求�
 | `compare_molecules` | 半径-2 Morgan 指纹 Tanimoto 相似度、同分异构/同系物判定、物化与官能团差异 |
 | `render_structure` | SMILES → 骨架式 SVG（追踪圈、孤对、⊕/⊖） |
 | `check_reaction` | 反应 SMILES 的元素 / 电荷 / 电子 / 映射号守恒 |
+| `balance_reaction` | 反应配平：求系数，缺小分子时给出建议，可按酸 / 碱介质配氧化还原半反应 |
 | `classify_reaction` | 12 类离线教学模型、相似样例和拒判原因 |
 | `research_reaction` | 仅 stdio。RDKit 结构、键变化和构型复核，可选 Chython 自动映射与 ReShiki NMR 预测 |
 | `check_stereochemistry` | RDKit 比较映射中心与双键立体化学 |
 | `export_cdxml` | 从分子或逐帧机理导出可编辑 ChemDraw 文件 |
-| `read_structure_file` | 仅 stdio。通过 ChemDraw Skill 读回本机结构文件 |
+| `suggest_arrows` | 由规格里相邻两帧推出弯箭头，并列出同样对得上的其他写法 |
+| `draft_mechanism` | 把 `帧1>>帧2>>帧3` 形式的映射 SMILES 变成带箭头的规格草稿 |
+| `read_structure_file` | 读 MOL / SDF / RXN：本机给 `path` 或 `text`，远程给 `text`。CDXML / CDX / Office 文件仅 stdio，由 ChemDraw Skill 读回 |
 | `verify_mechanism` | 逐帧核验机理规格（含弯箭头推出的键级变化与电子对去向；键 → 别的原子要写成 `to: [端点, X]`） |
 | `build_mechanism_page` | 生成单文件离线机理页 |
 | `name_to_smiles` | 开源 EMBL-EBI OPSIN + NCBI PubChem 名称转 SMILES（自动经本地引擎复算核验） |

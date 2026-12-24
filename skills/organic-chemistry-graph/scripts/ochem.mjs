@@ -137,7 +137,8 @@ unmapped 列出还缺映射号的原子；no_single_step 多半是中间缺一�
   verify: {
     args: ['spec.json 路径'], options: { '-o': true },
     usage: '  ochem verify  <spec.json> [-o report.json] 逐帧核验机理规格',
-    more: `选项:\n  ${OUT}\n\n有 error 时退出码 2；warning 不影响退出码。规格的写法见 references/spec-format.md。`,
+    more: `选项:\n  ${OUT}\n\n有 error 时退出码 2；warning 不影响退出码。coverage 说明哪些核验真的做过：complete 为 false 时看 skipped 里的原因。
+规格与报告的写法见 references/spec-format.md。`,
   },
   frame: {
     args: ['spec.json 路径'], options: { '-o': true, '--frame': true, '--nvkchem': false },
@@ -207,7 +208,7 @@ ${Object.values(COMMANDS).map(c => c.usage).join('\n')}
 
   未给 -o 时：page 写到 $OCG_OUTPUT_DIR（或当前目录）/<spec.id>.html；-o 的上级目录不存在时自动创建。
   cdxml 的规格未给 -o 时写到 $OCG_OUTPUT_DIR（或当前目录）/<spec.id>.cdxml；SMILES 未给 -o 时输出 CDXML 文本。
-  所有命令输出 JSON（render、frame 不带 -o 时输出 SVG 文本），都能用 -o 写进文件（research 的 -o 是 .zip）。
+  命令输出 JSON，都能用 -o 写进文件（research 的 -o 是 .zip）；不带 -o 时 render、frame 输出 SVG 文本，cdxml <SMILES> 输出 CDXML 文本。
   退出码：0 成功；1 用法或输入错误；2 核验未通过 / 反应不守恒 / 预期的构型没得到检验 / 配不平或推不出箭头。`;
 const commandHelp = name => `用法:\n${COMMANDS[name].usage}\n${COMMANDS[name].more ? `\n${COMMANDS[name].more}\n` : ''}`.trimEnd();
 
@@ -252,6 +253,11 @@ function ordinal(name, max, what = '') {
 
 // ───────── 输入 ─────────
 const isMol = p => /\.(mol|sdf|sd)$/i.test(p), isRxn = p => /\.rxn$/i.test(p);
+// 这些扩展名都不是合法的 SMILES：当成文件名来说明，不报“无法识别的字符”
+function notSMILES(arg) {
+  if (/\.(cdxml?|docx|pptx|xlsx?|pdf)$/i.test(arg)) throw new UsageError(`${arg} 是文件，这里要写 SMILES：先用 ochem read 读出里面的结构`);
+  if (/\.(csv|tsv|smi|smiles|txt|jsonl?)$/i.test(arg)) throw new UsageError(`${arg} 是文件，这里要写 SMILES：表格和清单用 ochem batch，机理规格用 ochem verify`);
+}
 
 function readText(p) {
   let stat;
@@ -272,6 +278,7 @@ function structure(arg) {
   if (isRxn(arg)) throw new UsageError(`${cmd} 需要一个分子，${arg} 是反应；可用 ochem read 看里面的每个结构`);
   if (!isMol(arg)) {
     if (has('--record')) throw new UsageError('--record 只用于 .sdf 文件');
+    notSMILES(arg);
     return { input: arg };
   }
   const { records } = readRecords(arg);
@@ -284,7 +291,7 @@ function structure(arg) {
 // 反应参数：反应 SMILES 原样返回；.rxn 读成反应 SMILES
 function reactionInput(arg) {
   if (isMol(arg)) throw new UsageError(`${cmd} 需要一个反应，${arg} 是分子文件；反应请给 .rxn 文件或 "反应物>>产物"`);
-  if (!isRxn(arg)) return { reaction: arg };
+  if (!isRxn(arg)) { notSMILES(arg); return { reaction: arg }; }
   const { reaction, records } = readRecords(arg), notes = records.flatMap(r => r.notes || []);
   return { reaction, source: { file: path.resolve(arg), reaction, ...(notes.length ? { notes } : {}) } };
 }
@@ -396,6 +403,7 @@ function arrows(spec) {
 function draft(arg) {
   let chain = arg, id, source;
   const o = opts['-o'];
+  notSMILES(arg);
   if (isRxn(arg) || isMol(arg)) {
     const input = reactionInput(arg), [left, agents, right] = input.reaction.split('>');
     source = input.source;
@@ -413,8 +421,8 @@ function draft(arg) {
 }
 
 async function cdxml(src) {
-  // .json 一律当文件；其余先当 SMILES 读，读不通而又真有这个文件时才当规格，这样当前目录里碰巧有个叫 C 的文件也不会误会
-  let isSpec = /\.json$/i.test(src), molecule = null;
+  // .json / .txt 一律当文件；其余先当 SMILES 读，读不通而又真有这个文件时才当规格，这样当前目录里碰巧有个叫 C 的文件也不会误会
+  let isSpec = /\.(jsonl?|txt)$/i.test(src), molecule = null;
   if (!isSpec) {
     try { molecule = structure(src); toMol(molecule.input); }
     catch (e) {
@@ -531,6 +539,7 @@ async function main() {
   }
   if (cmd === 'stereo') {
     if (isRxn(arg) || isMol(arg)) throw new UsageError('stereo 需要写反应 SMILES：内置解析器不读文件里的楔形键，构型会丢');
+    notSMILES(arg);
     const { checkStereochemistry, EXPECTATIONS } = await import('./stereo.mjs');
     const expect = opts['--expect'] || 'any';
     if (!EXPECTATIONS.includes(expect)) throw new UsageError('--expect 只能是 ' + EXPECTATIONS.join(' / '));

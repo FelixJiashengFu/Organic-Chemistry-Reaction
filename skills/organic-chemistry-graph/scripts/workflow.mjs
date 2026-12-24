@@ -79,6 +79,10 @@ export function runWorkflow(cmd, argv) {
     return bundle({ verify: path.resolve(tail[0]) });
   }
   const fileMode = source === '--input' || source === '--spec';
+  if (!fileMode && source.startsWith('-')) throw new Error('Expected a reaction SMILES, --input, --spec or --verify first, got ' + source);
+  if (!fileMode && /\.(rxn|mol|sdf?|jsonl?|rsk|csv|tsv|txt|cdxml?|zip)$/i.test(source)) {
+    throw new Error(source + ' is a file: use --input for .json, .jsonl or .rsk, --spec for a mechanism, --verify for .zip; other formats are not read here');
+  }
   const filename = fileMode ? tail.shift() : null;
   if (fileMode && !filename) throw new Error('Missing input filename');
   const options = parseArgs(tail, ['--map', '--nmr', '--reshiki', '-o', ...(fileMode ? [] : ['--expect'])]);

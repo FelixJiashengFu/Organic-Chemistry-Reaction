@@ -95,6 +95,16 @@ test('规格文件：带 BOM 照读；文件不存在、是文件夹、JSON 写�
   write('C', 'x');
   assert.match(run(['cdxml', 'C']).stdout, /<CDXML/);
   fails(['cdxml', 'nope.spec'], /也没有叫 nope\.spec 的文件/);
+  assert.equal(json(['cdxml', write('mechanism.txt', text), '-o', 'spec-txt.cdxml']).ok, true);
+  // 把文件名写在 SMILES 的位置：说明该用哪个命令，不报“无法识别的字符”
+  fails(['analyze', 'drawing.cdxml'], /drawing\.cdxml 是文件.*ochem read/);
+  fails(['render', 'drawing.docx'], /ochem read/);
+  fails(['groups', 'table.csv'], /ochem batch/);
+  fails(['check', 'spec.json'], /ochem verify/);
+  fails(['draft', 'frames.txt'], /是文件/);
+  fails(['stereo', 'table.csv'], /是文件/);
+  fails(['research', 'sn2.rxn'], /sn2\.rxn is a file: use --input/);
+  fails(['research', '--nmr'], /Expected a reaction SMILES/);
   // research 的文件参数同样
   fails(['research', '--verify', 'nope.zip'], /^错误：File not found: nope\.zip\s*$/);
   fails(['research', '--verify', 'folder.json'], /^错误：Not a file: folder\.json\s*$/);

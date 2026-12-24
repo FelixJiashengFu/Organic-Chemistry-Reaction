@@ -32,7 +32,7 @@ metadata:
 | 一次处理很多分子或反应 | `node scripts/ochem.mjs batch --op analyze --input molecules.csv --column smiles -o out.jsonl` |
 | 调用 ChemDraw Skill 的其他功能 | `node scripts/ochem.mjs chemdraw <cdx.py 参数>`，如 `chemdraw doctor --text` |
 
-路径相对于本 skill 目录。Deno：`deno run -A scripts/ochem.mjs …`。每个命令的选项：`ochem <命令> --help`；写错或多余的参数会报错，不会被忽略。所有命令输出 JSON（`render` 和 `frame` 不带 `-o` 时输出 SVG 文本），都能用 `-o` 写进文件（`research` 的 `-o` 是 `.zip`）；上级目录不存在时自动创建，输出里的 `bytes` 是实际写入文件的字节数。退出码：0 成功，1 用法或输入错误，2 核验未通过 / 反应不守恒 / 配不平 / 推不出箭头 / 预期的构型没得到检验（此时 stdout 仍是完整的 JSON 报告）。
+路径相对于本 skill 目录。Deno：`deno run -A scripts/ochem.mjs …`。每个命令的选项：`ochem <命令> --help`；写错或多余的参数会报错，不会被忽略。命令输出 JSON，都能用 `-o` 写进文件（`research` 的 `-o` 是 `.zip`）；不带 `-o` 时 `render`、`frame` 输出 SVG 文本，`cdxml <SMILES>` 输出 CDXML 文本。`-o` 的上级目录不存在时自动创建，输出里的 `bytes` 是实际写入文件的字节数。退出码：0 成功，1 用法或输入错误，2 核验未通过 / 反应不守恒 / 配不平 / 推不出箭头 / 预期的构型没得到检验（此时 stdout 仍是完整的 JSON 报告）。
 
 写 SMILES 的地方也可以给 `.mol` / `.sdf` 文件（多个结构时加 `--record N`），写反应的地方也可以给 `.rxn` 文件。内置解析器只读连接方式：楔形键没有读入，`warnings` 或 `source.notes` 里会说明，照实转述；要构型时用 `read --chemdraw`，或让用户给带 `@` 的 SMILES。
 

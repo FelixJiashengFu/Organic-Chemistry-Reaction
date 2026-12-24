@@ -130,6 +130,28 @@ function pairEffect(src, dst) {
   return { bonds: [[A, B, -1], [P, X, +1]], nb: [] };
 }
 
+// 一根单电子箭头（鱼钩）的效果。半根键 = 0.5 键级 = 1 个电子；一步里各箭头相加后，每根键的变化必须是整数。
+// transfer: true 表示单电子转移（SET）：电子从原子 S 直接到原子 X，不成键。
+function singleEffect(src, dst, transfer) {
+  if (transfer) {
+    if (!src.atom || !dst.atom || same(src.atom, dst.atom)) throw new ChemError('transfer: true（单电子转移）的 from 与 to 必须是两个不同的原子');
+    return { bonds: [], nb: [[src.atom, -1], [dst.atom, +1]] };
+  }
+  if (src.atom) {
+    const S = src.atom;
+    let X = dst.atom;
+    if (dst.bond) {
+      const [Y, Z] = dst.bond;
+      X = same(S, Y) ? Z : same(S, Z) ? Y : null;
+      if (!X) throw new ChemError(`单电子从 ${S.ref} 出发，只能参与以 ${S.ref} 为一端的键；指向的键 ${Y.ref}–${Z.ref} 不含它`);
+    }
+    if (same(S, X)) throw new ChemError(`单电子箭头从 ${S.ref} 出发又指回 ${S.ref}`);
+    return { bonds: [[S, X, +0.5]], nb: [[S, -1]] };
+  }
+  const p = pairEffect(src, dst); // 去向规则与成对箭头相同，只是每项减半
+  return { bonds: p.bonds.map(([x, y, d]) => [x, y, d / 2]), nb: p.nb.map(([x, d]) => [x, d / 2]) };
+}
+
 // 物种里没有声明的自由基（单电子）原子下标
 function undeclaredRadicals(mol) {
   const out = new Map();
@@ -214,8 +236,9 @@ function verifyFrame(spec, f, fi, opts, add) {
         add(nm + ' 出发的电子', ok, detail, ok ? 'pass' : 'error', fi);
         if (!ok) p.bad = true;
       }
-      if (p.kind === 'pair') {
-        try { p.effect = pairEffect(p.src, p.dst); } catch (e) { add(nm + ' 的去向', false, e.message, 'error', fi); p.bad = true; }
+      if (p.ar.transfer && p.kind !== 'single') { add(nm + ' 的去向', false, 'transfer 只用于 kind: "single"', 'error', fi); p.bad = true; }
+      else {
+        try { p.effect = p.kind === 'single' ? singleEffect(p.src, p.dst, p.ar.transfer === true) : pairEffect(p.src, p.dst); } catch (e) { add(nm + ' 的去向', false, e.message, 'error', fi); p.bad = true; }
       }
     }
     out.arrowInfo = arrows.map(p => ({ kind: p.kind, bad: !!p.bad, resolved: !p.unresolved, effect: p.effect || null }));
@@ -286,6 +309,7 @@ function ledger(ta, tb, effects) {
     const [x, y] = k.split('-').map(Number);
     if (!both(x) || !both(y)) continue;
     const actual = (tb.get(x).bonds.get(y) || 0) - (ta.get(x).bonds.get(y) || 0), want = predB.get(k) || 0;
+    if (!Number.isInteger(want)) { bad.push(`${desc(k)}：单电子箭头合计只移动了奇数个电子（${sgn(want * 2)}），一根键的生成或断开要 2 个；下一帧键级变化是 ${sgn(actual)}`); continue; }
     if (actual !== want) bad.push(`${desc(k)}：箭头推出键级 ${sgn(want)}，下一帧画的是 ${sgn(actual)}`);
     else if (want) good.push(`${desc(k)} ${sgn(want)}`);
   }
@@ -339,13 +363,12 @@ function verifyStep(spec, frames, i, add) {
     if (r.bad.length) add(name, false, `第 ${i + 1} 帧没有画弯箭头，但到第 ${i + 2} 帧映射原子变了：${r.bad.join('；')}。补上弯箭头；若这一步确实不需要箭头（如只换了共振式），在第 ${i + 1} 帧写 checkArrows: false 并在 caption 里说明`, 'warning', i);
     return;
   }
-  if (info.some(x => x.kind === 'single')) { add(`第 ${i + 1} 帧箭头`, true, '含单电子箭头（kind: "single"），本步不做键级与电子去向推算', 'pass', i); return; }
   if (info.some(x => x.bad)) return; // 箭头本身有错，上面已逐根报过
   const r = ledger(ta, tb, info.map(x => x.effect));
   if (r.bad.length) add(name, false, r.bad.join('；'), 'error', i);
   else {
-    const parts = [r.good.length ? '键级变化与箭头一致：' + r.good.join('，') : '映射原子之间没有键级变化'];
-    if (!r.unknown) parts.push(r.moved.length ? '电子对去向一致：' + r.moved.join('，') : '映射原子的非键电子都没变');
+    const parts = [(info.some(x => x.kind === 'single') ? '单电子箭头已逐个电子推算；' : '') + (r.good.length ? '键级变化与箭头一致：' + r.good.join('，') : '映射原子之间没有键级变化')];
+    if (!r.unknown) parts.push(r.moved.length ? (info.some(x => x.kind === 'single') ? '电子去向一致：' : '电子对去向一致：') + r.moved.join('，') : '映射原子的非键电子都没变');
     add(name, true, parts.join('；'), 'pass', i);
   }
   if (r.unknown) add(`第 ${i + 1} 帧箭头`, false, `${r.unknown} 根箭头涉及没有映射号的原子，未参与键级推算，本步也不核对电子对去向；给这些原子加映射号（如 [OH:3]、[H:9]）即可核验`, 'warning', i);

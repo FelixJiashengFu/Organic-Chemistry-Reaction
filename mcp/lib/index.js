@@ -13,3 +13,6 @@ export {
 } from './descriptors.js';
 export { reactionFeatures, classifyReaction, REACTION_ENCODING } from './reaction.js';
 export const VERSION = '2.4.0';
+export { balanceReaction } from './balance.js';
+export { frameDelta, suggestArrows, draftMechanism } from './suggest.js';
+export { parseMolfile, parseSDF, parseRXN } from './molfile.js';

@@ -6,7 +6,10 @@ ships them unchanged and starts them for you:
 
 * ``ochem ...`` runs the command line (analyze, render, check, verify, page, cdxml ...);
 * ``organic-chemistry-reaction-mcp`` runs the MCP server (stdio, or ``--http``);
-* ``python -m organic_chemistry_reaction`` prints the version and where everything is.
+* ``analyze``, ``check``, ``balance``, ``verify`` ... are typed Python functions that share one
+  running Node process (see :mod:`organic_chemistry_reaction.api`); ``ochem()`` runs any command;
+* ``python -m organic_chemistry_reaction`` prints the version and where everything is, and
+  installs the Agent Skill.
 
 Node is taken from ``OCG_NODE``, then ``node`` on PATH, then the optional
 ``nodejs-wheel-binaries`` dependency (``pip install "organic-chemistry-reaction[node]"``).
@@ -23,27 +26,56 @@ from typing import Any, Iterable, Optional
 
 from ._node import NodeNotFoundError, find_node, node_env
 from ._paths import mcp_dir, mcp_server_script, ochem_script, skill_dir
+from .api import (
+    ArrowSuggestion, Balance, Balanced, ChemInputError, Classification, Draft, Engine, EngineError,
+    EngineTimeoutError, Molecule, Verification, VerificationError, analyze, analyze_many, balance, check,
+    classify, draft, page, render, suggest_arrows, to_cdxml, verify,
+)
 
 __version__ = "2.4.0"
 
 __all__ = [
     "__version__",
+    "ArrowSuggestion",
+    "Balance",
+    "Balanced",
+    "ChemInputError",
+    "Classification",
+    "Draft",
+    "Engine",
+    "EngineError",
+    "EngineTimeoutError",
+    "Molecule",
     "NodeNotFoundError",
     "OchemError",
+    "Verification",
+    "VerificationError",
+    "analyze",
+    "analyze_many",
+    "balance",
+    "check",
+    "classify",
+    "draft",
     "find_node",
     "mcp_dir",
     "mcp_server_script",
     "ochem",
     "ochem_script",
+    "page",
+    "render",
     "run_ochem",
     "skill_dir",
+    "suggest_arrows",
+    "to_cdxml",
+    "verify",
 ]
 
 
 class OchemError(RuntimeError):
-    """``ochem`` reported a usage or input error (exit code 1)."""
+    """``ochem`` reported a usage or input error, or stopped without a report."""
 
-    def __init__(self, message: str, returncode: int, stdout: str, stderr: str):
+    # Defaults, because unpickling (multiprocessing) passes only the message.
+    def __init__(self, message: str, returncode: int = 1, stdout: str = "", stderr: str = ""):
         super().__init__(message)
         self.returncode = returncode
         self.stdout = stdout
@@ -75,18 +107,25 @@ def ochem(*args: str, timeout: Optional[float] = 120) -> Any:
     """Run ``ochem`` and return its parsed JSON output.
 
     Exit code 0 (success) and 2 (verification failed / reaction not conserved)
-    both return the full JSON report, as the CLI does. Exit code 1 raises
-    :class:`OchemError`. ``render`` and ``frame`` without ``-o`` print SVG
-    text, which is returned as a string.
+    both return the full JSON report, as the CLI does. Any other exit code, or
+    code 2 without a report, raises :class:`OchemError`. Commands that print
+    text return it as a string: ``render`` and ``frame`` (SVG) and ``cdxml`` with
+    a SMILES (CDXML) when there is no ``-o``, ``--help``, ``--version`` and
+    ``chemdraw`` with ``--text``. A call that takes longer than ``timeout``
+    seconds raises :class:`subprocess.TimeoutExpired`.
 
     >>> ochem("analyze", "CCO")["formula"]  # doctest: +SKIP
     'C2H6O'
     """
     proc = run_ochem(args, timeout=timeout)
-    if proc.returncode not in (0, 2):
-        message = (proc.stderr or proc.stdout).strip() or f"ochem exited with code {proc.returncode}"
-        raise OchemError(message, proc.returncode, proc.stdout, proc.stderr)
     text = proc.stdout.strip()
-    if text.startswith("<"):
-        return text
-    return json.loads(text)
+    if proc.returncode in (0, 2):
+        if text.startswith("<"):
+            return text
+        try:
+            return json.loads(text)
+        except json.JSONDecodeError:
+            if proc.returncode == 0:
+                return text
+    message = proc.stderr.strip() or text or f"ochem exited with code {proc.returncode}"
+    raise OchemError(message, proc.returncode, proc.stdout, proc.stderr)

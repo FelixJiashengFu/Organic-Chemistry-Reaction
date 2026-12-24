@@ -1,0 +1,590 @@
+"""Typed functions on one long-lived Node.js process.
+
+:func:`organic_chemistry_reaction.ochem` starts Node for every call. The functions here
+share one process, started on the first call and closed when Python exits, so that a call
+costs well under a millisecond:
+
+>>> analyze("CCO").formula  # doctest: +SKIP
+'C2H6O'
+>>> verify("spec.json").raise_if_failed()  # doctest: +SKIP
+
+Input the engine rejects raises :class:`ChemInputError`. All functions may be called from
+several threads (calls wait for each other); for parallel work, or for another time limit,
+give each worker its own :class:`Engine` through the ``engine`` argument.
+
+类型化接口：所有函数共用一个常驻的 Node.js 进程，不必每次重新启动。
+"""
+
+from __future__ import annotations
+
+import html
+import itertools
+import json
+import os
+import queue
+import subprocess
+import sys
+import threading
+import time
+import weakref
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import (
+    IO, Any, Callable, Dict, Iterable, Iterator, Literal, Mapping, Optional, Sequence, Tuple, Union, overload,
+)
+
+from ._node import find_node, node_env
+from ._paths import ochem_script
+
+__all__ = [
+    "ArrowSuggestion",
+    "Balance",
+    "Balanced",
+    "ChemInputError",
+    "Classification",
+    "Draft",
+    "Engine",
+    "EngineError",
+    "EngineTimeoutError",
+    "Molecule",
+    "Verification",
+    "VerificationError",
+    "analyze",
+    "analyze_many",
+    "balance",
+    "check",
+    "classify",
+    "draft",
+    "page",
+    "render",
+    "suggest_arrows",
+    "to_cdxml",
+    "verify",
+]
+
+#: A mechanism specification: the JSON object itself, or the path of a JSON file.
+Spec = Union[Mapping[str, Any], str, "os.PathLike[str]"]
+#: One mechanism frame: dot-separated mapped SMILES, a list of species, or a frame of a specification.
+Frame = Union[str, Sequence[Any], Mapping[str, Any]]
+
+
+class ChemInputError(ValueError):
+    """The engine cannot use this input. ``kind`` is the engine's error type, such as ``"ChemError"``."""
+
+    def __init__(self, message: str, kind: str = "ChemError") -> None:
+        super().__init__(message)
+        self.kind = kind
+
+
+class VerificationError(ChemInputError):
+    """The mechanism did not pass verification. ``errors`` lists the failed checks."""
+
+    def __init__(self, message: str, errors: Tuple[str, ...] = ()) -> None:
+        super().__init__(message, "VerificationError")
+        self.errors = errors
+
+
+class EngineError(RuntimeError):
+    """The Node.js process failed; the input is not to blame."""
+
+
+class EngineTimeoutError(EngineError, TimeoutError):
+    """No answer within the time limit. The process was stopped; the next call starts a new one."""
+
+
+# ───────── the process ─────────
+
+
+def _forward(stream: IO[bytes], receive: Callable[[bytes], None]) -> None:
+    with stream:
+        for chunk in iter(lambda: stream.read(65536), b""):
+            receive(chunk)
+
+
+class _Process:
+    """One Node.js process. Threads read its output, so that waiting can time out on Windows as well."""
+
+    def __init__(self) -> None:
+        flags = 0
+        if sys.platform == "win32":
+            flags = subprocess.CREATE_NO_WINDOW  # or a console window stays open next to a notebook
+        # Unbuffered: a forked child must not inherit half a line, nor a lock held by a reader thread.
+        self.popen = subprocess.Popen(
+            [find_node(), str(ochem_script().with_name("batch.mjs"))],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            bufsize=0, env=node_env(), creationflags=flags,
+        )
+        assert self.popen.stdin and self.popen.stdout and self.popen.stderr
+        self._stdin = self.popen.stdin
+        self._streams = (self.popen.stdin, self.popen.stdout, self.popen.stderr)
+        self._replies: "queue.SimpleQueue[Optional[bytes]]" = queue.SimpleQueue()  # None: the process has ended
+        self._line = bytearray()
+        self._log = b""
+        self._log_reader = threading.Thread(target=_forward, args=(self.popen.stderr, self._note), daemon=True)
+        self._log_reader.start()
+        threading.Thread(target=self._read, args=(self.popen.stdout,), daemon=True).start()
+
+    def _note(self, chunk: bytes) -> None:
+        self._log = (self._log + chunk)[-2000:]
+
+    def _split(self, chunk: bytes) -> None:
+        head, newline, rest = chunk.partition(b"\n")
+        self._line += head
+        while newline:
+            self._replies.put(bytes(self._line))
+            self._line.clear()
+            head, newline, rest = rest.partition(b"\n")
+            self._line += head
+
+    def _read(self, stream: IO[bytes]) -> None:
+        try:
+            _forward(stream, self._split)
+        finally:
+            self._replies.put(None)
+
+    def ask(self, line: bytes, timeout: Optional[float]) -> Optional[bytes]:
+        """Send one request; return the reply line, or None if the process has ended."""
+        deadline = None if timeout is None else time.monotonic() + timeout
+        guard = None
+        if timeout is not None and len(line) > 4096:  # more than a pipe surely holds: writing may block
+            guard = threading.Timer(timeout, self.popen.kill)
+            guard.daemon = True
+            guard.start()
+        try:
+            rest = memoryview(line)
+            while rest:
+                rest = rest[self._stdin.write(rest):]
+        except OSError:  # nobody reads any more
+            self.popen.kill()
+        finally:
+            if guard:
+                guard.cancel()
+        try:
+            reply = self._replies.get(timeout=None if deadline is None else max(0.0, deadline - time.monotonic()))
+        except queue.Empty:
+            reply = None
+        if reply is None and deadline is not None and time.monotonic() >= deadline:
+            raise EngineTimeoutError(f"no answer from the engine within {timeout:g} s")
+        return reply
+
+    def stop(self) -> None:
+        # Killing loses nothing (every request is a pure calculation) and never waits for a busy process.
+        self.popen.kill()
+        try:
+            self.popen.wait(5)
+        except subprocess.TimeoutExpired:
+            pass
+        self._stdin.close()
+
+    def last_words(self) -> str:
+        self._log_reader.join(1)
+        return f"exit code {self.popen.returncode}. {self._log.decode('utf-8', 'replace').strip()}".strip()
+
+    def abandon(self) -> None:
+        """In a forked child: let go of the parent's process without touching it."""
+        for stream in self._streams:
+            stream.close()
+        self.popen.poll()  # not our child, so this only marks it as finished
+
+
+_engines: "weakref.WeakSet[Engine]" = weakref.WeakSet()
+
+
+class Engine:
+    """A Node.js process that answers requests one after another.
+
+    It starts on the first call, is replaced if it dies, and stops with :meth:`close`, at the
+    end of a ``with`` block, or when Python exits. After ``close`` the next call starts a new
+    process. ``timeout`` is the limit for one call in seconds (None: no limit), not counting the
+    time spent waiting for a call from another thread.
+
+    An engine may be shared between threads. A forked child process starts its own Node.
+
+    >>> with Engine(timeout=10) as engine:  # doctest: +SKIP
+    ...     analyze("CCO", engine=engine)
+    ...     engine.call("groups", smiles="CC(=O)O")
+    """
+
+    def __init__(self, *, timeout: Optional[float] = 120.0) -> None:
+        self.timeout = timeout
+        self._ids = itertools.count(1)
+        self._lock = threading.Lock()
+        self._process: Optional[_Process] = None
+        self._stop: Callable[[], Any] = lambda: None
+        _engines.add(self)
+
+    def call(self, op: str, *, timeout: Optional[float] = None, **fields: Any) -> Any:
+        """Send one ``ochem batch`` request and return its ``result`` as plain JSON data.
+
+        ``op`` is one of analyze, groups, compare, check, classify, balance, draft, arrows, verify,
+        render, page, cdxml; ``ochem batch --help`` lists the fields each one needs. ``timeout``
+        replaces the engine's own limit for this call.
+        """
+        request = next(self._ids)
+        # allow_nan: JSON has no NaN; ASCII escapes: a lone surrogate cannot be written as UTF-8
+        line = json.dumps({**fields, "op": op, "id": request}, allow_nan=False).encode("ascii") + b"\n"
+        with self._lock:
+            reply = self._ask(line, self.timeout if timeout is None else timeout)
+        answer = json.loads(reply)
+        if answer["id"] != request:
+            self.close()
+            raise EngineError(f"answer {answer['id']} to request {request}")
+        if answer["ok"]:
+            return answer["result"]
+        raise ChemInputError(answer["error"]["message"], answer["error"]["type"])
+
+    def _ask(self, line: bytes, timeout: Optional[float]) -> bytes:
+        for _ in range(2):  # a process that died, even while working on this request, is replaced once
+            if self._process is None or self._process.popen.poll() is not None:
+                self._stop()
+                self._process = _Process()
+                self._stop = weakref.finalize(self, self._process.stop)
+            process = self._process
+            try:
+                reply = process.ask(line, timeout)
+            except BaseException:  # time limit or Ctrl-C: a late reply must not answer the next request
+                self._stop()
+                self._process = None
+                raise
+            if reply is not None:
+                return reply
+            self._stop()
+        raise EngineError(f"the engine stopped twice while working on this request: {process.last_words()}")
+
+    def close(self) -> None:
+        """Stop the process, after the call that is running in another thread, if any."""
+        with self._lock:
+            self._stop()
+            self._process = None
+
+    def __enter__(self) -> "Engine":
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.close()
+
+    def _forked(self) -> None:
+        # The lock may have been held by a thread that does not exist in the child.
+        self._lock = threading.Lock()
+        if isinstance(self._stop, weakref.finalize):
+            self._stop.detach()
+        self._stop = lambda: None
+        if self._process:
+            self._process.abandon()
+            self._process = None
+
+
+def _after_fork() -> None:
+    for engine in list(_engines):
+        engine._forked()
+
+
+if hasattr(os, "register_at_fork"):
+    os.register_at_fork(after_in_child=_after_fork)
+
+_shared = Engine()
+
+
+def _call(engine: Optional[Engine], op: str, **fields: Any) -> Any:
+    return (engine or _shared).call(op, **fields)
+
+
+# ───────── results ─────────
+
+
+def _raw() -> Any:
+    return field(repr=False, compare=False)
+
+
+@dataclass(frozen=True)
+class Molecule:
+    """Result of :func:`analyze`. A notebook shows its structure. ``raw`` is the full JSON report."""
+
+    smiles: str
+    formula: str
+    charge: int
+    molecular_weight: float
+    unsaturation: float
+    ok: bool
+    issues: Tuple[str, ...]
+    raw: Mapping[str, Any] = _raw()
+
+    def _repr_svg_(self) -> str:
+        # Dark ink needs a light ground in a dark notebook.
+        return render(self.smiles).replace('style="', 'style="background:#fff;', 1)
+
+
+@dataclass(frozen=True)
+class Balance:
+    """Result of :func:`check`. ``difference`` is products minus reactants, per element."""
+
+    reaction: str
+    balanced: bool
+    issues: Tuple[str, ...]
+    difference: Mapping[str, int] = field(hash=False)
+    raw: Mapping[str, Any] = _raw()
+
+
+@dataclass(frozen=True)
+class Balanced:
+    """Result of :func:`balance`, best proposal first.
+
+    ``status`` is already_balanced, balanced, completed (species marked ``*`` in ``equations``
+    were added by the program and are only proposals), not_unique or impossible. An entry of
+    ``reactions`` is None when the solution contains electrons.
+    """
+
+    reaction: str
+    status: str
+    equations: Tuple[str, ...]
+    reactions: Tuple[Optional[str], ...]
+    raw: Mapping[str, Any] = _raw()
+
+
+@dataclass(frozen=True)
+class Classification:
+    """Result of :func:`classify`. ``label`` is None when the model declines; ``reason`` says why.
+
+    The scores rank the candidates. They are not probabilities.
+    """
+
+    reaction: str
+    label: Optional[str]
+    reason: Optional[str]
+    candidates: Tuple[Tuple[str, float], ...]
+    raw: Mapping[str, Any] = _raw()
+
+
+@dataclass(frozen=True)
+class Verification:
+    """Result of :func:`verify`. A notebook shows every frame and the failed checks."""
+
+    ok: bool
+    errors: Tuple[str, ...]
+    warnings: Tuple[str, ...]
+    passed: int
+    total: int
+    raw: Mapping[str, Any] = _raw()
+
+    def raise_if_failed(self) -> "Verification":
+        """Raise :class:`VerificationError` unless ``ok``; otherwise return this object."""
+        if not self.ok:
+            raise VerificationError("; ".join(self.errors), self.errors)
+        return self
+
+    def _repr_html_(self) -> str:
+        frames = "".join(
+            f'<figure style="margin:0">{f.get("svg") or html.escape(f.get("error") or "")}'
+            f"<figcaption>{i}. {html.escape(str(f['title']))}</figcaption></figure>"
+            for i, f in enumerate(self.raw["frames"], 1)
+        )
+        failed = "".join(
+            f'<li style="color:{color}">{html.escape(text)}</li>'
+            for color, texts in (("#b3261e", self.errors), ("#8a5300", self.warnings)) for text in texts
+        )
+        return (
+            '<div style="background:#fff;color:#1c1e22;padding:8px">'
+            f"<p>{'Verified' if self.ok else '<b>Not verified</b>'}: {self.passed}/{self.total} checks passed</p>"
+            f"{f'<ul>{failed}</ul>' if failed else ''}"
+            f'<div style="display:flex;flex-wrap:wrap;gap:16px">{frames}</div></div>'
+        )
+
+
+@dataclass(frozen=True)
+class Draft:
+    """Result of :func:`draft`: a specification to complete by hand. ``ok`` tells whether it verifies."""
+
+    spec: Mapping[str, Any] = field(hash=False)
+    ok: bool
+    steps: Tuple[Mapping[str, Any], ...] = field(hash=False)
+    raw: Mapping[str, Any] = _raw()
+
+
+@dataclass(frozen=True)
+class ArrowSuggestion:
+    """Result of :func:`suggest_arrows`.
+
+    The arrows are consistent with the two frames; that is no evidence for the pathway.
+    ``alternatives`` holds the other arrow sets that balance equally well.
+    """
+
+    ok: bool
+    reason: str
+    arrows: Tuple[Mapping[str, Any], ...] = field(hash=False)
+    alternatives: Tuple[Tuple[Mapping[str, Any], ...], ...] = field(hash=False)
+    raw: Mapping[str, Any] = _raw()
+
+
+# ───────── functions ─────────
+
+
+def _load(spec: Spec) -> Dict[str, Any]:
+    if isinstance(spec, Mapping):
+        return dict(spec)
+    loaded = json.loads(Path(spec).read_text(encoding="utf-8-sig"))
+    if not isinstance(loaded, dict):
+        raise ChemInputError(f"{os.fspath(spec)} does not contain a JSON object")
+    return loaded
+
+
+def _given(**options: Any) -> Dict[str, Any]:
+    return {name: value for name, value in options.items() if value is not None}
+
+
+def _messages(issues: Iterable[Mapping[str, Any]]) -> Tuple[str, ...]:
+    return tuple(issue["msg"] for issue in issues)
+
+
+def _failed(checks: Iterable[Mapping[str, Any]], level: str) -> Tuple[str, ...]:
+    return tuple(f"{c['name']}：{c['detail']}" for c in checks if not c["ok"] and c["level"] == level)
+
+
+def _passed(result: Mapping[str, Any]) -> Mapping[str, Any]:
+    """The result of a page or CDXML request, unless the mechanism failed verification."""
+    if "errors" in result:
+        errors = _failed(result["errors"], "error")
+        raise VerificationError("; ".join(errors), errors)
+    return result
+
+
+def analyze(smiles: str, *, engine: Optional[Engine] = None) -> Molecule:
+    """Formula, charge, molecular weight, unsaturation and electron bookkeeping of a SMILES."""
+    raw = _call(engine, "analyze", smiles=smiles)
+    return Molecule(
+        smiles, raw["formula"], raw["charge"], float(raw["molecularWeight"]), float(raw["unsaturation"]),
+        raw["ok"], _messages(raw["issues"]), raw,
+    )
+
+
+@overload
+def analyze_many(
+    smiles: Iterable[str], *, errors: Literal["raise"] = ..., engine: Optional[Engine] = ...
+) -> Iterator[Molecule]: ...
+@overload
+def analyze_many(
+    smiles: Iterable[str], *, errors: Literal["return"], engine: Optional[Engine] = ...
+) -> Iterator[Union[Molecule, ChemInputError]]: ...
+def analyze_many(
+    smiles: Iterable[str], *, errors: Literal["raise", "return"] = "raise", engine: Optional[Engine] = None
+) -> Iterator[Union[Molecule, ChemInputError]]:
+    """Analyze one SMILES after another, lazily and in order.
+
+    With ``errors="return"`` an unusable SMILES yields its :class:`ChemInputError` and the rest
+    go on; by default it is raised.
+    """
+    if errors not in ("raise", "return"):
+        raise ValueError(f"errors must be 'raise' or 'return', not {errors!r}")
+    return _analyze_many(smiles, errors == "return", engine)
+
+
+def _analyze_many(
+    smiles: Iterable[str], tolerant: bool, engine: Optional[Engine]
+) -> Iterator[Union[Molecule, ChemInputError]]:
+    for number, one in enumerate(smiles, 1):
+        try:
+            result: Union[Molecule, ChemInputError] = analyze(one, engine=engine)
+        except ChemInputError as error:
+            if not tolerant:
+                raise ChemInputError(f"item {number}, {one!r}: {error}", error.kind) from None
+            result = error
+        yield result
+
+
+def check(reaction: str, *, engine: Optional[Engine] = None) -> Balance:
+    """Compare elements, isotopes, charge and electrons of ``reactants>>products``."""
+    raw = _call(engine, "check", reaction=reaction)
+    return Balance(reaction, raw["balanced"], _messages(raw["issues"]), raw["difference"], raw)
+
+
+def balance(
+    reaction: str, *, medium: Optional[Literal["acid", "base"]] = None, extra: bool = True,
+    engine: Optional[Engine] = None,
+) -> Balanced:
+    """Find the coefficients, and small missing species if ``extra``.
+
+    ``medium`` balances a redox half-reaction with water, H+ (acid) or HO- (base) and electrons.
+    """
+    raw = _call(engine, "balance", reaction=reaction, options=_given(medium=medium, extra=extra))
+    solutions = raw["solutions"]
+    return Balanced(
+        reaction, raw["status"], tuple(s["equation"] for s in solutions),
+        tuple(s["reactionSmiles"] for s in solutions), raw,
+    )
+
+
+def classify(reaction: str, *, engine: Optional[Engine] = None) -> Classification:
+    """Name the reaction family with the offline model (12 teaching families)."""
+    raw = _call(engine, "classify", reaction=reaction)
+    candidates = tuple((c["label"], float(c["score"])) for c in raw["candidates"])
+    return Classification(reaction, raw["label"], raw["reason"], candidates, raw)
+
+
+def verify(spec: Spec, *, engine: Optional[Engine] = None) -> Verification:
+    """Check a mechanism frame by frame: structures, conservation and every curved arrow."""
+    raw = _call(engine, "verify", spec=_load(spec), svg=True)
+    summary = raw["summary"]
+    return Verification(
+        raw["ok"], _failed(raw["checks"], "error"), _failed(raw["checks"], "warning"),
+        summary["passed"], summary["total"], raw,
+    )
+
+
+def draft(chain: str, *, title: Optional[str] = None, engine: Optional[Engine] = None) -> Draft:
+    """Draft a specification with curved arrows from mapped frames, ``"frame 1>>frame 2>>frame 3"``."""
+    raw = _call(engine, "draft", reaction=chain, options=_given(title=title))
+    return Draft(raw["spec"], raw["verify"]["ok"], tuple(raw["steps"]), raw)
+
+
+def suggest_arrows(before: Frame, after: Frame, *, engine: Optional[Engine] = None) -> ArrowSuggestion:
+    """Derive the curved arrows that turn one mapped frame into the next."""
+    raw = _call(engine, "arrows", before=before, after=after)
+    return ArrowSuggestion(
+        raw["ok"], raw["reason"], tuple(raw["arrows"]), tuple(tuple(a) for a in raw["alternatives"]), raw,
+    )
+
+
+def render(
+    smiles: str, *, highlight: Optional[Mapping[int, str]] = None, show_maps: bool = False,
+    lone_pairs: Optional[bool] = None, standalone: bool = False, engine: Optional[Engine] = None,
+) -> str:
+    """Draw a structure as SVG text.
+
+    ``highlight`` maps atom map numbers to purple, teal, amber or blue. ``standalone`` adds the
+    XML header and the light and dark colours that ``ochem render -o`` writes to a file.
+    """
+    options = _given(highlight=None if highlight is None else dict(highlight), showMaps=show_maps, lonePairs=lone_pairs)
+    svg: str = _call(engine, "render", smiles=smiles, options=options, standalone=standalone)["svg"]
+    return svg
+
+
+def page(
+    spec: Spec, *, home_url: Optional[str] = None, force: bool = False, engine: Optional[Engine] = None
+) -> str:
+    """Build the single-file offline HTML page of a mechanism.
+
+    A mechanism that fails verification raises :class:`VerificationError`; ``force`` builds the
+    page anyway, with the failed checks on it.
+    """
+    options = _given(homeUrl=home_url, force=force)
+    text: str = _passed(_call(engine, "page", spec=_load(spec), options=options))["html"]
+    return text
+
+
+def to_cdxml(
+    source: Spec, *, frames: Optional[Sequence[int]] = None, lone_pairs: Optional[bool] = None,
+    engine: Optional[Engine] = None,
+) -> str:
+    """Editable ChemDraw CDXML of a SMILES or of a mechanism (all frames, or those numbered in ``frames``).
+
+    A string is read as a SMILES unless it ends in ``.json``.
+    """
+    options = _given(frames=None if frames is None else list(frames), lonePairs=lone_pairs)
+    fields: Dict[str, Any]
+    if isinstance(source, str) and not source.lower().endswith(".json"):
+        if frames is not None:
+            raise ValueError("frames applies to a mechanism, not to a SMILES")
+        fields = {"smiles": source}
+    else:
+        fields = {"spec": _load(source)}
+    text: str = _passed(_call(engine, "cdxml", options=options, **fields))["cdxml"]
+    return text

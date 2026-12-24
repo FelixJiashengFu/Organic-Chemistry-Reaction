@@ -83,7 +83,8 @@ test('单电子箭头导出为半箭头，自由基原子标 Radical', () => {
   const report = verifyMechanism(spec);
   assert.ok(report.ok, JSON.stringify(report.checks.filter(c => !c.ok)));
   const { cdxml } = mechanismToCDXML(spec);
-  assert.equal(cdxml.match(/ArrowheadHead="HalfLeft"/g).length, 3);
+  // 倒钩画在弧鼓出的一侧，与 SVG 一致，所以左半、右半都可能出现（v2.5.0 起；以前一律 HalfLeft）
+  assert.equal(cdxml.match(/ArrowheadHead="Half(Left|Right)"/g).length, 3);
   assert.match(cdxml, /Radical="Doublet"/);
 });
 

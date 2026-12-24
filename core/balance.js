@@ -19,7 +19,19 @@ function solve(L, R) { // 已知物种都要正系数；nullity 1 才算唯一
 }
 const positive = v => (v.every(x => x > 0) ? v : v.every(x => x < 0) ? v.map(x => -x) : null);
 export const SMALL = ['O', 'Cl', 'Br', 'I', 'F', '[H+]', '[OH-]', '[Cl-]', '[Br-]', '[I-]', 'N', 'O=C=O', 'N#N', 'CO', 'CCO', 'CC(=O)O', 'S(=O)=O', 'OS(O)(=O)=O', '[H][H]', '[Na+]', '[K+]', 'O=O'];
-export function balanceReaction(rxn, { medium = null, extra = true, maxExtra = 2 } = {}) {
+/**
+ * 自动配平。
+ * balanceReaction("CC(=O)O.OCC>>CC(=O)OCC", { medium: null | 'acid' | 'base', extra: true, maxExtra: 2 })
+ *   → { status: 'already_balanced' | 'balanced' | 'completed' | 'not_unique' | 'impossible',
+ *       medium: null | 'acid' | 'base', nullity?, detail?, note?,
+ *       solutions: [{ left: [{ smiles, n, formula, added }], right: [...], equation, reactionSmiles }] }
+ * added: true = 程序补上的物种（只是提议）；equation 里这些物种后面带 *。电子写成 smiles: 'e-'，此时 reactionSmiles 为 null。
+ */
+export function balanceReaction(rxn, options = {}) {
+  const r = search(rxn, options);
+  return { ...r, medium: options.medium ?? null, solutions: r.solutions.map(s => ({ ...s, equation: formatEquation(s), reactionSmiles: toReactionSmiles(s) })) };
+}
+function search(rxn, { medium = null, extra = true, maxExtra = 2 } = {}) {
   const p = parseReaction(rxn), uniq = a => [...new Set(a.split('.').filter(Boolean).map(strip))], L = uniq(p.left), R = uniq(p.right);
   const pack = (l, r, v, added) => ({ left: l.map((s, i) => ({ smiles: s, n: v[i], formula: s === 'e-' ? 'e−' : comp(s).display, added: added.includes('L' + s) })), right: r.map((s, i) => ({ smiles: s, n: v[l.length + i], formula: s === 'e-' ? 'e−' : comp(s).display, added: added.includes('R' + s) })) });
   if (medium) {
@@ -41,5 +53,7 @@ export function balanceReaction(rxn, { medium = null, extra = true, maxExtra = 2
   out.sort((a, b) => a.cost - b.cost);
   return out.length ? { status: 'completed', solutions: out.slice(0, 5).map(({ cost, ...o }) => o) } : { status: 'impossible', solutions: [] };
 }
-export const show = s => [s.left, s.right].map(a => a.map(x => (x.n > 1 ? x.n + ' ' : '') + x.formula + (x.added ? '*' : '')).join(' + ')).join(' → ');
-export const toReactionSmiles = s => [s.left, s.right].map(a => a.flatMap(x => Array(x.n).fill(x.smiles)).join('.')).join('>>');
+// 一个解 → 反应式文字（added 的物种带 *）
+export const formatEquation = s => [s.left, s.right].map(a => a.map(x => (x.n > 1 ? x.n + ' ' : '') + x.formula + (x.added ? '*' : '')).join(' + ')).join(' → ');
+// 一个解 → 按系数展开的反应 SMILES；含电子时为 null
+export const toReactionSmiles = s => [...s.left, ...s.right].some(x => x.smiles === 'e-') ? null : [s.left, s.right].map(a => a.flatMap(x => Array(x.n).fill(x.smiles)).join('.')).join('>>');

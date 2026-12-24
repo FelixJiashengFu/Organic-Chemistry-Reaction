@@ -58,6 +58,8 @@ Windows PowerShell 里把 `--` 写成带引号的 `'--'`：npm 装的 `claude.ps
 
 传给 `draft_mechanism`，得到带弯箭头、已核验的规格草稿，可以直接交给 `build_mechanism_page`。多步写成 `帧1>>帧2>>帧3`。没推出箭头的帧列在 `unresolved`，`steps` 里说明原因（多半是有原子没编映射号，或两帧之间缺中间体）。已有规格、只缺箭头时用 `suggest_arrows`（规格参数与 `verify_mechanism` 相同，可用 `frame` 只看一帧）。推出的箭头只与画出的两帧自洽，不是反应真的这样走的证据；`alternatives` 里是同样对得上的其他写法（最多列 5 种，总数见 `alternativesTotal`）。
 
+小写芳香环（`c1ccccc1`）的单双键位置由程序排，箭头却要指明是哪一根双键。需要固定时，结果里带 `rewrite`，例如 `[{"frame":"before","id":"ph","smiles":"[CH:1]1=[CH:2]…"}]`：先把这一帧（`before`）或下一帧（`after`）里那个物种的 SMILES 换成给出的凯库勒式，再放箭头。一次问整份规格时，每一步的 `rewrite` 都要照着换，各步的箭头合起来才对得上。`rewrite` 里的 SMILES 不含立体标记。
+
 ## 反应研究
 
 `classify_reaction` 使用包内的教学模型，不需要 Python。传入 `{"reaction":"CC(=O)O.CCO>>CC(=O)OCC.O"}` 即可查看类别和最近样例。若 `label` 为 null，以 `reason` 为准。

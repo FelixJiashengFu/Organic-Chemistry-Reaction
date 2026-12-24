@@ -8,8 +8,8 @@ import path from 'node:path';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import {
-  analyze, balanceReaction, buildPage, checkReaction, compareMolecules, descriptors, draftMechanism, externalResources,
-  mechanismToCDXML, moleculeToCDXML, renderMolecule, standaloneSVG, suggestArrows, verifyMechanism,
+  ChemError, analyze, balanceReaction, buildPage, checkReaction, compareMolecules, descriptors, draftMechanism, externalResources,
+  mechanismToCDXML, moleculeToCDXML, readStructure, renderMolecule, standaloneSVG, suggestArrows, verifyMechanism,
 } from './lib/index.js';
 
 const HELP = `ochem batch — 一个进程处理许多分子、反应或机理，一行一个结果
@@ -24,9 +24,10 @@ const HELP = `ochem batch — 一个进程处理许多分子、反应或机理�
 选项:
   --op 操作       analyze、groups、render、cdxml（smiles）；compare（smiles_a、smiles_b）；
                   check、classify、balance、draft（reaction）；arrows（before、after）；verify、page（spec）
-  --input 文件    .csv / .tsv（第一行是列名）；.jsonl；其他文件每行一个 SMILES，空白后面可写名称。不写则读标准输入
+  --input 文件    .csv / .tsv（第一行是列名）；.jsonl；.sdf / .mol（每个结构一行回复，另带读到的 smiles 和没读入的内容 notes）；
+                  其他文件每行一个 SMILES，空白后面可写名称。不写则读标准输入
   --column 列名   SMILES 或反应所在的列，默认就是上面括号里的字段名；compare 和 arrows 写两个，用逗号隔开
-  --id 列名       用这一列作回复的 id，默认是行号（从 1 开始）
+  --id 列名       用这一列作回复的 id，默认是行号（从 1 开始）；.sdf 写数据字段名，默认是结构名称，没有名称时是第几个
   -o 文件         把回复写进文件，屏幕只报告总行数和失败行数
 
 一行出错不影响其他行。退出码：0 全部成功；1 用法错误或文件读不了；2 有的行失败。`;
@@ -121,13 +122,32 @@ async function* textOf(stream) {
   for await (const chunk of stream) { yield first ? chunk.replace(/^\uFEFF/, '') : chunk; first = false; }
 }
 
-// 逐条给出 { q }；整行不是 JSON 时给出 { id, error }
+// SDF / MOL：内存里一次只留一条记录；坏记录只影响自己，报错里的行号换算成整个文件的行号
+async function* recordsOf(chunks) {
+  let record = [], before = 0;
+  const read = () => {
+    if (!record.some(s => s.trim())) return [];
+    try { return readStructure(record.join('\n'), { format: 'sdf', tolerant: true }).records; }
+    catch (e) { return [{ name: record[0], data: {}, notes: [], error: e.message }]; }
+  };
+  const inFile = r => (r.error ? { ...r, error: r.error.replace(/第 (\d+) 行/g, (_, k) => `第 ${+k + before} 行`) } : r);
+  for await (const line of linesOf(chunks)) {
+    if (!line.startsWith('$$$$')) { record.push(line); continue; }
+    yield* read().map(inFile);
+    before += record.length + 1;
+    record = [];
+  }
+  yield* read().map(inFile);
+}
+
+// 逐条给出 { q }；一条里没有能用的请求时给出 { id, error }；more 是回复里要多写的字段
 async function* requestsOf(stream, { op, input, column, id }) {
   const chunks = textOf(stream), ext = path.extname(input || '').toLowerCase();
   const fields = op ? FIELDS[op] : [], columns = column ? column.split(',').map(s => s.trim()) : fields;
   if (op && columns.length !== fields.length) throw new UsageError(`${op} 需要 ${fields.length} 列（${fields.join('、')}），--column 写了 ${columns.length} 列`);
-  const table = ext === '.csv' || ext === '.tsv', json = !op || ext === '.jsonl' || ext === '.ndjson';
-  if (table && !op) throw new UsageError('表格输入要用 --op 写明做什么，如 --op analyze');
+  const table = ext === '.csv' || ext === '.tsv', json = !op || ext === '.jsonl' || ext === '.ndjson', mdl = /^\.(sdf?|mol)$/.test(ext);
+  if (/^\.(xlsx?|ods|numbers|json|rxn|rdf|cdxml|cdx)$/.test(ext)) throw new UsageError(`batch 不读 ${ext} 文件；请另存为 .csv、.tsv、.jsonl、.sdf 或每行一个 SMILES 的文本`);
+  if ((table || mdl) && !op) throw new UsageError(`${ext} 输入要用 --op 写明做什么，如 --op analyze`);
   if (!json && fields[0] === 'spec') throw new UsageError(`${op} 的规格是 JSON，请用 .jsonl 输入，每行 {"spec":{…}}`);
   let n = 0;
   if (table) {
@@ -146,8 +166,18 @@ async function* requestsOf(stream, { op, input, column, id }) {
     if (!find) throw new UsageError('表格是空的，第一行应是列名');
     return;
   }
+  if (mdl) {
+    if (column || fields.join() !== 'smiles') throw new UsageError(column ? '--column 不用于 .sdf 和 .mol 输入' : `${ext} 里是分子，${op} 需要 ${fields.join(' 和 ')}`);
+    for await (const { name, smiles, data, notes, error } of recordsOf(chunks)) {
+      n++;
+      const key = (id ? data[id] : name.trim()) || (id ? null : n), more = { ...(smiles && { smiles }), ...(notes.length && { notes }) };
+      yield error ? { id: key, error: new ChemError(error) } : { q: { op, id: key, smiles }, more };
+    }
+    if (!n) throw new UsageError(`${ext} 文件里没有结构`);
+    return;
+  }
   if (!json && fields.length > 1) throw new UsageError(`${op} 每行需要 ${fields.join(' 和 ')}，请用 .csv 或 .jsonl 输入`);
-  if (!json && (column || id)) throw new UsageError('--column 和 --id 只用于 .csv、.tsv 和 .jsonl 输入');
+  if (!json && (column || id)) throw new UsageError('--column 和 --id 不用于每行一个 SMILES 的输入，请用 .csv、.tsv 或 .jsonl');
   for await (const line of linesOf(chunks)) {
     if (!line.trim()) continue;
     n++;
@@ -192,11 +222,11 @@ export async function runBatch(argv, { stdin = process.stdin, stdout = process.s
     sink = file ? fs.createWriteStream(file) : stdout;
     sink.on('error', e => { broken = e; });
   };
-  for await (const { q, id = null, error } of requestsOf(source, o)) {
+  for await (const { q, id = null, error, more } of requestsOf(source, o)) {
     if (!sink) open(); // 第一条请求读出来才建文件：列名写错时不会清空已有的文件
     let reply;
-    try { if (error) throw error; reply = { id: q?.id ?? null, ok: true, result: await perform(q) }; }
-    catch (e) { failed++; reply = { id: q?.id ?? id, ok: false, error: { type: e?.name || 'Error', message: e?.message ?? String(e) } }; }
+    try { if (error) throw error; reply = { id: q?.id ?? null, ok: true, ...more, result: await perform(q) }; }
+    catch (e) { failed++; reply = { id: q?.id ?? id, ok: false, ...more, error: { type: e?.name || 'Error', message: e?.message ?? String(e) } }; }
     const text = JSON.stringify(reply) + '\n';
     total++;
     bytes += Buffer.byteLength(text);

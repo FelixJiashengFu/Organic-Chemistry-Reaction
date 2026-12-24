@@ -130,6 +130,34 @@ test('--op 配 .jsonl 与纯文本', () => {
   assert.deepEqual(lines(run(['--op', 'analyze'], 'CCO ethyl alcohol\nO\n').stdout).map(x => [x.id, x.result.formula]), [['ethyl alcohol', 'C2H6O'], [2, 'H2O']]);
 });
 
+test('SDF / MOL：一个结构一行；坏记录只影响自己，行号是文件里的行号；没读入的内容写进 notes', () => {
+  const library = fs.readFileSync(new URL('./fixtures/modules-rdkit.sdf', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  file('all.sdf', library);
+  const all = lines(run(['--op', 'analyze', '--input', 'all.sdf', '--id', 'mass']).stdout), records = core.parseSDF(library);
+  assert.equal(all.length, records.length);
+  all.forEach((x, i) => {
+    assert.equal(x.id, records[i].data.mass);
+    assert.equal(x.result.formula, core.analyze(records[i].mol).formula);
+    assert.equal(core.compareMolecules(x.smiles, core.tidySmiles(records[i].mol)).sameConnectivity, true, x.smiles);
+  });
+  const atom = (el, i) => `    ${i}.0000    0.0000    0.0000 ${el.padEnd(3)} 0  0  0  0  0  0  0  0  0  0  0  0`;
+  const mol = (name, a, b, stereo = 0) => [name, '', '', '  2  1  0  0  0  0  0  0  0  0999 V2000', atom(a, 0), atom(b, 1), `  1  2  1  ${stereo}`, 'M  END', '$$$$'].join('\n');
+  file('mixed.sdf', [mol('ethane', 'C', 'C'), mol('bad', 'C', 'Qq'), mol('', 'C', 'O', 1), '', '$$$$', '<?xml?>', '$$$$', mol('last', 'C', 'N')].join('\n').replace(/\n/g, '\r\n'));
+  const r = run(['--op', 'analyze', '--input', 'mixed.sdf']), got = lines(r.stdout);
+  assert.equal(r.status, 2, r.stderr);
+  assert.deepEqual(got.map(x => [x.id, x.smiles, x.result?.formula]), [['ethane', 'CC', 'C2H6'], ['bad', undefined, undefined], [3, 'CO', 'CH4O'], ['<?xml?>', undefined, undefined], ['last', 'CN', 'CH5N']]);
+  assert.match(got[1].error.message, /第 15 行/);
+  assert.deepEqual([got[0].notes, got[2].notes.length], [undefined, 1]);
+  file('mac.sdf', [mol('a', 'C', 'C'), mol('b', 'C', 'O')].join('\n').replace(/\n/g, '\r')); // 只用 CR 换行的旧文件
+  assert.deepEqual(lines(run(['--op', 'analyze', '--input', 'mac.sdf']).stdout).map(x => x.id), ['a', 'b']);
+  const wrong = (message, ...args) => { const x = run(args); assert.equal(x.status, 1, x.stdout); assert.match(x.stderr, message); };
+  wrong(/需要 reaction/, '--op', 'check', '--input', 'mixed.sdf');
+  wrong(/--op 写明/, '--input', 'mixed.sdf');
+  wrong(/--column 不用于/, '--op', 'analyze', '--input', 'mixed.sdf', '--column', 'x');
+  wrong(/没有结构/, '--op', 'analyze', '--input', file('none.sdf', '\n'));
+  for (const name of ['a.xlsx', 'a.cdxml', 'a.rxn']) wrong(/另存为/, '--op', 'analyze', '--input', file(name, 'PK'));
+});
+
 test('数据块切在任何地方都不影响分行与分列；引入模块不会开始运行', async () => {
   const feed = async (args, text) => {
     const stdin = new PassThrough(), stdout = new PassThrough();

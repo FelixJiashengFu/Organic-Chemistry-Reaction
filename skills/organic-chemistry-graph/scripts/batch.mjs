@@ -41,9 +41,6 @@ const FIELDS = {
 };
 
 const errorsOf = r => r.checks.filter(c => !c.ok && c.level === 'error');
-// 一帧的物种：可以写成点号分隔的 SMILES，也可以是规格里那样的数组；没有 id 的按次序编 s1、s2…
-const speciesOf = x => (typeof x === 'string' ? x.split('.') : Array.isArray(x) ? x : [x])
-  .map((s, i) => (typeof s === 'string' ? { id: 's' + (i + 1), smiles: s } : { ...s, id: s?.id ?? 's' + (i + 1) }));
 
 const OPS = {
   analyze: q => analyze(q.smiles),
@@ -53,7 +50,7 @@ const OPS = {
   classify: async q => (await import('./research.mjs')).classify(q.reaction), // 模型文件用到才读
   balance: q => balanceReaction(q.reaction, q.options),
   draft: q => draftMechanism(q.reaction, q.options),
-  arrows: q => suggestArrows(speciesOf(q.before), speciesOf(q.after), q.options),
+  arrows: q => suggestArrows(q.before, q.after, q.options), // 每一帧：点号分隔的 SMILES，或规格里的物种数组
   // 与 ochem verify 的报告相同；svg: true 时每帧另带图
   verify: q => {
     const r = verifyMechanism(q.spec);
@@ -216,6 +213,8 @@ export async function runBatch(argv, { stdin = process.stdin, stdout = process.s
 }
 
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  // Python 常驻的进程能开几小时：不占着用户的当前目录（Windows 删不掉被占用的目录，外接盘也推不出）
+  if (process.argv.length === 2) process.chdir(path.parse(process.cwd()).root);
   try { process.exitCode = await runBatch(process.argv.slice(2)); }
   catch (e) { process.stderr.write((e.name === 'UsageError' ? '用法错误：' : '错误：') + e.message + '\n'); process.exitCode = 1; }
 }

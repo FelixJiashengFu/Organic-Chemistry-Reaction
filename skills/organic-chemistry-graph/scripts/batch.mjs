@@ -25,9 +25,9 @@ const HELP = `ochem batch — 一个进程处理许多分子、反应或机理�
   --op 操作       analyze、groups、render、cdxml（smiles）；compare（smiles_a、smiles_b）；
                   check、classify、balance、draft（reaction）；arrows（before、after）；verify、page（spec）
   --input 文件    .csv / .tsv（UTF-8，第一行是列名）；.jsonl；.sdf / .mol（每个结构一行回复，另带读到的 smiles 和没读入的内容 notes）；
-                  其他文件每行一个 SMILES，空白后面可写名称。不写则读标准输入
+                  其他文件每行一个 SMILES，空白后面可写名称。不写则读标准输入，有 --op 时也是每行一个 SMILES
   --column 列名   SMILES 或反应所在的列，默认就是上面括号里的字段名；compare 和 arrows 写两个，用逗号隔开
-  --id 列名       用这一列作回复的 id，默认是行号（从 1 开始）；.sdf 写数据字段名，默认是结构名称，没有名称时是第几个
+  --id 列名       用这一列作回复的 id，默认是第几条（从 1 开始，表头和空行不算）；.sdf 写数据字段名，默认是结构名称，没有名称时是第几个
   -o 文件         把回复写进文件，屏幕只报告总行数和失败行数
 
 一行出错不影响其他行。退出码：0 全部成功；1 用法错误或文件读不了；2 有的行失败。`;
@@ -52,10 +52,10 @@ const OPS = {
   balance: q => balanceReaction(q.reaction, q.options),
   draft: q => draftMechanism(q.reaction, q.options),
   arrows: q => suggestArrows(q.before, q.after, q.options), // 每一帧：点号分隔的 SMILES，或规格里的物种数组
-  // 与 ochem verify 的报告相同；svg: true 时每帧另带图
+  // 与 ochem verify 的报告相同（引擎给出的其他字段原样带上）；svg: true 时每帧另带图
   verify: q => {
-    const r = verifyMechanism(q.spec);
-    return { ok: r.ok, summary: r.summary, checks: r.checks, frames: r.frames.map(f => ({ title: f.title, species: f.species.map(s => ({ id: s.id, display: s.display })), error: f.error, ...(q.svg ? { svg: f.svg } : {}) })) };
+    const { frames, ...report } = verifyMechanism(q.spec);
+    return { ...report, frames: frames.map(f => ({ title: f.title, species: f.species.map(s => ({ id: s.id, display: s.display })), error: f.error, ...(q.svg ? { svg: f.svg } : {}) })) };
   },
   // options.highlight：{"1":"teal"} 或 "1:teal"；颜色不认识、映射号不在分子里都报错，与 ochem render --hl 一致
   render: q => {
@@ -105,21 +105,23 @@ async function* linesOf(chunks) {
   if (rest) yield rest;
 }
 
-// CSV / TSV（RFC 4180）：引号里可以有分隔符、换行和 ""
+// CSV / TSV（RFC 4180）：引号里可以有分隔符、换行和 ""。空行给出 []；只有一列时，缺失值写成 ""（pandas 如此），给出 ['']
 async function* rowsOf(chunks, sep) {
-  let row = [], cell = '', open = false, quote = false;
+  let row = [], cell = '', open = false, quote = false, quoted = false;
+  const end = () => { const done = row.length || quoted || cell.trim() ? [...row, cell] : []; row = []; cell = ''; quoted = false; return done; };
   for await (const chunk of chunks) for (const c of chunk) {
     if (open) {
       if (quote) { quote = false; if (c === '"') { cell += c; continue; } open = false; }
       else { if (c === '"') quote = true; else cell += c; continue; }
     }
-    if (c === '"' && cell === '') open = true;
+    if (c === '"' && cell === '') open = quoted = true;
     else if (c === sep) { row.push(cell); cell = ''; }
-    else if (c === '\n') { row.push(cell); yield row; row = []; cell = ''; }
+    else if (c === '\n') yield end();
     else if (c !== '\r') cell += c;
   }
   if (open && !quote) throw new Error('表格里有一个引号没有闭合，它后面的行都没有处理');
-  if (cell || row.length) { row.push(cell); yield row; }
+  const last = end();
+  if (last.length) yield last;
 }
 
 async function* textOf(stream) {
@@ -149,17 +151,17 @@ async function* recordsOf(chunks) {
 // 逐条给出 { q }；一条里没有能用的请求时给出 { id, error }；more 是回复里要多写的字段
 async function* requestsOf(stream, { op, input, column, id }) {
   const chunks = textOf(stream), ext = path.extname(input || '').toLowerCase();
-  const fields = op ? FIELDS[op] : [], columns = column ? column.split(',').map(s => s.trim()) : fields;
+  const fields = op ? FIELDS[op] : [], columns = !column ? fields : fields.length > 1 ? column.split(',').map(s => s.trim()) : [column.trim()]; // 只要一列时，列名里可以有逗号
   if (op && columns.length !== fields.length) throw new UsageError(`${op} 需要 ${fields.length} 列（${fields.join('、')}），--column 写了 ${columns.length} 列`);
   const table = ext === '.csv' || ext === '.tsv', json = !op || ext === '.jsonl' || ext === '.ndjson', mdl = /^\.(sdf?|mol)$/.test(ext);
   if (/^\.(xlsx?|ods|numbers|json|rxn|rdf|cdxml|cdx)$/.test(ext)) throw new UsageError(`batch 不读 ${ext} 文件；请另存为 .csv、.tsv、.jsonl、.sdf 或每行一个 SMILES 的文本`);
   if ((table || mdl) && !op) throw new UsageError(`${ext} 输入要用 --op 写明做什么，如 --op analyze`);
   if (!json && fields[0] === 'spec') throw new UsageError(`${op} 的规格是 JSON，请用 .jsonl 输入，每行 {"spec":{…}}`);
-  let n = 0;
+  let n = 0, found = false, missing = false;
   if (table) {
     let find;
     for await (const row of rowsOf(chunks, ext === '.csv' ? ',' : '\t')) {
-      if (row.length === 1 && !row[0].trim()) continue;
+      if (!row.length) continue;
       if (find) { n++; yield { q: { op, id: find.id < 0 ? n : row[find.id] ?? null, ...Object.fromEntries(fields.map((f, i) => [f, (row[find.columns[i]] ?? '').trim()])) } }; continue; }
       const names = row.map(s => s.trim()), lower = names.map(s => s.toLowerCase());
       const at = name => {
@@ -176,10 +178,12 @@ async function* requestsOf(stream, { op, input, column, id }) {
     if (column || fields.join() !== 'smiles') throw new UsageError(column ? '--column 不用于 .sdf 和 .mol 输入' : `${ext} 里是分子，${op} 需要 ${fields.join(' 和 ')}`);
     for await (const { name, smiles, data, notes, error } of recordsOf(chunks)) {
       n++;
+      if (id && Object.hasOwn(data, id)) found = true; else if (!error) missing = true;
       const key = (id ? data[id] : name.trim()) || (id ? null : n), more = { ...(smiles && { smiles }), ...(notes.length && { notes }) };
       yield error ? { id: key, error: new ChemError(error) } : { q: { op, id: key, smiles }, more };
     }
     if (!n) throw new UsageError(`${ext} 文件里没有结构`);
+    if (id && missing && !found) throw new UsageError(`没有一个结构有数据字段 ${id}，回复里的 id 都是 null；字段名要与文件里 > <…> 中的一字不差`);
     return;
   }
   if (!json && fields.length > 1) throw new UsageError(`${op} 每行需要 ${fields.join(' 和 ')}，请用 .csv 或 .jsonl 输入`);
@@ -194,7 +198,7 @@ async function* requestsOf(stream, { op, input, column, id }) {
       if (typeof q === 'string') q = { [columns[0]]: q };
       if (q && typeof q === 'object' && !Array.isArray(q)) q = { ...q, op, id: q[id || 'id'] ?? n, ...Object.fromEntries(fields.map((f, i) => [f, q[columns[i]]])) };
     }
-    yield { q };
+    yield { q, id: op ? n : null };
   }
 }
 

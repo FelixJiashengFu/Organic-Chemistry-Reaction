@@ -40,7 +40,8 @@ test('坏行夹在中间：各自报错，前后照常，顺序与 id 不变', (
 
 test('每个操作的结果与引擎函数一致', () => {
   const report = core.verifyMechanism(spec, { includeScene: true });
-  const slim = { ok: true, summary: report.summary, checks: report.checks, frames: report.frames.map(f => ({ title: f.title, species: f.species.map(s => ({ id: s.id, display: s.display })), error: f.error })) };
+  // 引擎报告里的字段一个也不少（将来新增的也算），只有 frames 精简
+  const slim = { ...report, frames: report.frames.map(f => ({ title: f.title, species: f.species.map(s => ({ id: s.id, display: s.display })), error: f.error })) };
   const cdxml = core.mechanismToCDXML(spec, { report }).cdxml;
   const cases = [
     [{ op: 'analyze', smiles: 'CCO' }, core.analyze('CCO')],
@@ -97,6 +98,14 @@ test('CSV：BOM、CRLF、引号里的逗号 / 换行 / 双引号；列名不分�
   const two = run(['--op', 'compare', '--input', 'b.tsv', '--column', 'from,to']);
   assert.equal(two.status, 0, two.stderr);
   assert.deepEqual(lines(two.stdout), [{ id: 1, ok: true, result: plain(core.compareMolecules('CCO', 'COC')) }]);
+});
+
+test('默认的 id 与结果对得上：只有一列的表里缺失值也占一条，空行不算；列名里可以有逗号', () => {
+  const ids = (...args) => lines(run(['--op', 'analyze', '--input', ...args]).stdout).map(x => [x.id, x.result?.formula ?? x.error.type]);
+  // pandas 把只有一列的表里的缺失值写成 ""，读回来仍是一行
+  assert.deepEqual(ids(file('one.csv', 'smiles\nCCO\n""\n\n \nO\n""')), [[1, 'C2H6O'], [2, 'UsageError'], [3, 'H2O'], [4, 'UsageError']]);
+  assert.deepEqual(ids(file('comma.csv', '"SMILES, canonical",n\nCCO,1\n'), '--column', 'SMILES, canonical'), [[1, 'C2H6O']]);
+  assert.deepEqual(ids(file('mixed.jsonl', '3\n\n[1]\nnull\n"O"\n')), [[1, 'UsageError'], [2, 'UsageError'], [3, 'UsageError'], [4, 'H2O']]);
 });
 
 test('-o：写文件并报告行数；列名写错、同一个文件、引号没闭合都报错，不动已有的文件', () => {
@@ -156,6 +165,10 @@ test('SDF / MOL：一个结构一行；坏记录只影响自己，行号是文�
   wrong(/需要 reaction/, '--op', 'check', '--input', 'mixed.sdf');
   wrong(/--op 写明/, '--input', 'mixed.sdf');
   wrong(/--column 不用于/, '--op', 'analyze', '--input', 'mixed.sdf', '--column', 'x');
+  // 字段名写错时，每个 id 都会是 null：要说出来
+  const typo = run(['--op', 'analyze', '--input', 'all.sdf', '--id', 'Mass']);
+  assert.deepEqual([typo.status, lines(typo.stdout).length], [1, all.length]);
+  assert.match(typo.stderr, /没有一个结构有数据字段 Mass/);
   wrong(/没有结构/, '--op', 'analyze', '--input', file('none.sdf', '\n'));
   for (const name of ['a.xlsx', 'a.cdxml', 'a.rxn']) wrong(/另存为/, '--op', 'analyze', '--input', file(name, 'PK'));
 });

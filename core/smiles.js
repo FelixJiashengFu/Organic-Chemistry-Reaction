@@ -1,7 +1,8 @@
 // SMILES → 分子图。支持：有机子集原子、方括号原子（同位素 / 氢数 / 电荷 / 原子映射号）、
 // 分支、环闭合（含 %nn）、点号分隔的多组分、芳香小写原子（自动凯库勒化）。
 // 立体标记 @ / @@ / / / \ 只读不进分子图：写了标记的分子带 stereoIgnored: true 与 stereoMarks（原子序号、键），
-// analyze / render / cdxml 据此提示“图里没有画出立体化学”（OCF-B1 的短期措施；真正画出手性要等 OCF-07）。
+// analyze 与 render（SVG 根元素的 data-stereo-ignored）据此提示“图里没有画出立体化学”；cdxml 与 verify 目前
+// 还不提示，导出的 CDXML 里 C/C=C\C 与 C/C=C/C 仍然逐字节相同（OCF-B1 的短期措施；两者与真正画出手性一并等 OCF-07）。
 // 也接受对象格式 { atoms: [...], bonds: [...] }（见 normalizeMol）。纯函数，不碰 DOM。
 // 写法不合法时一律抛 ChemError，不猜：电荷混写（[C+-]）、连续两个键符号（C==C、C=#C）、悬空的键符号（=C、C=、C=(O)）、不存在的同位素（[1C]）。
 import { ELEMENTS, isElement, isotopePossible } from './elements.js';

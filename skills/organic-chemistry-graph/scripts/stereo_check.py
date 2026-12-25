@@ -169,6 +169,8 @@ def pair_ligands(lside, rside, left, right):
     partner = [None] * len(left)
     taken, twins, unclear, by_look = set(), False, False, False
     shared = set(lside.maps) & set(rside.maps)
+    # 量远近只用两侧都还和这个中心连着的映射原子：离去基团走了，不该让所有环链都变得“不一样”
+    linked = shared & {n for x in left for n, _ in lside.anchors(x, shared)} & {n for x in right for n, _ in rside.anchors(x, shared)}
 
     def loose(item):
         # 编了号、而且那个号就在另一侧别的地方：它确实走了（或刚来），不能再按长相去认
@@ -177,13 +179,17 @@ def pair_ligands(lside, rside, left, right):
     def rest():
         return ([i for i, p in enumerate(partner) if p is None], [j for j in range(len(right)) if j not in taken])
 
+    def settled(key, side, x):
+        # 碳和氢不会被另一个碳、氢原位换掉；杂原子会，除非它还接着别的映射原子、远近也没变（如糖环里的氧）
+        return x["kind"][0] in (1, 6) or (key is where and bool(side.anchors(x, linked)))
+
     def groups(key, light):
-        """还没对上的取代基按 key 归类；light：只看碳和氢。"""
+        """还没对上的取代基按 key 归类；light：只看不会被同种原子原位换掉的。"""
         gone, come = rest()
         out = {}
         for side, items, places, n in ((lside, left, gone, 0), (rside, right, come, 1)):
             for i in places:
-                if loose(items[i]) and not (light and items[i]["kind"][0] not in (1, 6)):
+                if loose(items[i]) and (not light or settled(key, side, items[i])):
                     out.setdefault(key(side, items[i]), ([], []))[n].append(i)
         return [g for g in out.values() if g[0] and g[1]]
 
@@ -194,10 +200,10 @@ def pair_ligands(lside, rside, left, right):
                 taken.add(j)
 
     whole = lambda side, x: x["branch"]
-    where = lambda side, x: (x["kind"], side.anchors(x, shared))
+    where = lambda side, x: (x["kind"], side.anchors(x, linked))
     near = lambda radius: lambda side, x: (x["kind"], side.fragment(x["atom"], x["steps"], radius))
-    # 整支一样的先对；其余只认碳和氢（它们不会被另一个碳、氢原位换掉，只能是远端变了）：先看离映射
-    # 原子的远近，再看近处的结构，范围从大到小，最后只剩一个碳或一个氢时直接对上
+    # 整支一样的先对；其余只认 settled 的（只能是远端变了）：先看离映射原子的远近，再看近处的结构，
+    # 范围从大到小，最后只剩一个碳或一个氢时直接对上
     for key, light in ((whole, False), (where, True), *((near(n), True) for n in (4, 3, 2, 1)), (lambda side, x: x["kind"], True)):
         for a, b in groups(key, light):
             if len(a) == len(b) == 1 and not (left[a[0]]["map"] and right[b[0]]["map"]):
@@ -211,6 +217,8 @@ def pair_ligands(lside, rside, left, right):
             a, b = [i for i in a if i in gone], [j for j in b if j in come]
             if not a or not b or (light and len(a) != len(b)):
                 continue
+            if all(left[i]["map"] for i in a) and all(right[j]["map"] for j in b):
+                continue  # 两侧都编了号而号不同：写明了是换掉的，不是长得一样的两支
             n, twins = min(len(a), len(b)), True
             unclear |= len(a) != len(b)
             gone, come = [i for i in gone if i not in a[:n]], [j for j in come if j not in b[:n]]
@@ -343,7 +351,7 @@ def compare_centre(lside, rside, la, ra):
 def settle(lside, rside, found):
     """第二遍：别处也换了取代基、单看自己对不上的中心，把各处换掉的都画成占位原子再比。
 
-    几个 r / s 中心里正好有一个参与反应时，相对关系变了算在它头上，旁观的那些没有变。
+    r / s 的旁观中心看上去变了、而同一分子里参与反应的中心确实变了时，相对关系的变化算在后者头上。
     """
     active = [row for row in found if row[5] is not False and row[2] in ("r", "s")]
     out = []
@@ -356,10 +364,25 @@ def settle(lside, rside, found):
             changed = by_picture(lside, rside, atom, rside.atoms[num], *cuts) if cuts else None
             if changed is not None:
                 reason, method = None, "dummy-aligned"
-        if changed and others and reacting is False and before in ("r", "s"):
+        moved = any(x[4] and x[5] is not False and x[0] != num and x[1].GetIdx() in piece for x in found)
+        if changed and (others or moved) and reacting is False and {before, after} & {"r", "s"}:
             changed = False
         out.append((num, atom, before, after, changed, reacting, method, matched, reason))
     return out
+
+
+def opened(lside, rside, found):
+    """环氧被水、醇打开（或反过来关环）而氧没编号：一个氧变两个，两个中心里必有一个换了氧。
+
+    只有一个的构型变了，就是它参与了反应；返回这些映射号。
+    """
+    def bridges(side, *pair):
+        near = [{n.GetIdx() for n in side.atoms[num].GetNeighbors()} for num in pair]
+        return len(near[0] & near[1])
+
+    unsure = [(row[0], row[4]) for row in found if row[5] is None]
+    return {num for num, changed in unsure if changed
+            and any(still is False and bridges(lside, num, other) != bridges(rside, num, other) for other, still in unsure)}
 
 
 def compare_bond(lside, rside, lbond, rbond):
@@ -386,8 +409,8 @@ def compare_bond(lside, rside, lbond, rbond):
     return changed
 
 
-def judge(changed, reacting, expect, others):
-    """一个中心的结论。others：另有确实参与反应的中心。"""
+def judge(changed, reacting, expect, others, moved=False):
+    """一个中心的结论。others：另有确实参与反应的中心；moved：另有构型变了、但看不出参没参与反应的中心。"""
     if changed is None:
         return "unknown"
     if reacting is False or (reacting is None and not changed and (others or expect == "any")):
@@ -396,6 +419,8 @@ def judge(changed, reacting, expect, others):
         return "unknown"
     if expect == "any":
         return "pass"
+    if expect == "inversion" and reacting is None and not changed and moved:
+        return "unknown"  # 翻转的是别的中心，这个可能根本没参与
     return "pass" if changed == (expect == "inversion") else "fail"
 
 
@@ -443,10 +468,13 @@ def check(payload):
         found.append((num, la, before, after, *compare_centre(lside, rside, la, ra)))
 
     found = settle(lside, rside, found)
+    attacked = opened(lside, rside, found)
+    found = [(*row[:5], True, *row[6:]) if row[0] in attacked else row for row in found]
     centres = []
     certain = {row[0] for row in found if row[5]}
+    moved = {row[0] for row in found if row[4] and row[5] is None}
     for num, atom, before, after, changed, reacting, method, matched, reason in found:
-        verdict = judge(changed, reacting, expect, bool(certain - {num}))
+        verdict = judge(changed, reacting, expect, bool(certain - {num}), bool(moved - {num}))
         centre = {
             "map": num, "element": atom.GetSymbol(), "before": before, "after": after,
             "reacting": reacting, "configurationChanged": changed,
@@ -470,6 +498,10 @@ def check(payload):
         elif reacting is None and changed and expect == "any":
             note("warning", f"映射号 {num} 的构型变了（{labels}），但换掉的取代基是同种元素又没编号，"
                             "分不清它参与了反应还是画错了；请给这个取代基编上映射号")
+            centre["reason"] = "substituent_not_mapped"
+        elif reacting is None and verdict == "unknown" and expect == "inversion":
+            note("warning", f"映射号 {num} 的构型没变（{labels}），但有个取代基换没换看不出来（同种元素、没编号），"
+                            "分不清它是旁观的还是该翻转而没翻；请给这个取代基编上映射号")
             centre["reason"] = "substituent_not_mapped"
         elif verdict == "unknown":
             centre["reason"] = "one_structure"  # 单份结构证明不了消旋

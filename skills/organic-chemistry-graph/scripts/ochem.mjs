@@ -282,7 +282,7 @@ function structure(arg) {
     return { input: arg };
   }
   const { records } = readRecords(arg);
-  if (records.length > 1 && !has('--record')) throw new UsageError(`${arg} 里有 ${records.length} 个结构：用 --record N 选一个，或用 ochem read 全部读出`);
+  if (records.length > 1 && !has('--record')) throw new UsageError(`${arg} 里有 ${records.length} 个结构：${'--record' in COMMANDS[cmd].options ? '用 --record N 选一个，或' : `${cmd} 不能选第几个，请给单个结构的文件，或先`}用 ochem read 全部读出`);
   const n = has('--record') ? ordinal('--record', records.length) : 1, r = records[n - 1];
   if (r.error || !r.mol) throw new Error(`${arg}${records.length > 1 ? ` 第 ${n} 个结构` : ''}：${r.error || '没有结构'}`);
   return { input: r.mol, source: { file: path.resolve(arg), ...(records.length > 1 ? { record: n } : {}), ...(r.name ? { name: r.name } : {}), ...(r.notes?.length ? { notes: r.notes } : {}) } };
@@ -377,7 +377,7 @@ async function readFile(file) {
       ...(Object.keys(r.data || {}).length ? { data: r.data } : {}), ocg: accounts(r.mol),
     };
   });
-  if (flat.length) warnings.push(`第 ${flat.slice(0, 30).join('、')}${flat.length > 30 ? ' 等' : ''} 个结构有立体中心或可顺反的双键：内置解析器只读连接方式，SMILES 里没有构型`);
+  if (flat.length) warnings.push(`第 ${flat.slice(0, 30).join('、')}${flat.length > 30 ? ' 等' : ''} 个结构有立体中心或可顺反的双键：内置解析器只读连接方式，SMILES 里没有构型${isMol(file) ? '；要构型请加 --chemdraw' : ''}`);
   const balance = reaction ? checkReaction(reaction) : null, bad = structures.filter(s => s.error).length;
   const result = {
     file: path.resolve(file), reader: 'ocg', count: structures.length, structures,

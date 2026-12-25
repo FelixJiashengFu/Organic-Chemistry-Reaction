@@ -312,9 +312,24 @@ function search(L, R, { medium, extra, maxExtra, agents }) {
     if (i !== j) attempt([col(cand[i], 1), col(cand[j], -1)]);
   }
   if (!out.length) return fail(`${why(L, R)}；从清单里补 ${maxExtra > 1 ? '1–2' : '1'} 种小分子或离子也配不平`);
-  const best = out.sort((a, b) => a.cost - b.cost).slice(0, MAX_SOLUTIONS).map(x => x.s);
+  // 按写出的份数正好只差一种小分子：那就是第一个答案（交叉 Claisen 差的是乙醇，不该配成同一种酯自己缩合加水）
+  const near = asWritten(cols, L, R, sum), ranked = out.sort((a, b) => a.cost - b.cost).map(x => x.s), key = x => formatEquation(x);
+  const first = near && pack(near.set, near.v), best = (first ? [first, ...ranked.filter(x => key(x) !== key(first))] : ranked).slice(0, MAX_SOLUTIONS);
   const two = [...best[0].left, ...best[0].right].filter(x => x.added).length > 1;
-  return done('completed', best, two ? { detail: '补一种物种配不平，这里补了两种，请格外小心核对；氧化还原反应请指定酸性或碱性介质（medium）' } : {});
+  const detail = [
+    two ? '补一种物种配不平，这里补了两种，请格外小心核对；氧化还原反应请指定酸性或碱性介质（medium）' : '',
+    near || burning ? '' : shortfall(sum),
+  ].filter(Boolean).join('。');
+  return done('completed', best, detail ? { detail } : {});
+}
+
+// 按写出的份数，某一侧整整少了一块组成（不在小分子清单里，如 Wittig 漏写的烯烃）→ 一句话说明少了什么；差额有正有负时不说
+function shortfall(sum) {
+  const keys = Object.keys(sum).filter(k => sum[k]), positive = keys.every(k => sum[k] > 0);
+  if (!sum.eC || sum.q || keys.some(k => k[1] === '*') || !(positive || keys.every(k => sum[k] < 0))) return '';
+  const rank = x => ({ C: 0, H: 1 })[x] ?? 2;
+  const formula = keys.map(k => k.slice(1)).sort((x, y) => rank(x) - rank(y) || (x < y ? -1 : 1)).map(x => x + (Math.abs(sum['e' + x]) > 1 ? Math.abs(sum['e' + x]) : '')).join('');
+  return `按写出的份数，${positive ? '产物' : '反应物'}一侧还差 ${formula}；它不在能自动补的小分子里，如果是漏写的物种，请自己写上再配`;
 }
 
 // 写出的份数 + n 个同一种小分子正好守恒 → { set, v }；sum = 反应物 − 产物的差额

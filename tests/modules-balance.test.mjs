@@ -54,22 +54,31 @@ test('酸性 / 碱性介质与半反应', () => {
   assertBalanced(half, '半反应');
 });
 
-test('藏掉最小的产物，80 个反应全部补回为第一个答案', () => {
-  let tested = 0;
+test('藏掉最小的产物：清单里有的全部补回为第一个答案，清单里没有的说明还差什么', () => {
+  let restored = 0, isomer = 0, told = 0;
   for (const rxn of reactions) {
     const [left, right] = rxn.split('>>'), products = right.split('.');
     if (products.length < 2) continue;
     const size = products.map(s => toMol(s).atoms.length), k = size.indexOf(Math.min(...size)), rest = products.filter((_, i) => i !== k).join('.');
     const r = balanceReaction(`${left}>>${rest}`), s = r.solutions[0], added = [...(s?.left || []), ...(s?.right || [])].filter(x => x.added);
-    tested++;
     assertBalanced(r, `${left}>>${rest}`);
-    assert.ok(added.length === 1 && s.right.includes(added[0]) && sameMolecule(added[0].smiles, products[k]), `${left}>>${rest} 应补 ${products[k]}，得到 ${s?.equation}`);
+    if (SMALL_SPECIES.some(x => sameMolecule(x, products[k]))) {
+      restored++;
+      assert.ok(added.length === 1 && s.right.includes(added[0]) && sameMolecule(added[0].smiles, products[k]), `${left}>>${rest} 应补 ${products[k]}，得到 ${s?.equation}`);
+    } else if (added.length === 1 && added[0].formula === analyze(products[k]).formula) { // 丁烯：清单里只有异丁烯，组成对、异构体不一定对
+      isomer++;
+    } else { // Wittig 的烯烃、Cannizzaro 的醇
+      told++;
+      assert.ok(r.detail?.includes(`产物一侧还差 ${analyze(products[k]).formula}；`), `${left}>>${rest}：${r.detail}`);
+    }
   }
-  assert.equal(tested, 80);
+  assert.deepEqual([restored, isomer, told], [114, 2, 14]);
+  assert.equal(balanceReaction('CC(C)C(=O)OCC.CC(=O)OCC>>CC(C)C(=O)CC(=O)OCC').solutions[0].equation, 'C6H12O2 + C4H8O2 → C8H14O3 + C2H6O*');
+  assert.equal(balanceReaction('C.O=O>>O=C=O').detail, undefined);
 });
 
-test('120 个教学反应按原样都是 already_balanced', () => {
-  assert.equal(reactions.length, 120);
+test('分类数据里的教学反应按原样都是 already_balanced', () => {
+  assert.equal(reactions.length, 210);
   for (const rxn of reactions) assert.equal(balanceReaction(rxn).status, 'already_balanced', rxn);
 });
 

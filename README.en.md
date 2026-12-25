@@ -10,22 +10,22 @@ Draw a reaction, check its atoms and electrons, then save the editable scheme or
 
 [简体中文](README.md) · **English**
 
-[![Engine](https://img.shields.io/badge/engine-v2.4.0-0067e4)](package.json)
+[![Engine](https://img.shields.io/badge/engine-v2.5.0-0067e4)](package.json)
 [![Live Site](https://img.shields.io/badge/online-GitHub%20Pages-0067e4)](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/)
 [![License](https://img.shields.io/badge/license-AGPL--3.0%20%2B%20CC%20BY--SA%204.0-0067e4)](LICENSING)
 ![Runtime](https://img.shields.io/badge/runtime-Node%20%E2%89%A5%2018%20%7C%20Deno%20%7C%20Browser-9e2f1f)
-[![MCP](https://img.shields.io/badge/MCP-21%20tools%20%2B%203%20prompts-0067e4)](mcp/README.md)
+[![MCP](https://img.shields.io/badge/MCP-24%20tools%20%2B%203%20prompts-0067e4)](mcp/README.md)
 [![CDXML](https://img.shields.io/badge/CDXML-editable-0067e4)](#cdxml)
 ![Core dependencies](https://img.shields.io/badge/runtime%20deps-0-3a7d5c)
 ![No API Key Needed](https://img.shields.io/badge/API%20key-optional-3a7d5c)
 
-**[Download the six-example kit](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.4.0/Organic-Chemistry-Studio-2.4.0.zip) · [Single-file app](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.4.0/Organic-Chemistry-Graph-2.4.0.html) · [macOS](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.4.0/Organic-Chemistry-Graph-2.4.0-macOS.dmg) · [PyPI](https://pypi.org/project/organic-chemistry-reaction/2.4.0/)**
+**[Download the six-example kit](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.5.0/Organic-Chemistry-Studio-2.5.0.zip) · [Single-file app](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.5.0/Organic-Chemistry-Graph-2.5.0.html) · [macOS](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.5.0/Organic-Chemistry-Graph-2.5.0-macOS.dmg) · [PyPI](https://pypi.org/project/organic-chemistry-reaction/2.5.0/)**
 
 [Live Catalog](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/) · [Desktop App](#desktop-app) · [Edit a reaction](#edit-a-reaction-and-check-the-result) · [Topic Gallery](#topic-gallery) · [Quick Start](#quick-start) · [Core Capabilities](#core-capabilities) · [How It Works](#how-it-works) · [CDXML](#cdxml) · [MCP Ecosystem](#mcp-and-open-source-ecosystem) · [Course Archive](#course-materials) · [Project Rules](#project-rules)
 
 <img src="docs/assets/app-home-en.png" width="960" alt="Organic Chemistry Graph with the molecular canvas and a verified mechanism preview">
 
-**New in 2.4.0** · Open a blank canvas from Home or click the ethanol model to inspect its structure. The workbench, reports and six-example kit follow your system’s light or dark appearance.
+**New in 2.5.0** · 14 more mechanism topics, 22 in all (SN1, SN2, E1, E2, Grignard, Wittig, Claisen and others). Radical arrows are checked electron by electron. Automatic balancing and curved-arrow suggestions. MOL, SDF and RXN files without ChemDraw. A typed Python API. [Full changelog](CHANGELOG.md)
 
 </div>
 
@@ -37,11 +37,11 @@ Draw a reaction, check its atoms and electrons, then save the editable scheme or
 
 | How you want to use it | Entry point | Requirements |
 | --- | --- | --- |
-| **Edit one of six worked examples** | [Research kit](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.4.0/Organic-Chemistry-Studio-2.4.0.zip) | Extract the ZIP and open `index.html`. Choose a reaction, then click **编辑反应图** to edit it. |
-| **Draw your own reaction** | [Standalone HTML](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.4.0/Organic-Chemistry-Graph-2.4.0.html) · [macOS app](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.4.0/Organic-Chemistry-Graph-2.4.0-macOS.dmg) | A desktop browser with WebGL 2 or WebGPU, or macOS 13+ for the native app |
+| **Edit one of six worked examples** | [Research kit](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.5.0/Organic-Chemistry-Studio-2.5.0.zip) | Extract the ZIP and open `index.html`. Choose a reaction, then click **编辑反应图** to edit it. |
+| **Draw your own reaction** | [Standalone HTML](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.5.0/Organic-Chemistry-Graph-2.5.0.html) · [macOS app](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.5.0/Organic-Chemistry-Graph-2.5.0-macOS.dmg) | A desktop browser with WebGL 2 or WebGPU, or macOS 13+ for the native app |
 | **Explore interactive mechanisms** | [Online Topic Catalog](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/) ([local `index.html`](index.html)) | Any modern browser; single HTML files work completely offline |
 | **Inspect structures, spectra & build pages** | [Structure & Mechanism Playground](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/playground/) ([`playground/`](playground/index.html)) | Runs 100% locally in browser (SMILES, TPSA, IR/pKa, Morgan similarity, export) |
-| **Connect to an AI coding agent** | [MCP Server (21 tools)](mcp/README.md) · [Agent Skill](skills/organic-chemistry-graph/SKILL.md) | Node ≥ 18 (or Deno / Bun); optional keyless OPSIN & PubChem lookup |
+| **Connect to an AI coding agent** | [MCP Server (24 tools)](mcp/README.md) · [Agent Skill](skills/organic-chemistry-graph/SKILL.md) | Node ≥ 18 (or Deno / Bun); optional keyless OPSIN & PubChem lookup |
 | **Edit CDXML and prepare journal figures** | Each topic's `.cdxml` · `ochem cdxml` · [ChemDraw Skill](chemdraw/README.md) | Export has no dependencies; readback checks, journal styles and image-to-structure need its Python runtime (`npm run chemdraw:install`) |
 | **Run from CLI or scripts** | `ochem` CLI powered by [`core/`](core/) | Node ≥ 18; zero external npm runtime dependencies |
 | **Download a mechanism figure** | [Try Diels–Alder, frame 2](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/diels-alder/?view=nvkchem#s2) | Select **精绘**, then **下载本帧 SVG** to save the current frame. All 23 frames work offline |
@@ -82,7 +82,7 @@ Three non-negotiable engineering principles:
   </tr>
 </table>
 
-Currently includes **8 fully verified interactive topics**:
+Currently includes **22 fully verified interactive topics**:
 
 | Topic | Reaction & Highlights | Format & Checks | Live / Source |
 | --- | --- | --- | --- |
@@ -94,33 +94,47 @@ Currently includes **8 fully verified interactive topics**:
 | **Electrophilic Aromatic Substitution** | Benzene + Br₂ / FeBr₃ → bromobenzene; Lewis acid polarization, Wheland σ-complex formation, and [FeBr₄]⁻ rearomatization | Engine Spec · 4 frames · **21/21** | [Open Live](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/eas-bromination/) · [`topics/eas-bromination/`](topics/eas-bromination/) |
 | **Diels–Alder [4+2] Cycloaddition** | 1,3-Butadiene + acrolein → cyclohex-3-ene-1-carbaldehyde; s-trans → s-cis rotation & concerted pericyclic closure (`to: [end, X]` bond targeting) | Engine Spec · 3 frames · **11/11** | [Open Live](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/diels-alder/) · [`topics/diels-alder/`](topics/diels-alder/) |
 | **Alkene HBr Addition (Markovnikov)** | Propene + HBr → 2-bromopropane; regioselective π-protonation via secondary carbocation intermediate and bromide capture | Engine Spec · 3 frames · **12/12** | [Open Live](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/alkene-hbr-addition/) · [`topics/alkene-hbr-addition/`](topics/alkene-hbr-addition/) |
+| **SN2 with Inversion** | (R)-2-Bromobutane + N₃⁻ → (S)-2-azidobutane; backside attack in one step, R becomes S (2 arrows) | Engine Spec · 2 frames · **8/8** | [Open Live](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/sn2-azide-inversion/) · [`topics/sn2-azide-inversion/`](topics/sn2-azide-inversion/) |
+| **SN1 Solvolysis** | *tert*-Butyl bromide + water → *tert*-butanol; ionisation first, then capture of the carbocation (4 arrows) | Engine Spec · 4 frames · **23/23** | [Open Live](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/sn1-tert-butyl-bromide/) · [`topics/sn1-tert-butyl-bromide/`](topics/sn1-tert-butyl-bromide/) |
+| **E2 Anti Elimination** | *meso*-1,2-Dibromo-1,2-diphenylethane → (E)-1-bromo-1,2-diphenylethene; anti-periplanar and stereospecific (3 arrows) | Engine Spec · 2 frames · **10/10** | [Open Live](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/e2-anti-elimination/) · [`topics/e2-anti-elimination/`](topics/e2-anti-elimination/) |
+| **E1 Dehydration** | 1-Methylcyclohexanol → 1-methylcyclohexene; tertiary carbocation and Zaitsev's rule (5 arrows) | Engine Spec · 4 frames · **21/21** | [Open Live](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/e1-dehydration/) · [`topics/e1-dehydration/`](topics/e1-dehydration/) |
+| **Acidic Epoxide Opening** | 2,2-Dimethyloxirane + methanol → 2-methoxy-2-methylpropan-1-ol; attack at the more substituted carbon (6 arrows) | Engine Spec · 4 frames · **22/22** | [Open Live](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/epoxide-opening-acid/) · [`topics/epoxide-opening-acid/`](topics/epoxide-opening-acid/) |
+| **Grignard Addition** | CH₃MgBr + benzaldehyde → 1-phenylethanol; addition and acidic work-up drawn separately (6 arrows) | Engine Spec · 4 frames · **21/21** | [Open Live](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/grignard-addition/) · [`topics/grignard-addition/`](topics/grignard-addition/) |
+| **Wittig Olefination** | Methylenetriphenylphosphorane + benzaldehyde → styrene; [2+2] and retro-[2+2] through an oxaphosphetane (8 arrows) | Engine Spec · 5 frames · **25/25** | [Open Live](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/wittig-olefination/) · [`topics/wittig-olefination/`](topics/wittig-olefination/) |
+| **Claisen Condensation** | 2 Ethyl acetate → ethyl acetoacetate; addition–elimination, with the final deprotonation driving the equilibrium (14 arrows) | Engine Spec · 6 frames · **43/43** | [Open Live](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/claisen-condensation/) · [`topics/claisen-condensation/`](topics/claisen-condensation/) |
+| **Michael Addition** | Diethyl malonate + methyl vinyl ketone; conjugate addition to the β carbon gives a 1,5-dicarbonyl compound (10 arrows) | Engine Spec · 4 frames · **26/26** | [Open Live](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/michael-addition/) · [`topics/michael-addition/`](topics/michael-addition/) |
+| **Cannizzaro Reaction** | 2 Benzaldehyde + HO⁻ → benzoate + benzyl alcohol; direct hydride transfer (7 arrows) | Engine Spec · 4 frames · **22/22** | [Open Live](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/cannizzaro-reaction/) · [`topics/cannizzaro-reaction/`](topics/cannizzaro-reaction/) |
+| **Friedel–Crafts Acylation** | Benzene + acetyl chloride / AlCl₃ → acetophenone; acylium ion and arenium ion (8 arrows) | Engine Spec · 6 frames · **33/33** | [Open Live](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/friedel-crafts-acylation/) · [`topics/friedel-crafts-acylation/`](topics/friedel-crafts-acylation/) |
+| **Hydroboration–Oxidation** | Propene → propan-1-ol; anti-Markovnikov syn addition, then carbon migrates from boron to oxygen (9 arrows) | Engine Spec · 7 frames · **39/39** | [Open Live](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/hydroboration-oxidation/) · [`topics/hydroboration-oxidation/`](topics/hydroboration-oxidation/) |
+| **Radical Bromination** | Isobutane + Br₂ (light) → *tert*-butyl bromide; every fishhook is checked bond by bond (10 arrows) | Engine Spec · 5 frames · **36/36** | [Open Live](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/radical-bromination/) · [`topics/radical-bromination/`](topics/radical-bromination/) |
+| **Beckmann Rearrangement** | (E)-Acetophenone oxime → acetanilide; the phenyl group anti to –OH migrates (14 arrows) | Engine Spec · 7 frames · **41/41** | [Open Live](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/beckmann-rearrangement/) · [`topics/beckmann-rearrangement/`](topics/beckmann-rearrangement/) |
 
 ---
 
 ## Desktop App
 
-The standalone app combines eight topics, molecular analysis, the structure canvas and a mechanism studio. You can draw, check and export offline. Database lookups and remote model calls are opt-in.
+The standalone app combines 22 topics, molecular analysis, the structure canvas and a mechanism studio. You can draw, check and export offline. Database lookups and remote model calls are opt-in.
 
 <p align="center"><img src="docs/assets/app-reaction-en.png" width="920" alt="Dark appearance with the balance, formula and reaction-family panel"></p>
 
 <table><tr>
-<td width="50%"><img src="docs/assets/app-library.png" alt="Mechanism library: 8 topic cards with curved-arrow covers"></td>
+<td width="50%"><img src="docs/assets/app-library.png" alt="Mechanism library: topic cards with curved-arrow covers (screenshot of an earlier version)"></td>
 <td width="50%"><img src="docs/assets/app-studio.png" alt="Mechanism studio: edit the JSON spec on the left, verify and export on the right"></td>
 </tr></table>
 
-| Form | Download from [Releases](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/tag/v2.4.0) | Notes |
+| Form | Download from [Releases](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/tag/v2.5.0) | Notes |
 | --- | --- | --- |
-| **macOS app** | [Universal DMG](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.4.0/Organic-Chemistry-Graph-2.4.0-macOS.dmg) · [ZIP](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.4.0/Organic-Chemistry-Graph-2.4.0-macOS.zip) | Apple silicon and Intel, macOS 13+. Ad-hoc signed, without Apple notarization. |
-| **Single-file HTML** | [Organic-Chemistry-Graph-2.4.0.html](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.4.0/Organic-Chemistry-Graph-2.4.0.html) | Save locally and open in a current desktop browser. The editor loads on demand. |
-| **Research kit** | [Organic-Chemistry-Studio-2.4.0.zip](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.4.0/Organic-Chemistry-Studio-2.4.0.zip) | Includes the app, six editable schemes, five step-by-step mechanisms, reports, workflow inputs and the Python wheel. |
+| **macOS app** | [Universal DMG](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.5.0/Organic-Chemistry-Graph-2.5.0-macOS.dmg) · [ZIP](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.5.0/Organic-Chemistry-Graph-2.5.0-macOS.zip) | Apple silicon and Intel, macOS 13+. Ad-hoc signed, without Apple notarization. |
+| **Single-file HTML** | [Organic-Chemistry-Graph-2.5.0.html](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.5.0/Organic-Chemistry-Graph-2.5.0.html) | Save locally and open in a current desktop browser. The editor loads on demand. |
+| **Research kit** | [Organic-Chemistry-Studio-2.5.0.zip](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.5.0/Organic-Chemistry-Studio-2.5.0.zip) | Includes the app, six editable schemes, five step-by-step mechanisms, reports, workflow inputs and the Python wheel. |
 
 What the app does:
 
 - **Overview**: a frame-by-frame Fischer esterification and quick SMILES analysis.
-- **Mechanism library**: filter the 8 topics by category or keyword, read them in the app, and download the HTML page or the ChemDraw `.cdxml`.
+- **Mechanism library**: filter the 22 topics by category or keyword, read them in the app, and download the HTML page or the ChemDraw `.cdxml`.
 - **Molecule workbench**: skeletal formula, formula, unsaturation, per-atom electron ledger, functional groups, TPSA, reference IR and pKa; export SVG or ChemDraw.
 - **Reactions and similarity**: balance checks (elements, isotopes, charge, electrons, atom maps) and Morgan similarity between two molecules.
-- **Mechanism studio**: edit a mechanism spec in JSON and verify it frame by frame; once it passes, export an offline page, per-frame SVG and CDXML. It ships with the 5 topic specs and a "reversed arrow" example that fails on purpose.
+- **Mechanism studio**: edit a mechanism spec in JSON and verify it frame by frame; once it passes, export an offline page, per-frame SVG and CDXML. It ships with 19 topic specs and a "reversed arrow" example that fails on purpose.
 
 The interface is available in **English and Chinese** and follows the system language by default. Switch at any time with the `EN` / `中文` button at the bottom of the sidebar, or with **View › Language** on macOS. Models draft and explain in the interface language. The engine's verification messages, the reference IR and pKa tables, and the topic pages are still in Chinese only.
 
@@ -148,7 +162,7 @@ Build from source: `npm run build:app` makes the single-file app, and `npm run b
 
 ## Edit a reaction and check the result
 
-[Download the research kit](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.4.0/Organic-Chemistry-Studio-2.4.0.zip), extract it and open `index.html`. Choose **编辑反应图** on the Diels–Alder example. Delete a bond and undo the edit to see how the toolbar responds. **Check reaction** sends the reaction SMILES back to the workbench for an element, isotope, charge and atom-map check.
+[Download the research kit](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.5.0/Organic-Chemistry-Studio-2.5.0.zip), extract it and open `index.html`. Choose **编辑反应图** on the Diels–Alder example. Delete a bond and undo the edit to see how the toolbar responds. **Check reaction** sends the reaction SMILES back to the workbench for an element, isotope, charge and atom-map check.
 
 <p align="center"><img src="docs/assets/canvas-en.png" width="940" alt="Diels–Alder reaction in the offline structure canvas with the balance and classification in the top toolbar"></p>
 
@@ -161,7 +175,7 @@ Build from source: `npm run build:app` makes the single-file app, and `npm run b
 Python 3.10+ is required for the CLI. The following command installs the Node runtime and optional libraries for local mapping and editable scheme export. You can omit `node` if Node.js 18+ is on your PATH.
 
 ```bash
-python -m pip install "organic-chemistry-reaction[node,mapping,reshiki]==2.4.0"
+python -m pip install "organic-chemistry-reaction[node,mapping,reshiki]==2.5.0"
 ochem classify "CCBr.[OH-]>>CCO.[Br-]"
 ochem research "CCBr.[OH-]>>CCO.[Br-]" --map --reshiki --nmr -o study.zip
 ochem research --verify study.zip
@@ -169,7 +183,7 @@ ochem research --verify study.zip
 
 Extract `study.zip` and open `report.html`. It includes RDKit checks, bond changes, estimated product ¹H and ¹³C shifts, and links to editable files. To rerun the job from the extracted directory, use `ochem research --input workflow.json -o replay.zip`. The archive check verifies file integrity. It cannot validate the chemical interpretation.
 
-[Editor and source notes](docs/embedded-editor.md) · [Methods and limitations](docs/research.md) · [Python package](https://pypi.org/project/organic-chemistry-reaction/2.4.0/)
+[Editor and source notes](docs/embedded-editor.md) · [Methods and limitations](docs/research.md) · [Python package](https://pypi.org/project/organic-chemistry-reaction/2.5.0/)
 
 ## Quick Start
 
@@ -179,7 +193,7 @@ Extract `study.zip` and open `report.html`. It includes RDKit checks, bond chang
 | --- | --- | --- |
 | **Topic Catalog** | [felixjiashengfu.github.io/Organic-Chemistry-Reaction](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/) | Searchable catalog of all 8 verified single-file offline mechanisms |
 | **Interactive Playground** | […/playground/](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/playground/) | Instant SMILES → SVG rendering, TPSA/IR/pKa analysis, molecule comparison, live mechanism verifier & HTML export |
-| **MCP Overview Page** | […/mcp/](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/mcp/) | Interactive reference for all 21 MCP tools, client copy snippets, and external open-source MCP pairing |
+| **MCP Overview Page** | […/mcp/](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/mcp/) | Interactive reference for all 24 MCP tools, client copy snippets, and external open-source MCP pairing |
 | **CHMB42 Course Archive** | […/courses/chmb42/](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/courses/chmb42/) | UTSC CHMB42 syllabi, IR spectroscopy notes, past summer exams with keys, and lab resources |
 
 ### 2. Connect to AI Agents (MCP + Agent Skill)
@@ -239,7 +253,7 @@ From Python, `from organic_chemistry_reaction import ochem` and call `ochem("ana
 
 ### Optional NVKChem rendering
 
-The five spec-driven topics ship with two sets of embedded diagrams. Readers can switch views and download SVGs offline. Hand-authored animations and the Playground use the built-in OCG renderer.
+Five of the 19 spec-driven topics ship with two sets of embedded diagrams. Readers can switch views and download SVGs offline. Hand-authored animations and the Playground use the built-in OCG renderer.
 
 Local [MCP](mcp/README.md) clients using stdio can pass `"renderer": "nvkchem"` to `render_structure` for an SVG or `build_mechanism_page` for a dual-view HTML page. Both tools default to `ocg`. HTTP and SSE support only `ocg`.
 
@@ -269,7 +283,7 @@ ochem check "C[C@@H](Br)CC.[OH-]>>C[C@@H](O)CC.[Br-]"    # retention, chemically
 
 The `stereocenters` field of `groups` finds candidate stereocentres by topological equivalence classes only, and says so: it does not parse the `@`/`\` designations in SMILES. A mechanism spec can therefore balance perfectly and still draw the wrong configuration, with nothing in the verification saying a word.
 
-`ochem stereo` and the MCP tool `check_stereochemistry` fill that gap: they line up the stereocentres on both sides by atom map number and hand the call to RDKit's CIP implementation (`rdCIPLabeler`). Install [RDKit](https://www.rdkit.org/) (BSD-3-Clause) with Python 3.10 or later, or `pip install "organic-chemistry-reaction[rdkit]"`; `OCG_RDKIT_PYTHON` points at a specific interpreter.
+`ochem stereo` and the MCP tool `check_stereochemistry` fill that gap: they line up the stereocentres on both sides by atom map number and compare how their substituents are arranged. RDKit reads the structures and supplies the R/S labels, which are only displayed. Install [RDKit](https://www.rdkit.org/) (BSD-3-Clause) with Python 3.10 or later, or `pip install "organic-chemistry-reaction[rdkit]"`; `OCG_RDKIT_PYTHON` points at a specific interpreter.
 
 ```bash
 pip install "organic-chemistry-reaction[rdkit]"
@@ -288,7 +302,7 @@ ochem stereo "[CH3:1][C@H:2]([Br:3])[CH2:4][CH3:5].[OH-:6]>>[CH3:1][C@@H:2]([OH:
 
 The result also carries the balance verdict from `check`: when the atom maps do not line up, there is nothing to compare configurations against. Exit code 0 passes and 2 fails, as with `check` and `verify`.
 
-**Why not simply compare R/S on both sides.** Swapping a substituent can reorder the CIP priorities, so the label changes while the geometry does not, and the other way round. Replace the Br of `CH3-CHBr-CH2OH` with CN: Br ranks first in the reactant, while in the product CH2OH moves up to first and CN drops to second. Those two priorities trade places, so a step that **retains** configuration looks like an inversion. When exactly one substituent changes, the tool first replaces it with the same dummy atom (`*`) on both sides, which makes the substituent sets identical, so any difference in label reflects geometry alone (`method` reads `dummy-aligned`). When more than one changes, it falls back to comparing labels directly and notes in `issues` that a priority change may confound that verdict.
+**Why not simply compare R/S on both sides.** Swapping a substituent can reorder the CIP priorities, so the label changes while the geometry does not, and the other way round. Replace the Br of `CH3-CHBr-CH2OH` with CN: Br ranks first in the reactant, while in the product CH2OH moves up to first and CN drops to second. Those two priorities trade places, so a step that **retains** configuration looks like an inversion. The tool therefore compares geometry: it pairs the four substituents of the centre on both sides, by atom map number or, without one, by structure, treats the one that was exchanged as the same placeholder (`method` reads `dummy-aligned`), and checks whether the arrangement changed. If the substituents cannot be paired, the verdict is `unknown` with a `reason`; labels are only displayed.
 
 The offline classifier and core engine work without RDKit. Stereochemistry checks and research analysis require RDKit.
 
@@ -317,7 +331,7 @@ flowchart LR
     C --> V{"<b>Automated Ledger Check</b><br/>Valence · Balance · Curved Arrows"}
     V -- "Verified per atom" --> O1["<b>Offline Single-File HTML</b><br/>Hand-drawn SVG · Atom Tracking"]
     V -- "Interactive UI" --> O2["<b>Playground & ochem CLI</b><br/>Structure SVG · TPSA / IR / Compare"]
-    V -- "Agent Bridge" --> O3["<b>21-Tool MCP & Skill</b><br/>Local Checks + OPSIN / PubChem"]
+    V -- "Agent Bridge" --> O3["<b>24-Tool MCP & Skill</b><br/>Local Checks + OPSIN / PubChem"]
 ```
 
 <details>
@@ -328,7 +342,7 @@ flowchart LR
   1. Every red curved arrow represents one electron pair moving from a valid electron source (`from`: lone pair, negative charge, or bond) to an electron sink (`to`).
   2. Attacking an external atom `X` from a bond `[A, B]` **must disambiguate the bond-forming endpoint**: write `to: [B, X]` (bond-forming end first, e.g., `from: ["ene:1", "ene:2"], to: ["ene:1", "hbr:3"]`). Passing a bare target atom raises a verification error.
   3. Verification depends strictly on `from`/`to` and atom maps—never layout heuristics—and compares deduced bond-order and lone-pair deltas against the next frame.
-  4. Single-electron steps use red `e⁻` markers (e.g., Birch reduction) rather than fishhook arrows; tracked atoms use purple / teal / amber circles. See [`conventions.md`](skills/organic-chemistry-graph/references/conventions.md) §3.
+  4. Single-electron steps use fishhook arrows (`kind: "single"`), one electron each; single-electron transfer is a dashed fishhook; tracked atoms use purple / teal / amber circles. The hand-drawn Birch pages keep their `e⁻` markers. See [`conventions.md`](skills/organic-chemistry-graph/references/conventions.md) §3.
 
 </details>
 
@@ -362,10 +376,10 @@ node skills/organic-chemistry-graph/scripts/ochem.mjs chemdraw draw --name aspir
 
 ## MCP and Open-Source Ecosystem
 
-`mcp/server.mjs` exposes **21 MCP tools** (19 over HTTP or SSE, plus `read_structure_file` and `research_reaction` on local stdio) and **3 workflow prompts** over stdio, Streamable HTTP (`/mcp`), and legacy SSE (`/sse`), isolated with worker-thread execution timeouts and strict `OCG_OUTPUT_DIR` path confinement. See [`mcp/README.md`](mcp/README.md) for all environment variables (`OCG_TOKEN`, `OCG_OFFLINE`, `OCG_TOOL_TIMEOUT_MS`, `OCG_PUBCHEM_BASE`, `OCG_OPSIN_BASE`).
+`mcp/server.mjs` exposes **24 MCP tools** (23 over HTTP or SSE; `research_reaction` is local only, and `read_structure_file` takes only `text` remotely) and **3 workflow prompts** over stdio, Streamable HTTP (`/mcp`), and legacy SSE (`/sse`), isolated with worker-thread execution timeouts and strict `OCG_OUTPUT_DIR` path confinement. See [`mcp/README.md`](mcp/README.md) for all environment variables (`OCG_TOKEN`, `OCG_OFFLINE`, `OCG_TOOL_TIMEOUT_MS`, `OCG_PUBCHEM_BASE`, `OCG_OPSIN_BASE`).
 
 <details>
-<summary><b>Inspect All 21 MCP Tools & 3 Prompts</b></summary>
+<summary><b>Inspect All 24 MCP Tools & 3 Prompts</b></summary>
 
 | Category | Name | Purpose | Network |
 | --- | --- | --- | --- |
@@ -374,14 +388,17 @@ node skills/organic-chemistry-graph/scripts/ochem.mjs chemdraw draw --name aspir
 | | `compare_molecules` | Morgan circular fingerprint Tanimoto similarity, formula diff, isomer classification | Offline |
 | | `render_structure` | House-style adaptive SVG (⊕/⊖, lone pairs, radicals, tracking circles) | Offline |
 | **Reactions & Mechanisms** | `check_reaction` | Element, charge, total electron, and atom-map balance for `>>` / `>` reaction SMILES | Offline |
+| | `balance_reaction` | Finds coefficients, proposes missing small molecules, balances redox in acid or base | Offline |
 | | `classify_reaction` | Offline reaction family, nearest examples and abstention reason | Offline |
 | | `research_reaction` | RDKit properties, conservation and bond changes, optional Chython mapping and product shift estimates | Local stdio |
 | | `check_stereochemistry` | Compares configuration across a mapped reaction: whether reacting centres invert or retain as expected, whether spectator centres changed, and whether `E`/`Z` moved (needs `rdkit`) | Offline |
 | | `verify_mechanism` | Per-frame valence, conservation, and arrow-deduced bond/lone-pair delta verification | Offline |
+| | `suggest_arrows` | Derives curved arrows from the bond and electron changes between two frames and lists the alternatives | Offline |
+| | `draft_mechanism` | Drafts and verifies a mechanism spec from `frame1>>frame2>>frame3` | Offline |
 | | `build_mechanism_page` | Verifies spec JSON and exports an offline-ready single-file HTML mechanism page | Offline |
 | **ChemDraw** | `export_cdxml` | Exports a verified mechanism (all or selected frames) or one SMILES as editable CDXML; locally, `check` reads it back with ChemDraw Skill | Offline |
-| | `read_structure_file` | Lists the structures in `.cdxml` / `.cdx` / `.mol` / `.sdf` / Office files with a ledger check each (local stdio, needs the ChemDraw Skill runtime) | Offline |
-| **Catalog & Docs** | `list_topics` / `get_topic` | Browse and inspect the 8 verified topics and their specs | Offline |
+| | `read_structure_file` | Reads `.mol` / `.sdf` / `.rxn` (built in, also as text) and `.cdxml` / `.cdx` / Office files (local, needs the ChemDraw Skill runtime) with a ledger check each | Offline |
+| **Catalog & Docs** | `list_topics` / `get_topic` | Browse and inspect the 22 verified topics and their specs | Offline |
 | | `get_style_guide` | Returns the SVG style rules and JSON specification guide | Offline |
 | | `search` / `fetch` | ChatGPT Deep Research-compatible search & document retrieval | Offline |
 | **Open-Source Services** | `name_to_smiles` | EMBL-EBI OPSIN (primary) + PubChem fallback for IUPAC → locally verified SMILES | Optional |
@@ -443,7 +460,7 @@ The core verifies and renders mechanisms. Optional extensions add structure chec
 
 1. **Zero external resources in HTML pages**: No CDNs, external fonts, or third-party scripts; `build.mjs` aborts on external references (reference bibliography links excluded).
 2. **Every rendered structure must verify cleanly**: `verify.mjs` / `core/` recompute valences, formal charges, radical parities, step conservation, and structural assertions from the rendered scene data.
-3. **Strict curved-arrow notation**: Red curved arrows always trace two-electron flow (`to: [bondEnd, targetAtom]` required when forming a bond from a bond); single electrons render as red `e⁻` badges; tracked atoms use purple / teal / amber rings.
+3. **Strict curved-arrow notation**: Full curved arrows trace two-electron flow (`to: [bondEnd, targetAtom]` required when forming a bond from a bond); fishhook arrows move one electron each; tracked atoms use purple / teal / amber rings.
 4. **Explicit provenance layers**: Separate original problem images, verified math, literature context, and teaching simplifications.
 5. **Bilingual terminology**: Technical nouns and mechanistic verbs include Chinese–English equivalents plus a glossary table per page.
 6. **`main`-branch discipline & LF endings**: Single `main` branch and `.gitattributes`-enforced LF line endings across all source, doc, and SVG files.

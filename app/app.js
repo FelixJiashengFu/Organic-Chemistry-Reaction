@@ -145,7 +145,7 @@
     $('#stats').innerHTML = [
       [DATA.topics.length, T('核验专题')],
       [totalChecks, T('结构与弯箭头核验')],
-      [21, T('本地工具')],
+      [24, T('本地工具')],
       [0, T('网络请求')],
     ].map((s, i) => '<div class="stat"' + (i === 3 ? ' id="stat-net"' : '') + '><b>' + s[0] + '<small></small></b><span>' + s[1] + '</span></div>').join('');
     $('#featured').innerHTML = DATA.featured.map(id => card(byId[id])).join('');
@@ -385,6 +385,19 @@
     }).join('');
     $('#r-model').hidden = false;
   }
+  // 不守恒时给出配平建议；点按把配平后的反应式填回输入框。带 * 的是程序补上的物种
+  function balanceHint(raw) {
+    let b;
+    try { b = L.balanceReaction(raw); } catch { return ''; }
+    const list = (b.solutions || []).slice(0, b.detail ? 3 : 1); // 没有附带说明的第一个答案把握较大，其余的只会添乱
+    if (!list.length) return '';
+    return '<div class="rx-fix" style="margin-top:14px"><p class="tiny" style="margin:0 0 6px">' + T('配平建议（点按填入，带 * 的是提议补上的物种）') + '</p><div class="chips">' +
+      list.map(s => '<button type="button" class="chip" data-fix="' + esc(s.reactionSmiles) + '">' + esc(s.equation) + '</button>').join('') + '</div>' + (b.detail ? '<p class="tiny" style="margin:8px 0 0">' + esc(b.detail) + '</p>' : '') + '</div>';
+  }
+  $('#r-out').addEventListener('click', e => {
+    const b = e.target.closest('[data-fix]');
+    if (b) { $('#r-rx').value = b.dataset.fix; runRx(); }
+  });
   function runRx() {
     $('#r-model').hidden = true;
     const out = $('#r-out');
@@ -399,7 +412,8 @@
       const side = (h, s) => '<div class="side-' + h + '"><h4>' + (h === 'l' ? T('反应物') : T('产物')) + '</h4><dl><dt>' + T('分子式') + '</dt><dd>' + esc(s.formula) + '</dd><dt>' + T('电荷') + '</dt><dd>' + esc(s.charge) + '</dd><dt>' + T('电子总数') + '</dt><dd>' + esc(s.electrons) + '</dd></dl></div>';
       out.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px"><span class="badge ' + (r.balanced ? 'ok' : 'bad') + '">' + (r.balanced ? I.check + T('守恒') : I.x + T('不守恒')) + '</span><span class="tiny">' + T('元素 · 同位素 · 电荷 · 电子 · 映射号') + '</span></div>' + vis +
         '<div class="ledger" style="margin-top:10px">' + side('l', r.left) + '<div class="eqs">' + (r.balanced ? '=' : '≠') + '</div>' + side('r', r.right) + '</div>' +
-        (r.issues.length ? '<ul class="issues" style="margin-top:14px">' + r.issues.map(x => '<li class="' + esc(x.level) + '">' + esc(x.msg) + '</li>').join('') + '</ul>' : '');
+        (r.issues.length ? '<ul class="issues" style="margin-top:14px">' + r.issues.map(x => '<li class="' + esc(x.level) + '">' + esc(x.msg) + '</li>').join('') + '</ul>' : '') +
+        (r.balanced ? '' : balanceHint(raw));
       try { showModel(raw); } catch { /* Keep the balance visible for unsupported inputs. */ }
     } catch (e) { out.innerHTML = '<p class="err" style="color:var(--bad);margin:0">' + esc(errMsg(e)) + '</p>'; }
   }
@@ -548,7 +562,7 @@
     const s = rep.summary;
     const can = rep.ok && rep.frames.length > 0;
     v.innerHTML = ring(rep.ok, s.total ? s.passed / s.total : 0) +
-      '<div><b>' + (rep.ok ? T('核验通过') : T('核验未通过')) + '</b><span>' + esc((spec.title || spec.id || T('未命名机理')) + ' · ' + T('{passed}/{total} 项 · {errors} 错误 · {warnings} 提醒', s)) + '</span></div>' +
+      '<div><b>' + (rep.ok ? T('核验通过') : T('核验未通过')) + '</b><span>' + esc((spec.title || spec.id || T('未命名机理')) + ' · ' + T('{passed}/{total} 项 · {errors} 错误 · {warnings} 提醒', s) + (s.skipped ? ' · ' + T('{skipped} 项没有核对', s) : '')) + '</span></div>' +
       '<div class="acts"><button class="btn" type="button" id="s-dl-html"' + (can ? '' : ' disabled') + '>' + I.down + T('离线页面') + '</button><button class="btn" type="button" id="s-dl-cdx"' + (can ? '' : ' disabled') + '>' + I.down + 'CDXML</button><button class="btn" type="button" id="s-dl-svg"' + (rep.frames.length ? '' : ' disabled') + '>' + I.down + T('本帧 SVG') + '</button></div>';
     $('#s-dl-html').onclick = exportHtml;
     $('#s-dl-cdx').onclick = exportCdxml;

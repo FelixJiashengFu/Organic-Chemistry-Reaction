@@ -10,22 +10,22 @@
 
 **简体中文** · [English](README.en.md)
 
-[![Engine](https://img.shields.io/badge/engine-v2.4.0-0067e4)](package.json)
+[![Engine](https://img.shields.io/badge/engine-v2.5.0-0067e4)](package.json)
 [![Live Site](https://img.shields.io/badge/online-GitHub%20Pages-0067e4)](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/)
 [![License](https://img.shields.io/badge/license-AGPL--3.0%20%2B%20CC%20BY--SA%204.0-0067e4)](LICENSING)
 ![Runtime](https://img.shields.io/badge/runtime-Node%20%E2%89%A5%2018%20%7C%20Deno%20%7C%20Browser-9e2f1f)
-[![MCP](https://img.shields.io/badge/MCP-21%20tools%20%2B%203%20prompts-0067e4)](mcp/README.md)
+[![MCP](https://img.shields.io/badge/MCP-24%20tools%20%2B%203%20prompts-0067e4)](mcp/README.md)
 [![CDXML](https://img.shields.io/badge/CDXML-editable-0067e4)](#cdxml)
 ![Core dependencies](https://img.shields.io/badge/%E6%A0%B8%E5%BF%83%E4%BE%9D%E8%B5%96-0-3a7d5c)
 ![No API Key Needed](https://img.shields.io/badge/API%20key-optional-3a7d5c)
 
-**[下载六案例研究包](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.4.0/Organic-Chemistry-Studio-2.4.0.zip) · [单文件 App](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.4.0/Organic-Chemistry-Graph-2.4.0.html) · [macOS 安装包](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.4.0/Organic-Chemistry-Graph-2.4.0-macOS.dmg) · [PyPI](https://pypi.org/project/organic-chemistry-reaction/2.4.0/)**
+**[下载六案例研究包](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.5.0/Organic-Chemistry-Studio-2.5.0.zip) · [单文件 App](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.5.0/Organic-Chemistry-Graph-2.5.0.html) · [macOS 安装包](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.5.0/Organic-Chemistry-Graph-2.5.0-macOS.dmg) · [PyPI](https://pypi.org/project/organic-chemistry-reaction/2.5.0/)**
 
 [在线阅读](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/) · [下载 App](#独立-app) · [改图与分类](#在画布上修改并核对反应) · [专题图库](#专题图库) · [快速开始](#快速开始) · [核心能力](#核心能力) · [工作原理](#工作原理) · [CDXML](#cdxml) · [MCP 与开源生态](#mcp-与开源生态) · [课程资料](#课程资料) · [本库规则](#本库规则)
 
 <img src="docs/assets/app-home.png" width="960" alt="有机化学图解首页，展示玻璃分子模型、结构分析与机理预览">
 
-**2.4.0 新界面** · 从首页直接打开画布，或点乙醇模型查看分子结构。工作台、研究包与报告都支持随系统切换的浅色和深色玻璃主题。
+**2.5.0 新增** · 14 个机理专题（SN1、SN2、E1、E2、Grignard、Wittig、Claisen 等，共 22 个）；自由基箭头逐电子核验；自动配平与弯箭头建议；不装 ChemDraw 也能读 MOL、SDF、RXN；带类型的 Python 接口。[完整更新说明](CHANGELOG.md)
 
 </div>
 
@@ -37,12 +37,12 @@
 
 | 你想怎么用 | 入口 | 需要什么 |
 | --- | --- | --- |
-| **从案例开始改图** | [六案例研究包](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.4.0/Organic-Chemistry-Studio-2.4.0.zip) | 解压后打开 `index.html`，在任一案例上点「编辑反应图」 |
-| **自己画结构和反应** | [单文件 HTML](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.4.0/Organic-Chemistry-Graph-2.4.0.html) · [macOS App](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.4.0/Organic-Chemistry-Graph-2.4.0-macOS.dmg) | 支持 WebGL 2 或 WebGPU 的桌面浏览器，或 macOS 13+ 原生应用 |
+| **从案例开始改图** | [六案例研究包](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.5.0/Organic-Chemistry-Studio-2.5.0.zip) | 解压后打开 `index.html`，在任一案例上点「编辑反应图」 |
+| **自己画结构和反应** | [单文件 HTML](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.5.0/Organic-Chemistry-Graph-2.5.0.html) · [macOS App](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.5.0/Organic-Chemistry-Graph-2.5.0-macOS.dmg) | 支持 WebGL 2 或 WebGPU 的桌面浏览器，或 macOS 13+ 原生应用 |
 | **直接看反应机理与动画** | [在线专题目录](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/)（[本地索引](index.html)） | 现代浏览器即可，单文件下载后离线可看 |
 | **下载机理矢量图** | [试读 Diels–Alder 第 2 帧](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/diels-alder/?view=nvkchem#s2) | 选择 **精绘**，点击 **下载本帧 SVG**。5 个专题共 23 帧，离线可用 |
 | **画结构式、算性质与写机理页** | [结构式与机理工作台](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/playground/)（[`playground/`](playground/index.html)） | 浏览器本地算 SMILES / TPSA / 官能团 / IR / pKa / Morgan 对比并导出页面 |
-| **接进 AI 智能体协作** | [MCP 服务器（21 工具）](mcp/README.md) · [Agent Skill](skills/organic-chemistry-graph/SKILL.md) | Node ≥ 18（或 Deno / Bun）；可选免 Key 联网查 OPSIN & PubChem |
+| **接进 AI 智能体协作** | [MCP 服务器（24 工具）](mcp/README.md) · [Agent Skill](skills/organic-chemistry-graph/SKILL.md) | Node ≥ 18（或 Deno / Bun）；可选免 Key 联网查 OPSIN & PubChem |
 | **编辑 CDXML 与期刊排版** | 每个专题的 `.cdxml` · `ochem cdxml` · [ChemDraw Skill](chemdraw/README.zh-cn.md) | 导出零依赖；读回核对、期刊样式、图片识别结构等需要 Python 运行环境（`npm run chemdraw:install`） |
 | **接进命令行或本地脚本** | `ochem` 命令行（[`core/`](core/) 零依赖引擎） | Node ≥ 18；零第三方 npm 运行时依赖 |
 
@@ -56,7 +56,7 @@
 
 ## 在画布上修改并核对反应
 
-[下载六案例研究包](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.4.0/Organic-Chemistry-Studio-2.4.0.zip)，解压后打开 `index.html`。在 Diels–Alder 环加成案例上点「编辑反应图」，试着删除一根键再撤销，观察顶部的守恒状态和分类变化。点「核对反应」把反应 SMILES 送回工作台，逐项检查元素、同位素、电荷和原子映射号。
+[下载六案例研究包](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.5.0/Organic-Chemistry-Studio-2.5.0.zip)，解压后打开 `index.html`。在 Diels–Alder 环加成案例上点「编辑反应图」，试着删除一根键再撤销，观察顶部的守恒状态和分类变化。点「核对反应」把反应 SMILES 送回工作台，逐项检查元素、同位素、电荷和原子映射号。
 
 <p align="center"><img src="docs/assets/canvas-zh.png" width="940" alt="离线 结构画布中的 Diels–Alder 反应，顶部工具栏显示守恒结果和反应分类"></p>
 
@@ -69,7 +69,7 @@
 命令行使用 Python 3.10 以上版本。下方命令同时安装 Node 运行时、原子映射和 绘图与谱图扩展。已有 Node.js 18 以上版本时可去掉 `node`。
 
 ```bash
-python -m pip install "organic-chemistry-reaction[node,mapping,reshiki]==2.4.0"
+python -m pip install "organic-chemistry-reaction[node,mapping,reshiki]==2.5.0"
 ochem classify "CCBr.[OH-]>>CCO.[Br-]"
 ochem research "CCBr.[OH-]>>CCO.[Br-]" --map --reshiki --nmr -o study.zip
 ochem research --verify study.zip
@@ -77,7 +77,7 @@ ochem research --verify study.zip
 
 解压 `study.zip` 后打开 `report.html`，查看 RDKit 核验、成键与断键、产物 ¹H 和 ¹³C 位移预测及可编辑文件。在解压目录运行 `ochem research --input workflow.json -o replay.zip` 即可复跑。压缩包校验只能确认文件完整性，化学解释仍需人工判断。
 
-[编辑器说明](docs/embedded-editor.md) · [方法与验证范围](docs/research.md) · [Python 安装包](https://pypi.org/project/organic-chemistry-reaction/2.4.0/)
+[编辑器说明](docs/embedded-editor.md) · [方法与验证范围](docs/research.md) · [Python 安装包](https://pypi.org/project/organic-chemistry-reaction/2.5.0/)
 
 ## 专题图库
 
@@ -107,7 +107,7 @@ ochem research --verify study.zip
   </tr>
 </table>
 
-当前仓库共收录 **8 个完整核验专题**（全部在真实浏览器与核验脚本下通过检查）：
+当前仓库共收录 **22 个完整核验专题**（全部在真实浏览器与核验脚本下通过检查）：
 
 | 专题 | 反应路线与内容亮点 | 形式与核验 | 在线 / 源码 |
 | --- | --- | --- | --- |
@@ -119,33 +119,47 @@ ochem research --verify study.zip
 | **亲电芳香取代：苯的溴代** | 苯 + Br₂ / FeBr₃ → 溴苯；Lewis 酸活化 Br₂、Wheland σ-络合物形成、[FeBr₄]⁻ 夺质子恢复 6π 芳香性 | 引擎生成 · 4 帧 · **21/21** | [在线阅读](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/eas-bromination/) · [`topics/eas-bromination/`](topics/eas-bromination/) |
 | **Diels–Alder [4+2] 环加成** | 1,3-丁二烯 + 丙烯醛 → 环己-3-烯甲醛；s-trans 到 s-cis 构象翻转与协同闭环，示范成键端点 `to: [端, X]` 写法 | 引擎生成 · 3 帧 · **11/11** | [在线阅读](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/diels-alder/) · [`topics/diels-alder/`](topics/diels-alder/) |
 | **烯烃亲电加成与马氏规则** | 丙烯 + HBr → 2-溴丙烷；对比演示 π 键质子化指向仲碳正离子中间体形成与 Br⁻ 捕获，3 根弯箭头全对照 | 引擎生成 · 3 帧 · **12/12** | [在线阅读](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/alkene-hbr-addition/) · [`topics/alkene-hbr-addition/`](topics/alkene-hbr-addition/) |
+| **SN2 与构型翻转** | (R)-2-溴丁烷 + N₃⁻ → (S)-2-叠氮丁烷；背面进攻，一步完成，R 变成 S（2 根弯箭头） | 引擎生成 · 2 帧 · **8/8** | [在线阅读](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/sn2-azide-inversion/) · [`topics/sn2-azide-inversion/`](topics/sn2-azide-inversion/) |
+| **SN1 溶剂解** | 叔丁基溴 + 水 → 叔丁醇；先电离成碳正离子，再被水捕获（4 根弯箭头） | 引擎生成 · 4 帧 · **23/23** | [在线阅读](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/sn1-tert-butyl-bromide/) · [`topics/sn1-tert-butyl-bromide/`](topics/sn1-tert-butyl-bromide/) |
+| **E2 反式消除** | meso-1,2-二溴-1,2-二苯乙烷 → (E)-1-溴-1,2-二苯乙烯；反式共平面与立体专一（3 根弯箭头） | 引擎生成 · 2 帧 · **10/10** | [在线阅读](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/e2-anti-elimination/) · [`topics/e2-anti-elimination/`](topics/e2-anti-elimination/) |
+| **E1 脱水** | 1-甲基环己醇 → 1-甲基环己烯；三级碳正离子与 Zaitsev 规则（5 根弯箭头） | 引擎生成 · 4 帧 · **21/21** | [在线阅读](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/e1-dehydration/) · [`topics/e1-dehydration/`](topics/e1-dehydration/) |
+| **环氧化物酸性开环** | 2,2-二甲基环氧乙烷 + 甲醇 → 2-甲氧基-2-甲基-1-丙醇；进攻取代较多的碳（6 根弯箭头） | 引擎生成 · 4 帧 · **22/22** | [在线阅读](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/epoxide-opening-acid/) · [`topics/epoxide-opening-acid/`](topics/epoxide-opening-acid/) |
+| **Grignard 加成** | CH₃MgBr + 苯甲醛 → 1-苯基乙醇；加成与酸水后处理分两步（6 根弯箭头） | 引擎生成 · 4 帧 · **21/21** | [在线阅读](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/grignard-addition/) · [`topics/grignard-addition/`](topics/grignard-addition/) |
+| **Wittig 反应** | 亚甲基三苯基膦 + 苯甲醛 → 苯乙烯；[2+2] 与逆 [2+2]，经氧磷杂四元环（8 根弯箭头） | 引擎生成 · 5 帧 · **25/25** | [在线阅读](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/wittig-olefination/) · [`topics/wittig-olefination/`](topics/wittig-olefination/) |
+| **Claisen 缩合** | 2 乙酸乙酯 → 乙酰乙酸乙酯；加成–消除，最后的去质子拉动平衡（14 根弯箭头） | 引擎生成 · 6 帧 · **43/43** | [在线阅读](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/claisen-condensation/) · [`topics/claisen-condensation/`](topics/claisen-condensation/) |
+| **Michael 加成** | 丙二酸二乙酯 + 甲基乙烯基酮；共轭加成到 β 碳，得 1,5-二羰基化合物（10 根弯箭头） | 引擎生成 · 4 帧 · **26/26** | [在线阅读](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/michael-addition/) · [`topics/michael-addition/`](topics/michael-addition/) |
+| **Cannizzaro 歧化** | 2 苯甲醛 + HO⁻ → 苯甲酸根 + 苯甲醇；负氢直接转移（7 根弯箭头） | 引擎生成 · 4 帧 · **22/22** | [在线阅读](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/cannizzaro-reaction/) · [`topics/cannizzaro-reaction/`](topics/cannizzaro-reaction/) |
+| **Friedel–Crafts 酰基化** | 苯 + 乙酰氯 / AlCl₃ → 苯乙酮；酰基正离子与芳鎓离子（8 根弯箭头） | 引擎生成 · 6 帧 · **33/33** | [在线阅读](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/friedel-crafts-acylation/) · [`topics/friedel-crafts-acylation/`](topics/friedel-crafts-acylation/) |
+| **硼氢化–氧化** | 丙烯 → 1-丙醇；反马氏、同面加成，碳从硼迁移到氧（9 根弯箭头） | 引擎生成 · 7 帧 · **39/39** | [在线阅读](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/hydroboration-oxidation/) · [`topics/hydroboration-oxidation/`](topics/hydroboration-oxidation/) |
+| **自由基溴代** | 异丁烷 + Br₂（光照）→ 叔丁基溴；单电子箭头逐键核对（10 根弯箭头） | 引擎生成 · 5 帧 · **36/36** | [在线阅读](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/radical-bromination/) · [`topics/radical-bromination/`](topics/radical-bromination/) |
+| **Beckmann 重排** | (E)-苯乙酮肟 → 乙酰苯胺；与 –OH 反位的苯基迁移（14 根弯箭头） | 引擎生成 · 7 帧 · **41/41** | [在线阅读](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/beckmann-rearrangement/) · [`topics/beckmann-rearrangement/`](topics/beckmann-rearrangement/) |
 
 ---
 
 ## 独立 App
 
-独立 App 集成八个机理专题、分子工作台、结构画布和机理工作室。绘图、核验和导出都能离线完成。数据库查询与远程模型调用默认关闭。
+独立 App 集成 22 个机理专题、分子工作台、结构画布和机理工作室。绘图、核验和导出都能离线完成。数据库查询与远程模型调用默认关闭。
 
 <p align="center"><img src="docs/assets/app-reaction-zh.png" width="920" alt="深色反应工作台，展示反应式、守恒检查和反应分类"></p>
 
 <table><tr>
-<td width="50%"><img src="docs/assets/app-library.png" alt="机理专题页：8 个专题卡片，封面是带弯箭头的机理帧"></td>
+<td width="50%"><img src="docs/assets/app-library.png" alt="机理专题页：专题卡片，封面是带弯箭头的机理帧（截图为较早版本）"></td>
 <td width="50%"><img src="docs/assets/app-studio.png" alt="机理工作室：左侧编辑机理规格 JSON，右侧逐帧核验并导出"></td>
 </tr></table>
 
-| 形式 | 在 [Releases](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/tag/v2.4.0) 下载 | 说明 |
+| 形式 | 在 [Releases](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/tag/v2.5.0) 下载 | 说明 |
 | --- | --- | --- |
-| **macOS App** | [通用 DMG](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.4.0/Organic-Chemistry-Graph-2.4.0-macOS.dmg) · [ZIP](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.4.0/Organic-Chemistry-Graph-2.4.0-macOS.zip) | 支持 Apple 芯片和 Intel，需 macOS 13+。使用临时签名，未经 Apple 公证。 |
-| **单文件 HTML** | [Organic-Chemistry-Graph-2.4.0.html](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.4.0/Organic-Chemistry-Graph-2.4.0.html) | 下载后用新版桌面浏览器打开，绘图引擎按需加载。 |
-| **研究包** | [Organic-Chemistry-Studio-2.4.0.zip](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.4.0/Organic-Chemistry-Studio-2.4.0.zip) | 包含 App、六套可编辑反应图、五个逐帧机理、报告、工作流输入与 Python 安装包。 |
+| **macOS App** | [通用 DMG](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.5.0/Organic-Chemistry-Graph-2.5.0-macOS.dmg) · [ZIP](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.5.0/Organic-Chemistry-Graph-2.5.0-macOS.zip) | 支持 Apple 芯片和 Intel，需 macOS 13+。使用临时签名，未经 Apple 公证。 |
+| **单文件 HTML** | [Organic-Chemistry-Graph-2.5.0.html](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.5.0/Organic-Chemistry-Graph-2.5.0.html) | 下载后用新版桌面浏览器打开，绘图引擎按需加载。 |
+| **研究包** | [Organic-Chemistry-Studio-2.5.0.zip](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.5.0/Organic-Chemistry-Studio-2.5.0.zip) | 包含 App、六套可编辑反应图、五个逐帧机理、报告、工作流输入与 Python 安装包。 |
 
 App 里能做的事：
 
 - **概览**：逐帧轮播 Fischer 酯化，快速分析一个 SMILES。
-- **机理专题**：按类别和关键词筛选 8 个专题，在 App 内阅读，下载 HTML 或 ChemDraw `.cdxml`。
+- **机理专题**：按类别和关键词筛选 22 个专题，在 App 内阅读，下载 HTML 或 ChemDraw `.cdxml`。
 - **分子工作台**：骨架式、分子式、不饱和度、逐原子电子账、官能团、TPSA、参考 IR 与 pKa；导出 SVG 或 ChemDraw。
 - **反应与对比**：反应式守恒核对（元素、同位素、电荷、电子、映射号），双分子 Morgan 相似度。
-- **机理工作室**：编辑机理规格 JSON，逐帧核验；通过后导出离线页面、每帧 SVG 和 CDXML。内置 5 个专题规格和一个“箭头画反”的错误示范。
+- **机理工作室**：编辑机理规格 JSON，逐帧核验；通过后导出离线页面、每帧 SVG 和 CDXML。内置 19 个专题规格和一个“箭头画反”的错误示范。
 
 界面有**中文和英文**，默认跟随系统语言；点侧栏底部的 `EN` / `中文` 随时切换，macOS 上也可以用菜单 **显示 › 语言**。模型起草和讲解用当前界面的语言。引擎的核验报告、参考 IR 与 pKa 表和专题页正文目前只有中文。
 
@@ -177,9 +191,9 @@ App 里能做的事：
 
 | 入口 | 在线地址 | 用途 |
 | --- | --- | --- |
-| **专题总目录** | [felixjiashengfu.github.io/Organic-Chemistry-Reaction](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/) | 按反应类型与关键词检索全部 8 个可离线下载的单文件机理页 |
+| **专题总目录** | [felixjiashengfu.github.io/Organic-Chemistry-Reaction](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/) | 按反应类型与关键词检索全部 22 个可离线下载的单文件机理页 |
 | **结构式与机理工作台** | […/playground/](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/playground/) | 输入 SMILES 实时出图与算物性/IR/pKa，双分子对比、机理规格在线核验与 HTML 导出 |
-| **MCP 与开源服务专页** | […/mcp/](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/mcp/) | 浏览 21 个工具说明、一键复制各客户端配置与外部开源化学 MCP 选型 |
+| **MCP 与开源服务专页** | […/mcp/](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/mcp/) | 浏览 24 个工具说明、一键复制各客户端配置与外部开源化学 MCP 选型 |
 | **CHMB42 课程归档** | […/courses/chmb42/](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/courses/chmb42/) | 查看 UTSC 有机化学 II 大纲、红外讲义、历年期末真题与实验资料 |
 
 ### 方式二：接入 AI 智能体（MCP + Agent Skill）
@@ -241,7 +255,7 @@ organic-chemistry-reaction-mcp                    # MCP 服务器（stdio；--ht
 python -m organic_chemistry_reaction              # 版本、所用的 Node、skill 目录
 ```
 
-Python 里可以 `from organic_chemistry_reaction import ochem` 后调用 `ochem("analyze", "CCO")`，得到解析好的 JSON。包里带的是与本仓库相同的 `mcp/` 与 skill 文件，说明见 [docs/PYPI.md](docs/PYPI.md)。
+Python 里可以直接调用带类型的函数，例如 `import organic_chemistry_reaction as ocr` 后 `ocr.analyze("CCO").formula`；`ochem("analyze", "CCO")` 仍返回解析好的 JSON。包里带的是与本仓库相同的 `mcp/` 与 skill 文件，说明见 [docs/PYPI.md](docs/PYPI.md)。
 
 ### 可选的 NVKChem 绘图与导出
 
@@ -273,9 +287,9 @@ ochem check "C[C@@H](Br)CC.[OH-]>>C[C@H](O)CC.[Br-]"     # 构型翻转，化学
 ochem check "C[C@@H](Br)CC.[OH-]>>C[C@@H](O)CC.[Br-]"    # 构型保持，化学错误 → balanced: true
 ```
 
-`groups` 的 `stereocenters` 只按拓扑等价类找出潜在手性中心，字段里写明「不含 SMILES @/\ 手性指定解析」。也就是说，一份机理规格可以把守恒算得分毫不差、构型却画反了，而核验一句都不会说。
+`groups` 的 `stereocenters` 按拓扑等价类找出潜在手性中心，并列出 SMILES 里明写了构型的原子（`specifiedAtoms`），但引擎不保存构型本身；带 `@`、`/`、`\` 的输入会标出 `stereoIgnored`。也就是说，一份机理规格可以把守恒算得分毫不差、构型却画反了，而核验一句都不会说。
 
-`ochem stereo` 与 MCP 工具 `check_stereochemistry` 补上这一层：按原子映射号把两侧的立体中心对上，交给 RDKit 的 CIP 规则实现（`rdCIPLabeler`）判定。用 Python 3.10 以上安装 [RDKit](https://www.rdkit.org/)（BSD-3-Clause），或 `pip install "organic-chemistry-reaction[rdkit]"`；也可以用 `OCG_RDKIT_PYTHON` 指定解释器。
+`ochem stereo` 与 MCP 工具 `check_stereochemistry` 补上这一层：按原子映射号把两侧的立体中心对上，比较取代基的空间排列；结构由 RDKit 读入，R/S 标签只供显示。用 Python 3.10 以上安装 [RDKit](https://www.rdkit.org/)（BSD-3-Clause），或 `pip install "organic-chemistry-reaction[rdkit]"`；也可以用 `OCG_RDKIT_PYTHON` 指定解释器。
 
 ```bash
 pip install "organic-chemistry-reaction[rdkit]"
@@ -294,7 +308,7 @@ ochem stereo "[CH3:1][C@H:2]([Br:3])[CH2:4][CH3:5].[OH-:6]>>[CH3:1][C@@H:2]([OH:
 
 结果里还带一份 `check` 的守恒结论：映射号对不上时构型本来也无从比起。退出码 0 通过、2 未通过，与 `check`、`verify` 一致。
 
-**为什么不是简单比两侧的 R/S。** 取代基换掉以后优先级顺序可能跟着变，几何没动标签却变了，反之亦然。例如 `CH3-CHBr-CH2OH` 上的 Br 换成 CN：反应物里 Br 排第一，产物里 CH2OH 升到第一、CN 退到第二，两个优先级互换，于是**构型保持**的那一步看上去像翻转。只有一个取代基变动时，工具先把它在两边都换成同一个哑原子（`*`）再比 CIP，两侧取代基集合一致，标签差异就只反映几何差异（结果里 `method` 为 `dummy-aligned`）；变动不止一处时退回直接比标签，并在 `issues` 里注明这条结论可能被优先级变化干扰。
+**为什么不是简单比两侧的 R/S。** 取代基换掉以后优先级顺序可能跟着变，几何没动标签却变了，反之亦然。例如 `CH3-CHBr-CH2OH` 上的 Br 换成 CN：反应物里 Br 排第一，产物里 CH2OH 升到第一、CN 退到第二，两个优先级互换，于是**构型保持**的那一步看上去像翻转。所以工具比的是几何：把中心两侧的四个取代基一一对上（先按映射号，没编号的按结构），换掉的那一个两侧当成同一个占位原子（`method` 为 `dummy-aligned`），再看排列变没变。对不上时判 `unknown` 并给出 `reason`；标签只供显示。
 
 离线分类与核心引擎可独立运行。立体检查和研究分析需要 RDKit。
 
@@ -323,7 +337,7 @@ flowchart LR
     C --> V{"<b>自动复算核验</b><br/>价键 · 守恒 · 弯箭头电子账"}
     V -- "逐原子匹配通过" --> O1["<b>单文件离线机理页</b><br/>HTML + 自绘 SVG · 紫/青追踪圈"]
     V -- "工作台实时交互" --> O2["<b>Playground & ochem CLI</b><br/>结构绘图 · TPSA/IR/pKa · 导出 SVG"]
-    V -- "智能体调度" --> O3["<b>21 工具 MCP & Agent Skill</b><br/>+ 免 Key OPSIN / PubChem 复算"]
+    V -- "智能体调度" --> O3["<b>24 工具 MCP & Agent Skill</b><br/>+ 免 Key OPSIN / PubChem 复算"]
 ```
 
 <details>
@@ -334,7 +348,7 @@ flowchart LR
   1. 红色弯箭头始终代表**一对电子**的流向：起点 `from` 必须真正带有电子对（孤对、形式负电荷或成键电子对），指向接受电子的原子或新键。
   2. 从键 `[A, B]` 出发与另一个原子 `X` 成新键时，**必须写明源键中哪一端成键**：`to: [B, X]`（先写原键上发起成键的端点，例如丙烯 π 键 C1 进攻 HBr 的 H 写为 `from: ["ene:1", "ene:2"], to: ["ene:1", "hbr:3"]`）；只写单原子 `to: "hbr:3"` 会因成键归属不明确被核验脚本报错拒绝。
   3. 核验结论完全由 `from` / `to` 与相邻帧原子映射推导，与坐标布局无关，并与下一帧的键级及非键电子增减逐一比对。
-  4. 单个电子移动用红色 `e⁻` 小球表示（如 Birch 还原），不画单电子鱼钩箭头；原子追踪统一使用紫 / 青 / 琥珀追踪圈。完整细则见 [`conventions.md`](skills/organic-chemistry-graph/references/conventions.md) 第 3 节。
+  4. 单电子步骤用鱼钩箭头（`kind: "single"`，半边箭头），一根鱼钩移动一个电子；单电子转移画成虚线鱼钩；原子追踪统一使用紫 / 青 / 琥珀追踪圈。Birch 专题的手绘页保留原来的 `e⁻` 小球。完整细则见 [`conventions.md`](skills/organic-chemistry-graph/references/conventions.md) 第 3 节。
 
 </details>
 
@@ -368,10 +382,10 @@ node skills/organic-chemistry-graph/scripts/ochem.mjs chemdraw draw --name aspir
 
 ## MCP 与开源生态
 
-`mcp/server.mjs` 提供 **21 个 MCP 工具**与 **3 个工作流提示模板**（本地 stdio 21 个，HTTP / SSE 19 个。`research_reaction` 与 `read_structure_file` 仅限本地 stdio），支持 stdio、Streamable HTTP（`/mcp`）与 SSE（`/sse`），内置工作线程超时隔离与 `OCG_OUTPUT_DIR` 路径沙箱保护。完整环境变量（如 `OCG_TOKEN`、`OCG_OFFLINE`、`OCG_TOOL_TIMEOUT_MS`、`OCG_PUBCHEM_BASE`、`OCG_OPSIN_BASE`）与安全细节见 [`mcp/README.md`](mcp/README.md)。
+`mcp/server.mjs` 提供 **24 个 MCP 工具**与 **3 个工作流提示模板**（本地 stdio 24 个，HTTP / SSE 23 个。`research_reaction` 仅限本地 stdio；远程的 `read_structure_file` 只接受 `text`），支持 stdio、Streamable HTTP（`/mcp`）与 SSE（`/sse`），内置工作线程超时隔离与 `OCG_OUTPUT_DIR` 路径沙箱保护。完整环境变量（如 `OCG_TOKEN`、`OCG_OFFLINE`、`OCG_TOOL_TIMEOUT_MS`、`OCG_PUBCHEM_BASE`、`OCG_OPSIN_BASE`）与安全细节见 [`mcp/README.md`](mcp/README.md)。
 
 <details>
-<summary><b>查看全部 21 个 MCP 工具与 3 个提示模板</b></summary>
+<summary><b>查看全部 24 个 MCP 工具与 3 个提示模板</b></summary>
 
 | 分类 | 工具 / 提示名 | 功能说明 | 联网 |
 | --- | --- | --- | --- |
@@ -380,14 +394,17 @@ node skills/organic-chemistry-graph/scripts/ochem.mjs chemdraw draw --name aspir
 | | `compare_molecules` | 基于 Morgan 圆形指纹的 Tanimoto 相似度、分子式差分与结构关系判定 | 离线 |
 | | `render_structure` | 按本库画风生成骨架式 SVG（浅色/深色、孤对/自由基/电荷与追踪圈） | 离线 |
 | **反应与机理** | `check_reaction` | 检查反应 SMILES（`>>` / `>`）元素、电荷、总电子数与原子映射守恒 | 离线 |
+| | `balance_reaction` | 求化学计量数，补出漏写的小分子，可按酸性 / 碱性介质配平氧化还原 | 离线 |
 | | `classify_reaction` | 本地分类、最近教学样例与拒判原因 | 离线 |
 | | `research_reaction` | RDKit 双重检查、分子性质、键变化，可选 Chython 映射和 产物 NMR 预测 | 本地 stdio |
 | | `check_stereochemistry` | 按映射号比对两侧构型：反应中心是否按预期翻转 / 保持、旁观中心有无变动、双键 `E`/`Z` 有无改变（需 `rdkit`） | 离线 |
 | | `verify_mechanism` | 逐帧电子账、守恒与弯箭头键级/孤对变化对照核验 | 离线 |
+| | `suggest_arrows` | 由相邻两帧的键与电子变化推出弯箭头，列出全部备选 | 离线 |
+| | `draft_mechanism` | 由 `帧1>>帧2>>帧3` 起草带弯箭头的机理规格并核验 | 离线 |
 | | `build_mechanism_page` | 核验规格并导出单文件、离线可开的交互式 HTML 机理页 | 离线 |
 | **ChemDraw** | `export_cdxml` | 把核验通过的机理（全部或指定帧）或单个 SMILES 导出为可编辑 CDXML；本地可加 `check` 用 ChemDraw Skill 读回比对 | 离线 |
-| | `read_structure_file` | 读取 `.cdxml` / `.cdx` / `.mol` / `.sdf` / Office 文件里的结构并逐个做电子账核对（仅本地 stdio，需 ChemDraw Skill 运行环境） | 离线 |
-| **专题与检索** | `list_topics` / `get_topic` | 列出或读取仓库内 8 个已核验专题的元数据、README 与规格 | 离线 |
+| | `read_structure_file` | 读取 `.mol` / `.sdf` / `.rxn`（内置，可直接传文本），以及 `.cdxml` / `.cdx` / Office 文件（仅本地，需 ChemDraw Skill 运行环境），逐个做电子账核对 | 离线 |
+| **专题与检索** | `list_topics` / `get_topic` | 列出或读取仓库内 22 个已核验专题的元数据、README 与规格 | 离线 |
 | | `get_style_guide` | 返回本库绘图风格规范与机理 JSON 规格说明 | 离线 |
 | | `search` / `fetch` | ChatGPT 深度研究兼容连接器，检索专题、文档与工具规则 | 离线 |
 | **开源化学服务** | `name_to_smiles` | EMBL-EBI OPSIN（主）与 PubChem（备）将系统 IUPAC 名解析为经本地核验的 SMILES | 可选 |
@@ -449,7 +466,7 @@ node skills/organic-chemistry-graph/scripts/ochem.mjs chemdraw draw --name aspir
 
 1. **页面不得依赖在线资源**：不引用 CDN、在线字体或第三方库（中文使用本地系统字体栈），结构式与动画全部用页内脚本画成 SVG；单个 `index.html` 下载后即可离线打开（参考文献外链除外），`build.mjs` 发现外链资源会拒绝构建。
 2. **结构与守恒必须可复算**：每个画出的结构均由 `verify.mjs` / 核心引擎重读并检查价键、形式电荷、自由基奇偶、守恒及结构化学判断。
-3. **弯箭头约定严格明确**：红色弯箭头仅表示双电子转移，从键进攻新原子时需写出 `[成键端, 目标原子]`；单个电子转移用红色 `e⁻` 小球，追踪原子使用紫 / 青 / 琥珀圈。
+3. **弯箭头约定严格明确**：双边弯箭头表示双电子转移，从键进攻新原子时需写出 `[成键端, 目标原子]`；单电子步骤用半边的鱼钩箭头，一根移动一个电子；追踪原子使用紫 / 青 / 琥珀圈。
 4. **分层标注**：严格区分用户原图、脚本核验结果、文献来源与教学示意，不将理想化模型伪装成实验测量值。
 5. **术语中英对照**：正文中重要名词与动作均附英文术语对照，并在页末汇总术语表。
 6. **分支规范**：仓库仅维护 `main` 分支（或合并 PR 后立即清理临时分支），源文件一律通过 `.gitattributes` 保持 LF 换行。
@@ -473,7 +490,7 @@ Organic-Chemistry-Graph/
 ├── tools/                                       sync.mjs / build-playground.mjs / pack-skill.mjs / install.mjs
 ├── tests/                                       node --test（核心、描述符、机理、渲染、MCP、CLI、NVKChem）
 ├── courses/chmb42/                              UTSC CHMB42 课程原始归档与索引页
-└── topics/                                      8 个完整核验专题（3 个手绘定制页 + 5 个引擎 Spec 驱动专题）
+└── topics/                                      22 个完整核验专题（3 个手绘定制页 + 19 个引擎 Spec 驱动专题）
     ├── birch-anisic-acid-steps/                 11 帧分步机理（92/92，含 preview*.png 与 source/）
     ├── birch-anisic-acid-animation/             13 幕 2D 机理动画（74/74，含 preview*.png 与 source/）
     ├── ruo4-phenyl-to-cooh/                     11 帧 2D + 9 幕 3D 动画（76/76 + 43/43）
@@ -494,7 +511,7 @@ Organic-Chemistry-Graph/
 ```bash
 node tools/sync.mjs          # 同步 core/ 副本到 mcp/lib 与 skill，并重建 catalog.json
 node tools/build-playground.mjs
-npm run build:topics:nvkchem # 生成 5 个双视图专题的 HTML 与 verification.json
+npm run build:topics:nvkchem # 生成引擎专题的双视图 HTML 与 verification.json
 npm test
 ```
 

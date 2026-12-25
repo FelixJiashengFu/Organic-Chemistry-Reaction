@@ -1,0 +1,398 @@
+{
+  "ok": true,
+  "summary": {
+    "total": 33,
+    "passed": 33,
+    "errors": 0,
+    "warnings": 0,
+    "skipped": 0
+  },
+  "coverage": {
+    "complete": true,
+    "steps": [
+      {
+        "from": 1,
+        "to": 2,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      },
+      {
+        "from": 2,
+        "to": 3,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      },
+      {
+        "from": 3,
+        "to": 4,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      },
+      {
+        "from": 4,
+        "to": 5,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      },
+      {
+        "from": 5,
+        "to": 6,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      }
+    ],
+    "skipped": [],
+    "stereo": "none"
+  },
+  "checks": [
+    {
+      "name": "物种 accl 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C2H3ClO，价层与电荷无误",
+      "frame": 0
+    },
+    {
+      "name": "物种 alcl3 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "AlCl3，价层与电荷无误",
+      "frame": 0
+    },
+    {
+      "name": "物种 bz 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C6H6，价层与电荷无误",
+      "frame": 0
+    },
+    {
+      "name": "箭头 1 出发的电子",
+      "ok": true,
+      "level": "pass",
+      "detail": "accl:3（Cl）有 6 个非键电子",
+      "frame": 0
+    },
+    {
+      "name": "物种 cx 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C2H3AlCl4O，价层与电荷无误",
+      "frame": 1
+    },
+    {
+      "name": "物种 bz 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C6H6，价层与电荷无误",
+      "frame": 1
+    },
+    {
+      "name": "箭头 1 出发的电子",
+      "ok": true,
+      "level": "pass",
+      "detail": "cx:2（O）有 4 个非键电子",
+      "frame": 1
+    },
+    {
+      "name": "箭头 2 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "cx:1–cx:3 键存在",
+      "frame": 1
+    },
+    {
+      "name": "物种 acyl 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C2H3O+，价层与电荷无误",
+      "frame": 2
+    },
+    {
+      "name": "物种 bz 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C6H6，价层与电荷无误",
+      "frame": 2
+    },
+    {
+      "name": "物种 alcl4 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "AlCl4−，价层与电荷无误",
+      "frame": 2
+    },
+    {
+      "name": "箭头 1 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "bz:5–bz:6 键存在",
+      "frame": 2
+    },
+    {
+      "name": "箭头 2 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "acyl:1–acyl:2 键存在",
+      "frame": 2
+    },
+    {
+      "name": "物种 alcl4 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "AlCl4−，价层与电荷无误",
+      "frame": 3
+    },
+    {
+      "name": "物种 ar 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C8H9O+，价层与电荷无误",
+      "frame": 3
+    },
+    {
+      "name": "箭头 1 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "alcl4:4–alcl4:3 键存在",
+      "frame": 3
+    },
+    {
+      "name": "箭头 2 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "ar:11–ar:5 键存在",
+      "frame": 3
+    },
+    {
+      "name": "物种 alcl3 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "AlCl3，价层与电荷无误",
+      "frame": 4
+    },
+    {
+      "name": "物种 ket 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C8H8O，价层与电荷无误",
+      "frame": 4
+    },
+    {
+      "name": "物种 hcl 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "ClH，价层与电荷无误",
+      "frame": 4
+    },
+    {
+      "name": "箭头 1 出发的电子",
+      "ok": true,
+      "level": "pass",
+      "detail": "ket:2（O）有 4 个非键电子",
+      "frame": 4
+    },
+    {
+      "name": "物种 kx 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C8H8AlCl3O，价层与电荷无误",
+      "frame": 5
+    },
+    {
+      "name": "物种 hcl 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "ClH，价层与电荷无误",
+      "frame": 5
+    },
+    {
+      "name": "第 1 → 2 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C8H9AlCl4O，电荷 0，电子 146",
+      "frame": 1
+    },
+    {
+      "name": "第 1 → 2 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "键级变化与箭头一致：Cl3–Al4 +1；电子对去向一致：Cl3 -2；没有编号的部分也对得上",
+      "frame": 0
+    },
+    {
+      "name": "第 2 → 3 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C8H9AlCl4O，电荷 0，电子 146",
+      "frame": 2
+    },
+    {
+      "name": "第 2 → 3 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "键级变化与箭头一致：C1–O2 +1，C1–Cl3 -1；电子对去向一致：O2 -2，Cl3 +2；没有编号的部分也对得上",
+      "frame": 1
+    },
+    {
+      "name": "第 3 → 4 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C8H9AlCl4O，电荷 0，电子 146",
+      "frame": 3
+    },
+    {
+      "name": "第 3 → 4 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "键级变化与箭头一致：C5–C6 -1，C1–C5 +1，C1–O2 -1；电子对去向一致：O2 +2；没有编号的部分也对得上",
+      "frame": 2
+    },
+    {
+      "name": "第 4 → 5 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C8H9AlCl4O，电荷 0，电子 146",
+      "frame": 4
+    },
+    {
+      "name": "第 4 → 5 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "键级变化与箭头一致：Cl3–Al4 -1，Cl3–H11 +1，C5–H11 -1，C5–C6 +1；映射原子的非键电子都没变；没有编号的部分也对得上",
+      "frame": 3
+    },
+    {
+      "name": "第 5 → 6 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C8H9AlCl4O，电荷 0，电子 146",
+      "frame": 5
+    },
+    {
+      "name": "第 5 → 6 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "键级变化与箭头一致：O2–Al4 +1；电子对去向一致：O2 -2；没有编号的部分也对得上",
+      "frame": 4
+    }
+  ],
+  "frames": [
+    {
+      "title": "氯与 AlCl₃ 配位",
+      "species": [
+        {
+          "id": "accl",
+          "display": "C2H3ClO"
+        },
+        {
+          "id": "alcl3",
+          "display": "AlCl3"
+        },
+        {
+          "id": "bz",
+          "display": "C6H6"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "电离出酰基正离子",
+      "species": [
+        {
+          "id": "cx",
+          "display": "C2H3AlCl4O"
+        },
+        {
+          "id": "bz",
+          "display": "C6H6"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "苯环进攻酰基正离子（通常是决速步）",
+      "species": [
+        {
+          "id": "acyl",
+          "display": "C2H3O+"
+        },
+        {
+          "id": "bz",
+          "display": "C6H6"
+        },
+        {
+          "id": "alcl4",
+          "display": "AlCl4−"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "失去质子，恢复芳香性",
+      "species": [
+        {
+          "id": "alcl4",
+          "display": "AlCl4−"
+        },
+        {
+          "id": "ar",
+          "display": "C8H9O+"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "产物酮结合 AlCl₃",
+      "species": [
+        {
+          "id": "alcl3",
+          "display": "AlCl3"
+        },
+        {
+          "id": "ket",
+          "display": "C8H8O"
+        },
+        {
+          "id": "hcl",
+          "display": "ClH"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "反应终点：苯乙酮–AlCl₃ 络合物 + HCl",
+      "species": [
+        {
+          "id": "kx",
+          "display": "C8H8AlCl3O"
+        },
+        {
+          "id": "hcl",
+          "display": "ClH"
+        }
+      ],
+      "error": null
+    }
+  ]
+}

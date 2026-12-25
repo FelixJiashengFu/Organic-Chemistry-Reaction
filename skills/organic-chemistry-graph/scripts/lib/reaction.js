@@ -3,7 +3,11 @@ import { morganFingerprint } from './descriptors.js';
 import { analyze, checkReaction, parseReaction } from './chem.js';
 import { toMol } from './smiles.js';
 
-export const REACTION_ENCODING = 'ocg-morgan-r2-delta-4096x2-v1';
+// v2: the Morgan bits key on aromaticity, and fused-ring aromatic perception changed in v2.5.0
+// (pyrene, perylene, coronene and the other benzenoid PAHs are now aromatic, OCB-05), so the same
+// molecule can hash differently than under v1. The name is bumped so an old model file is rejected
+// instead of being scored against features it was never trained on.
+export const REACTION_ENCODING = 'ocg-morgan-r2-delta-4096x2-v2';
 
 // The first half encodes features lost, the second features gained. Middle-field agents
 // are deliberately excluded. This is a set fingerprint, not atom mapping or a mass balance.
@@ -40,7 +44,15 @@ export function classifyReaction(reaction, model) {
     return { label: ref.label, reaction: ref.reaction, similarity };
   }).sort((a, b) => b.similarity - a.similarity);
   const ranked = model.classes.map((label, i) => ({ label, score: scores[i] })).sort((a, b) => b.score - a.score);
+  // Three ways to refuse, all of them before a label is named (OCF-B3):
+  //   out_of_domain  no reference reaction is similar enough, or the winning score is below an
+  //                  absolute floor - a reaction outside the trained families still has a nearest
+  //                  neighbour and still wins a class, it just wins with almost no evidence
+  //                  (the audit's Claisen condensation won ester_hydrolysis with 0.245).
+  //   ambiguous      two classes are within minMargin of each other.
+  // minScore may be missing from a model file written before this check existed; it then stays inert.
   const reason = matches[0].similarity < model.minSimilarity ? 'out_of_domain'
+    : ranked[0].score < (model.minScore ?? 0) ? 'out_of_domain'
     : ranked[0].score - ranked[1].score < model.minMargin ? 'ambiguous' : null;
   return {
     ...base, reason, label: reason ? null : ranked[0].label,

@@ -1,11 +1,14 @@
 // SMILES → 分子图。支持：有机子集原子、方括号原子（同位素 / 氢数 / 电荷 / 原子映射号）、
-// 分支、环闭合（含 %nn）、点号分隔的多组分、芳香小写原子（自动凯库勒化）。立体标记 @ / \ 只读不存。
+// 分支、环闭合（含 %nn）、点号分隔的多组分、芳香小写原子（自动凯库勒化）。
+// 立体标记 @ / @@ / / / \ 只读不进分子图：写了标记的分子带 stereoIgnored: true 与 stereoMarks（原子序号、键），
+// analyze 与 render（SVG 根元素的 data-stereo-ignored）据此提示“图里没有画出立体化学”；cdxml 与 verify 目前
+// 还不提示，导出的 CDXML 里 C/C=C\C 与 C/C=C/C 仍然逐字节相同（OCF-B1 的短期措施；两者与真正画出手性一并等 OCF-07）。
 // 也接受对象格式 { atoms: [...], bonds: [...] }（见 normalizeMol）。纯函数，不碰 DOM。
 // 写法不合法时一律抛 ChemError，不猜：电荷混写（[C+-]）、连续两个键符号（C==C、C=#C）、悬空的键符号（=C、C=、C=(O)）、不存在的同位素（[1C]）。
 import { ELEMENTS, isElement, isotopePossible } from './elements.js';
 
 const ORGANIC = { B: [3], C: [4], N: [3, 5], O: [2], P: [3, 5], S: [2, 4, 6], F: [1], Cl: [1], Br: [1], I: [1] };
-const AROM_SYM = { b: 'B', c: 'C', n: 'N', o: 'O', p: 'P', s: 'S', se: 'Se', as: 'As' };
+const AROM_SYM = { b: 'B', c: 'C', n: 'N', o: 'O', p: 'P', s: 'S', se: 'Se', as: 'As', te: 'Te' };
 
 export class ChemError extends Error {
   constructor(msg, detail) { super(msg); this.name = 'ChemError'; this.detail = detail; }
@@ -20,9 +23,9 @@ function checkIsotope(el, A, where) {
 
 function parseBracket(body, where) {
   // 电荷部分先宽松地取下来（[+-][+-数字]*），再单独校验，好给出明确的错误
-  const m = body.match(/^(\d+)?(se|as|[A-Z][a-z]?|[a-z]|\*)(@{1,2}(?:TH[12]|AL[12]|SP[123]|TB\d+|OH\d+)?)?(H\d*)?([+-][+\-\d]*)?(?::(\d+))?$/);
+  const m = body.match(/^(\d+)?(se|as|te|[A-Z][a-z]?|[a-z]|\*)(@{1,2}(?:TH[12]|AL[12]|SP[123]|TB\d+|OH\d+)?)?(H\d*)?([+-][+\-\d]*)?(?::(\d+))?$/);
   if (!m) throw new ChemError(`无法解析方括号原子 [${body}]（位置 ${where}）`);
-  let [, iso, sym, , hs, chs, map] = m;
+  let [, iso, sym, chiral, hs, chs, map] = m;
   let el = sym, aromatic = false;
   if (AROM_SYM[sym]) { el = AROM_SYM[sym]; aromatic = true; }
   if (sym === '*') el = '*';
@@ -39,6 +42,8 @@ function parseBracket(body, where) {
   }
   return {
     el, aromatic, bracket: true, charge,
+    // 立体标记只记录、不参与成图（见 finish 里的 stereoIgnored）
+    ...(chiral ? { stereoMark: chiral } : {}),
     h: hs ? (hs.length > 1 ? +hs.slice(1) : 1) : 0,
     isotope: iso ? (el === '*' ? +iso : checkIsotope(el, +iso, `方括号原子 [${body}]，位置 ${where}`)) : undefined,
     map: map ? +map : undefined,
@@ -56,13 +61,14 @@ export function parseSmiles(smiles, opts) {
   const noPend = what => { if (pend != null) throw new ChemError(`键符号 “${pendRaw}” 后面紧跟着${what}（位置 ${i}）；键符号后面要直接写原子或环闭合数字`); };
   const bondOf = sym => (sym === '=' ? 2 : sym === '#' ? 3 : sym === '$' ? 4 : 1);
   const bondKeys = new Set();
-  const addBond = (a, b, sym) => {
+  const addBond = (a, b, sym, raw) => {
     if (a === b) throw new ChemError('原子不能和自己成键');
     const key = a < b ? `${a}-${b}` : `${b}-${a}`;
     if (bondKeys.has(key)) throw new ChemError(`原子 ${a} 与 ${b} 之间重复成键`);
     bondKeys.add(key);
     const aromatic = sym === ':' || (sym == null && atoms[a].aromatic && atoms[b].aromatic);
-    bonds.push({ a, b, order: aromatic ? 1 : bondOf(sym), aromatic });
+    // / 与 \ 只记录方向、仍按单键成图（见 finish 里的 stereoIgnored）
+    bonds.push({ a, b, order: aromatic ? 1 : bondOf(sym), aromatic, ...(raw === '/' || raw === '\\' ? { stereoMark: raw } : {}) });
   };
   while (i < s.length) {
     const c = s[i];
@@ -82,9 +88,9 @@ export function parseSmiles(smiles, opts) {
       if (rings[n]) {
         const r = rings[n];
         if (r.bond && pend && r.bond !== pend) throw new ChemError(`环闭合 ${n} 两端的键型不一致`);
-        addBond(r.atom, prev, pend || r.bond);
+        addBond(r.atom, prev, pend || r.bond, pend != null ? pendRaw : r.raw);
         delete rings[n];
-      } else rings[n] = { atom: prev, bond: pend };
+      } else rings[n] = { atom: prev, bond: pend, raw: pend != null ? pendRaw : null };
       pend = null;
       continue;
     }
@@ -104,7 +110,7 @@ export function parseSmiles(smiles, opts) {
       atom.bracket = false; atom.charge = 0; atom.h = null;
     }
     const idx = atoms.push(atom) - 1;
-    if (prev != null) addBond(prev, idx, pend);
+    if (prev != null) addBond(prev, idx, pend, pend != null ? pendRaw : null);
     pend = null;
     prev = idx;
   }
@@ -164,7 +170,18 @@ function kekulize(atoms, bonds, limit) {
   const nb = new Map();
   for (const i of need) nb.set(i, []);
   for (const b of bonds) if (b.aromatic && need.has(b.a) && need.has(b.b)) { nb.get(b.a).push(b); nb.get(b.b).push(b); }
-  // 按芳香键拆块；块内原子按序号升序（与旧版的扫描顺序一致）
+  // 按芳香键拆块。块内原子的排序决定最后落在哪几根键上（算法从序号小的原子开始定）：
+  //  · 块里有原子映射号时按映射号排（没编号的排在后面，按 SMILES 序号），邻居也按同一顺序遍历，
+  //    于是凯库勒式只由“分子图 + 映射号”决定，与 SMILES 从哪个环原子写起无关。机理逐帧核验按映射号
+  //    对照键级，换个写法就不会再冒出整圈 ±1 的假变化（OCB-01）。
+  //  · 没有映射号的块仍按 SMILES 序号、邻居按成键顺序，与旧版逐键相同（渲染出的双键位置不变）。
+  const byMap = (x, y) => {
+    const mx = atoms[x].map, my = atoms[y].map;
+    if (mx != null && my != null) return mx - my || x - y;
+    if (mx != null) return -1;
+    if (my != null) return 1;
+    return x - y;
+  };
   const blocks = [], seen = new Set();
   for (const s of need) {
     if (seen.has(s)) continue;
@@ -174,7 +191,8 @@ function kekulize(atoms, bonds, limit) {
       const j = b.a === blk[k] ? b.b : b.a;
       if (!seen.has(j)) { seen.add(j); blk.push(j); }
     }
-    blocks.push(kekuleBlock(atoms, blk.sort((x, y) => x - y), nb));
+    const mapped = blk.some(i => atoms[i].map != null);
+    blocks.push(kekuleBlock(atoms, blk.sort(mapped ? byMap : (x, y) => x - y), nb, mapped));
   }
   const budget = { left: limit, limit }, pick = new Set();
   for (const blk of blocks) blk.precheck(budget); // 先把一眼就无解的块挑出来，不必先解完前面的块
@@ -188,10 +206,13 @@ function kekuleNames(atoms, idxs) {
   return idxs.slice(0, 8).map(name).join('、') + (idxs.length > 8 ? ' 等' : '');
 }
 
-// 一个块的凯库勒化。blk：块内原子（全局序号，升序）；nb：原子 → 能分到双键的芳香键。块内一律用局部序号。
-function kekuleBlock(atoms, blk, nb) {
+// 一个块的凯库勒化。blk：块内原子（全局序号，按 kekulize 定的顺序）；nb：原子 → 能分到双键的芳香键。
+// 块内一律用局部序号，所以“序号小的先定”跟着 blk 的顺序走。
+// canonical：blk 按映射号排过（见 kekulize），此时邻居也按同一顺序遍历，结果与 SMILES 写法无关。
+function kekuleBlock(atoms, blk, nb, canonical) {
   const n = blk.length, loc = new Map(blk.map((g, k) => [g, k]));
   const adj = blk.map(g => nb.get(g).map(b => ({ j: loc.get(b.a === g ? b.b : b.a), b })));
+  if (canonical) for (const list of adj) list.sort((p, q) => p.j - q.j);
   const where = `原子 ${kekuleNames(atoms, blk)}（共 ${n} 个，都需要分到一根双键，沿芳香键连成一块）`;
   // detail.atoms：这一块的原子（全局序号）；detail.unmatched：最大匹配里落单的原子
   const fail = (why, unmatched) => new ChemError(`芳香体系无法写成凯库勒式：${where}${why}；检查吡咯型 N 是否写成了 [nH]，或芳香环原子数是否正确`, unmatched ? { atoms: blk, unmatched } : { atoms: blk });
@@ -278,7 +299,8 @@ function kekuleBlock(atoms, blk, nb) {
       if (alone.length) throw fail(`找不到单双键交替的排法：最多只能配出 ${(n - alone.length) / 2} 对，总有 ${alone.length} 个原子落单（如 ${kekuleNames(atoms, alone)}）`, alone);
       // 按旧版回溯的顺序定下来。旧版里 SMILES 第 0 号原子从不被选作分支点或强制步的起点（只会被别的原子配走），
       // 这里照样处理，才能保证结果与旧版逐键相同；这对能否配满没有影响。
-      const skip = blk[0] === 0 ? 0 : -1;
+      // 按映射号排过的块不留这个豁免：它看的是 SMILES 序号，会把写法带回结果里（OCB-01）。
+      const skip = !canonical && blk[0] === 0 ? 0 : -1;
       const mate = new Int32Array(n).fill(-1), cnt = Int32Array.from(adj, e => e.length), queue = [];
       // 分支点 = 可选对象最少的未配原子，同数取序号小的。按可选对象数分桶放进最小堆（按序号），取的时候丢掉过期项，
       // 这样整块只花 O((原子 + 键) · log 原子)，而不是每个分支点都扫一遍全块
@@ -349,6 +371,16 @@ function fillHydrogens(atoms, bonds) {
   });
 }
 
+// stereoIgnored：SMILES 里写了 @ / @@ 或 / \，但分子图不保存立体化学（见文件头与 OCF-07）。
+// 下游（analyze、render、cdxml）据此提示“图里没有画出立体化学”，而不是默默丢掉。
+// stereoMarks.atoms / .bonds 是写了标记的原子序号与键（[a, b] 原子对），供提示文字点名。
+function stereoSummary(mol) {
+  const atoms = [], bonds = [];
+  mol.atoms.forEach((a, i) => { if (a.stereoMark) atoms.push(i); });
+  for (const b of mol.bonds) if (b.stereoMark) bonds.push([b.a, b.b]);
+  return atoms.length || bonds.length ? { atoms, bonds } : null;
+}
+
 function finish(mol, source) {
   mol.atoms.forEach((a, i) => {
     a.idx = i;
@@ -358,6 +390,8 @@ function finish(mol, source) {
     delete a.bracket;
   });
   mol.bonds.forEach(b => { b.aromatic = !!b.aromatic; });
+  const stereo = stereoSummary(mol);
+  if (stereo) { mol.stereoIgnored = true; mol.stereoMarks = stereo; }
   mol.source = source;
   return mol;
 }
@@ -433,10 +467,13 @@ export function components(mol) {
 
 export function subMol(mol, idxs) {
   const remap = new Map(idxs.map((v, k) => [v, k]));
-  return {
+  const sub = {
     atoms: idxs.map((i, k) => ({ ...mol.atoms[i], idx: k })),
     bonds: mol.bonds.filter(b => remap.has(b.a) && remap.has(b.b)).map(b => ({ ...b, a: remap.get(b.a), b: remap.get(b.b) })),
     coords: mol.coords,
     source: mol.source,
   };
+  const stereo = stereoSummary(sub);
+  if (stereo) { sub.stereoIgnored = true; sub.stereoMarks = stereo; }
+  return sub;
 }

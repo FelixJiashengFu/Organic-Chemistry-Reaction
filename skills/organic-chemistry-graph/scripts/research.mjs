@@ -56,14 +56,12 @@ function combine(row, result) {
     const mappedBalance = mapping.source === 'chython' ? checkReaction(mapping.reaction) : balance;
     const problems = [];
     if (!balance.balanced || !rdkitBalanced || !mappedBalance.balanced) problems.push('balance_or_maps');
-    if (!stereo.ok) problems.push('stereochemistry');
+    // An untested expectation is reported on its own, not as a contradiction.
+    if (stereo.issues.some(i => i.level === 'error' && i.code !== 'expectation_undetermined')) problems.push('stereochemistry');
     if (result.reshiki?.verified === false) problems.push('reshiki_roundtrip');
     if (result.nmr?.some(item => item.error)) problems.push('nmr_unavailable');
     // An expectation without enough evidence must never silently pass.
-    if (row.expect !== 'any') {
-      const centres = stereo.centers.filter(c => c.reacting);
-      if (!centres.length || centres.some(c => c.verdict === 'unknown')) problems.push('stereo_undetermined');
-    }
+    if (stereo.undetermined) problems.push('stereo_undetermined');
     const prediction = mappedBalance.balanced && rdkitBalanced && balance.balanced ? classify(row.reaction) : null;
     return { ...row, ok: !problems.length, problems, balance, ...result, prediction };
   } catch (e) {

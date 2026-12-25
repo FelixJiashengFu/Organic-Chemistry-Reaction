@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { verifyMechanism, validateSpec, buildPage, externalResources } from '../core/index.js';
+import { specTopics } from '../tools/topic-facts.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const fischer = JSON.parse(fs.readFileSync(path.join(here, '..', 'topics', 'fischer-esterification', 'spec.json'), 'utf8'));
@@ -228,7 +229,7 @@ test('出发点：同一原子的孤对不够分、键不存在、kind 写错', 
   assert.ok(errors(verifyMechanism(self)).some(c => c.name === '箭头 1 的去向'));
 });
 
-test('单电子箭头帧：不推算，也不把自由基当问题', () => {
+test('单电子箭头帧：逐个电子推算，不把自由基当问题', () => {
   const spec = { title: 't', frames: [
     { species: [{ id: 'br', smiles: '[Br:1]' }, { id: 'ene', smiles: '[CH2:2]=[CH2:3]' }], arrows: [{ from: 'br:1', to: ['br:1', 'ene:2'], kind: 'single' }, { from: ['ene:2', 'ene:3'], to: ['ene:2', 'br:1'], kind: 'single' }, { from: ['ene:2', 'ene:3'], to: 'ene:3', kind: 'single' }] },
     { species: [{ id: 'r', smiles: '[Br:1][CH2:2][CH2:3]' }] },
@@ -236,7 +237,7 @@ test('单电子箭头帧：不推算，也不把自由基当问题', () => {
   const r = verifyMechanism(spec);
   assert.equal(r.ok, true, JSON.stringify(errors(r)));
   assert.equal(r.summary.warnings, 0, JSON.stringify(warnings(r)));
-  assert.ok(r.checks.some(c => c.ok && /单电子箭头/.test(c.detail)));
+  assert.match(ledgerCheck(r).detail, /单电子箭头已逐个电子推算；键级变化与箭头一致：Br1–C2 \+1，C2–C3 -1；电子去向一致：Br1 -1，C3 \+1/);
 });
 
 test('同一帧映射号重复：报错，且不再按第一个匹配去猜', () => {
@@ -296,7 +297,8 @@ test('标签里的 NaNH₂ / Infinity 不算坏坐标', () => {
 });
 
 test('仓库全部 spec 专题：0 错误 0 提醒、图形有效且页面零在线资源', () => {
-  const ids = ['fischer-esterification', 'aldol-condensation', 'eas-bromination', 'diels-alder', 'alkene-hbr-addition'];
+  const ids = specTopics(path.join(here, '..'));
+  assert.ok(ids.length >= 19, `只找到 ${ids.length} 个带规格的专题`);
   for (const id of ids) {
     const spec = JSON.parse(fs.readFileSync(path.join(here, '..', 'topics', id, 'spec.json'), 'utf8'));
     const r = verifyMechanism(spec);

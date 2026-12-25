@@ -1,0 +1,235 @@
+{
+  "id": "friedel-crafts-acylation",
+  "title": "Friedel–Crafts 酰基化：苯 + 乙酰氯 → 苯乙酮",
+  "title_en": "Friedel–Crafts acylation: benzene + acetyl chloride → acetophenone",
+  "summary": "AlCl₃ 从乙酰氯上拉走氯，生成酰基正离子（acylium）；苯的 π 电子进攻 **C1**（紫圈），再从 **C5**（青圈）失去质子恢复芳香性。产物酮会牢牢结合 AlCl₃，所以 AlCl₃ 要用一当量以上，不是催化量。",
+  "highlight": {
+    "1": "purple",
+    "4": "amber",
+    "5": "teal"
+  },
+  "frames": [
+    {
+      "title": "氯与 AlCl₃ 配位",
+      "layer": "literature",
+      "caption": "Cl3 的孤对电子填入 Al4 的空轨道。AlCl₃ 也会与羰基氧配位，而且更强；这里画的是通向酰基正离子的那一种。",
+      "species": [
+        {
+          "id": "accl",
+          "smiles": "C[C:1](=[O:2])[Cl:3]",
+          "label": "乙酰氯"
+        },
+        {
+          "id": "alcl3",
+          "smiles": "Cl[Al:4](Cl)Cl",
+          "label": "AlCl₃"
+        },
+        {
+          "id": "bz",
+          "smiles": "[H:11][C:5]1=[CH:6][CH:7]=[CH:8][CH:9]=[CH:10]1",
+          "label": "苯"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "accl:3",
+          "to": "alcl3:4"
+        }
+      ]
+    },
+    {
+      "title": "电离出酰基正离子",
+      "layer": "literature",
+      "caption": "O2 的孤对电子推入 C1–O2 之间，C1–Cl3 键的电子对随 Cl3 离开。生成的 CH₃–C≡O⁺ 每个重原子都满足八隅体，比普通碳正离子稳定，也不会重排。",
+      "species": [
+        {
+          "id": "cx",
+          "smiles": "C[C:1](=[O:2])[Cl+:3][Al-:4](Cl)(Cl)Cl",
+          "label": "乙酰氯–AlCl₃ 络合物"
+        },
+        {
+          "id": "bz",
+          "smiles": "[H:11][C:5]1=[CH:6][CH:7]=[CH:8][CH:9]=[CH:10]1",
+          "label": "苯"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "cx:2",
+          "to": [
+            "cx:2",
+            "cx:1"
+          ]
+        },
+        {
+          "from": [
+            "cx:1",
+            "cx:3"
+          ],
+          "to": "cx:3"
+        }
+      ]
+    },
+    {
+      "title": "苯环进攻酰基正离子（通常是决速步）",
+      "layer": "literature",
+      "caption": "C5=C6 的 π 电子由 C5 端与 C1 成键，C1–O2 三键中的一对 π 电子回到 O2。芳香性暂时失去。",
+      "species": [
+        {
+          "id": "acyl",
+          "smiles": "C[C:1]#[O+:2]",
+          "label": "酰基正离子 acylium"
+        },
+        {
+          "id": "bz",
+          "smiles": "[H:11][C:5]1=[CH:6][CH:7]=[CH:8][CH:9]=[CH:10]1",
+          "label": "苯"
+        },
+        {
+          "id": "alcl4",
+          "smiles": "[Cl:3][Al-:4](Cl)(Cl)Cl",
+          "label": "AlCl₄⁻"
+        }
+      ],
+      "arrows": [
+        {
+          "from": [
+            "bz:5",
+            "bz:6"
+          ],
+          "to": [
+            "bz:5",
+            "acyl:1"
+          ]
+        },
+        {
+          "from": [
+            "acyl:1",
+            "acyl:2"
+          ],
+          "to": "acyl:2"
+        }
+      ]
+    },
+    {
+      "title": "失去质子，恢复芳香性",
+      "layer": "literature",
+      "caption": "AlCl₄⁻ 的 Al4–Cl3 键电子由 Cl3 端夺取 H11，C5–H11 键的电子回到 C5–C6 之间。正电荷实际离域在 C6、C8、C10 三处，这里只画了其中一个共振式。",
+      "species": [
+        {
+          "id": "alcl4",
+          "smiles": "[Cl:3][Al-:4](Cl)(Cl)Cl",
+          "label": "AlCl₄⁻",
+          "flipX": true,
+          "rotate": 30
+        },
+        {
+          "id": "ar",
+          "smiles": "[H:11][C:5]1([C:1](=[O:2])C)[CH+:6][CH:7]=[CH:8][CH:9]=[CH:10]1",
+          "label": "芳鎓离子（σ-络合物）"
+        }
+      ],
+      "arrows": [
+        {
+          "from": [
+            "alcl4:4",
+            "alcl4:3"
+          ],
+          "to": [
+            "alcl4:3",
+            "ar:11"
+          ]
+        },
+        {
+          "from": [
+            "ar:11",
+            "ar:5"
+          ],
+          "to": [
+            "ar:5",
+            "ar:6"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "产物酮结合 AlCl₃",
+      "layer": "literature",
+      "caption": "苯乙酮的 O2 用孤对电子与 AlCl₃ 配位，把它占住，因此 AlCl₃ 的用量要超过一当量。",
+      "species": [
+        {
+          "id": "alcl3",
+          "smiles": "Cl[Al:4](Cl)Cl",
+          "label": "AlCl₃"
+        },
+        {
+          "id": "ket",
+          "smiles": "C[C:1](=[O:2])[C:5]1=[CH:6][CH:7]=[CH:8][CH:9]=[CH:10]1",
+          "label": "苯乙酮 acetophenone"
+        },
+        {
+          "id": "hcl",
+          "smiles": "[H:11][Cl:3]",
+          "label": "HCl"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "ket:2",
+          "to": "alcl3:4"
+        }
+      ]
+    },
+    {
+      "title": "反应终点：苯乙酮–AlCl₃ 络合物 + HCl",
+      "layer": "exact",
+      "caption": "净反应 C₆H₆ + CH₃COCl + AlCl₃ → C₆H₅COCH₃·AlCl₃ + HCl。加冰水和盐酸后络合物分解，得到游离的苯乙酮；这一步后处理没有画出。",
+      "species": [
+        {
+          "id": "kx",
+          "smiles": "C[C:1](=[O+:2][Al-:4](Cl)(Cl)Cl)[C:5]1=[CH:6][CH:7]=[CH:8][CH:9]=[CH:10]1",
+          "label": "苯乙酮–AlCl₃ 络合物"
+        },
+        {
+          "id": "hcl",
+          "smiles": "[H:11][Cl:3]",
+          "label": "HCl"
+        }
+      ]
+    }
+  ],
+  "notes": "**与烷基化对照**：酰基正离子不重排，引入的酰基又钝化苯环，所以停在一取代；烷基化容易重排和多取代。要得到直链烷基苯，可先酰基化再还原（Clemmensen 或 Wolff–Kishner）。\n**适用范围**：硝基苯一类强钝化的芳环不发生这个反应。\n**凯库勒式**：苯环写成固定的单双键，是为了让箭头能指明从哪根 π 键出发。",
+  "glossary": [
+    {
+      "zh": "Friedel–Crafts 酰基化",
+      "en": "Friedel–Crafts acylation"
+    },
+    {
+      "zh": "酰基正离子",
+      "en": "acylium ion"
+    },
+    {
+      "zh": "芳鎓离子",
+      "en": "arenium ion",
+      "note": "也叫 Wheland intermediate"
+    },
+    {
+      "zh": "Lewis 酸",
+      "en": "Lewis acid"
+    },
+    {
+      "zh": "钝化基团",
+      "en": "deactivating group"
+    }
+  ],
+  "references": [
+    {
+      "text": "N. O. Calloway, The Friedel-Crafts Syntheses. Chem. Rev. 1935, 17, 327–392.",
+      "url": "https://doi.org/10.1021/cr60058a002"
+    },
+    {
+      "text": "J. Clayden, N. Greeves, S. Warren, Organic Chemistry, 2nd ed., Oxford University Press, 2012, Ch. 21 (Electrophilic aromatic substitution).",
+      "url": "https://doi.org/10.1093/hesc/9780199270293.003.0021"
+    }
+  ]
+}

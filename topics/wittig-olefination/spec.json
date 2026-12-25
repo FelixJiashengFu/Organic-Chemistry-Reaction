@@ -1,0 +1,249 @@
+{
+  "id": "wittig-olefination",
+  "title": "Wittig 反应：亚甲基三苯基膦 + 苯甲醛 → 苯乙烯",
+  "title_en": "Wittig olefination: methylenetriphenylphosphorane + benzaldehyde → styrene",
+  "summary": "从三苯基膦和溴甲烷做出叶立德，再与苯甲醛反应，把 C=O 换成 C=C。叶立德碳 **C1**（紫圈）与羰基碳 **C3**（青圈）成为双键两端，O4（琥珀圈）被磷带走成为 Ph₃P=O。按不含锂盐时的现代看法，叶立德与醛直接 [2+2] 成四元环，不经过游离的甜菜碱。",
+  "highlight": {
+    "1": "purple",
+    "3": "teal",
+    "4": "amber"
+  },
+  "frames": [
+    {
+      "title": "三苯基膦的 SN2：制备鏻盐",
+      "layer": "literature",
+      "caption": "P2 的孤对电子进攻溴甲烷的 C1，Br6 带着电子对离去。",
+      "species": [
+        {
+          "id": "pph3",
+          "smiles": "[P:2](c1ccccc1)(c1ccccc1)c1ccccc1",
+          "label": "三苯基膦",
+          "rotate": 90
+        },
+        {
+          "id": "mebr",
+          "smiles": "[H:5][CH2:1][Br:6]",
+          "label": "溴甲烷"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "pph3:2",
+          "to": "mebr:1"
+        },
+        {
+          "from": [
+            "mebr:1",
+            "mebr:6"
+          ],
+          "to": "mebr:6"
+        }
+      ]
+    },
+    {
+      "title": "去质子，生成叶立德",
+      "layer": "literature",
+      "caption": "相邻的 P⁺ 使 C1 上的氢变酸。加入正丁基锂后，丁基碳 C7 夺走 H5，C1–H5 键的电子留在 C1 上。正丁基锂实际是多聚体，这里画成分开的离子；Li⁺ 与 Br⁻ 不参与成键变化，列为隐藏物种。",
+      "species": [
+        {
+          "id": "salt",
+          "smiles": "[H:5][CH2:1][P+:2](c1ccccc1)(c1ccccc1)c1ccccc1",
+          "label": "甲基三苯基鏻",
+          "flipX": true
+        },
+        {
+          "id": "buli",
+          "smiles": "CCC[CH2-:7]",
+          "label": "正丁基负离子",
+          "flipX": true
+        }
+      ],
+      "arrows": [
+        {
+          "from": "buli:7",
+          "to": "salt:5"
+        },
+        {
+          "from": [
+            "salt:5",
+            "salt:1"
+          ],
+          "to": "salt:1"
+        }
+      ],
+      "enter": [
+        "CCC[CH2-]",
+        "[Li+]"
+      ],
+      "hidden": [
+        {
+          "smiles": "[Br-]",
+          "label": "Br⁻"
+        },
+        {
+          "smiles": "[Li+]",
+          "label": "Li⁺"
+        }
+      ]
+    },
+    {
+      "title": "[2+2] 环加成，形成氧磷杂四元环",
+      "layer": "literature",
+      "caption": "C1 的孤对电子与 C3 成键，C3=O4 的 π 电子与 P2 成键，一步得到四元环。叶立德也常写成 Ph₃P=CH₂ 的双键共振式。",
+      "species": [
+        {
+          "id": "yl",
+          "smiles": "[CH2-:1][P+:2](c1ccccc1)(c1ccccc1)c1ccccc1",
+          "label": "叶立德",
+          "rotate": 52
+        },
+        {
+          "id": "ald",
+          "smiles": "[CH:3](=[O:4])c1ccccc1",
+          "label": "苯甲醛"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "yl:1",
+          "to": "ald:3"
+        },
+        {
+          "from": [
+            "ald:3",
+            "ald:4"
+          ],
+          "to": [
+            "ald:4",
+            "yl:2"
+          ]
+        }
+      ],
+      "enter": [
+        "O=Cc1ccccc1"
+      ],
+      "exit": [
+        "CCCC"
+      ],
+      "hidden": [
+        {
+          "smiles": "[Br-]",
+          "label": "Br⁻"
+        },
+        {
+          "smiles": "[Li+]",
+          "label": "Li⁺"
+        }
+      ]
+    },
+    {
+      "title": "逆 [2+2]，放出烯烃",
+      "layer": "literature",
+      "caption": "P2–C1 键的电子成为 C1=C3 的 π 键，C3–O4 键的电子成为 P=O 键。生成很强的 P=O 键是整个反应的推动力。",
+      "species": [
+        {
+          "id": "oxa",
+          "smiles": "[CH2:1]1[CH:3](c2ccccc2)[O:4][P:2]1(c1ccccc1)(c1ccccc1)c1ccccc1",
+          "label": "氧磷杂环丁烷 oxaphosphetane"
+        }
+      ],
+      "arrows": [
+        {
+          "from": [
+            "oxa:2",
+            "oxa:1"
+          ],
+          "to": [
+            "oxa:1",
+            "oxa:3"
+          ]
+        },
+        {
+          "from": [
+            "oxa:3",
+            "oxa:4"
+          ],
+          "to": [
+            "oxa:4",
+            "oxa:2"
+          ]
+        }
+      ],
+      "hidden": [
+        {
+          "smiles": "[Br-]",
+          "label": "Br⁻"
+        },
+        {
+          "smiles": "[Li+]",
+          "label": "Li⁺"
+        }
+      ]
+    },
+    {
+      "title": "产物：苯乙烯 + 三苯基氧膦",
+      "layer": "exact",
+      "caption": "净反应（叶立德起）Ph₃P=CH₂ + C₆H₅CHO → C₆H₅CH=CH₂ + Ph₃P=O。双键的位置完全确定，不会移位。末端是 CH₂，没有 E/Z 之分。",
+      "species": [
+        {
+          "id": "sty",
+          "smiles": "[CH2:1]=[CH:3]c1ccccc1",
+          "label": "苯乙烯 styrene"
+        },
+        {
+          "id": "opph3",
+          "smiles": "[O:4]=[P:2](c1ccccc1)(c1ccccc1)c1ccccc1",
+          "label": "三苯基氧膦"
+        }
+      ],
+      "hidden": [
+        {
+          "smiles": "[Br-]",
+          "label": "Br⁻"
+        },
+        {
+          "smiles": "[Li+]",
+          "label": "Li⁺"
+        }
+      ]
+    }
+  ],
+  "notes": "**E/Z 选择性**（本例没有）：不稳定叶立德与醛多给 Z 烯烃，带吸电子基的稳定叶立德多给 E 烯烃。\n**关于甜菜碱**：较早的教材把第 3 帧画成先生成两性离子（betaine）再关环；有锂盐存在时可以观察到它的锂盐加合物。见 Byrne 与 Gilheany 的综述。\n**这里其实有锂盐**：第 2 帧用正丁基锂，体系里留有 LiBr。要避开锂盐的影响，改用 NaHMDS 或叔丁醇钾一类的碱。\n**帧间进出**：正丁基锂和苯甲醛分别在第 2、3 帧加入，丁烷在第 3 帧离开体系。",
+  "glossary": [
+    {
+      "zh": "叶立德",
+      "en": "ylide"
+    },
+    {
+      "zh": "鏻盐",
+      "en": "phosphonium salt"
+    },
+    {
+      "zh": "氧磷杂环丁烷",
+      "en": "oxaphosphetane"
+    },
+    {
+      "zh": "烯基化",
+      "en": "olefination",
+      "note": "动词 olefinate"
+    },
+    {
+      "zh": "甜菜碱",
+      "en": "betaine"
+    }
+  ],
+  "references": [
+    {
+      "text": "G. Wittig, U. Schöllkopf, Über Triphenyl-phosphin-methylene als olefinbildende Reagenzien (I. Mitteil.). Chem. Ber. 1954, 87, 1318–1330.",
+      "url": "https://doi.org/10.1002/cber.19540870919"
+    },
+    {
+      "text": "J. Clayden, N. Greeves, S. Warren, Organic Chemistry, 2nd ed., Oxford University Press, 2012, Ch. 27 (Sulfur, silicon, and phosphorus in organic chemistry).",
+      "url": "https://doi.org/10.1093/hesc/9780199270293.003.0027"
+    },
+    {
+      "text": "P. A. Byrne, D. G. Gilheany, The modern interpretation of the Wittig reaction mechanism. Chem. Soc. Rev. 2013, 42, 6670.",
+      "url": "https://doi.org/10.1039/c3cs60105f"
+    }
+  ]
+}

@@ -1,0 +1,468 @@
+{
+  "ok": true,
+  "summary": {
+    "total": 39,
+    "passed": 39,
+    "errors": 0,
+    "warnings": 0,
+    "skipped": 0
+  },
+  "coverage": {
+    "complete": true,
+    "steps": [
+      {
+        "from": 1,
+        "to": 2,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      },
+      {
+        "from": 2,
+        "to": 3,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      },
+      {
+        "from": 3,
+        "to": 4,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      },
+      {
+        "from": 4,
+        "to": 5,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      },
+      {
+        "from": 5,
+        "to": 6,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      },
+      {
+        "from": 6,
+        "to": 7,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      }
+    ],
+    "skipped": [],
+    "stereo": "none"
+  },
+  "checks": [
+    {
+      "name": "物种 ene 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C3H6，价层与电荷无误",
+      "frame": 0
+    },
+    {
+      "name": "物种 hbr2 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C6H15B，价层与电荷无误",
+      "frame": 0
+    },
+    {
+      "name": "箭头 1 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "ene:1–ene:2 键存在",
+      "frame": 0
+    },
+    {
+      "name": "箭头 2 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "hbr2:3–hbr2:4 键存在",
+      "frame": 0
+    },
+    {
+      "name": "物种 br3 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C9H21B，价层与电荷无误",
+      "frame": 1
+    },
+    {
+      "name": "物种 ooh 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "HO2−，价层与电荷无误",
+      "frame": 1
+    },
+    {
+      "name": "物种 w 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "H2O，价层与电荷无误",
+      "frame": 1
+    },
+    {
+      "name": "箭头 1 出发的电子",
+      "ok": true,
+      "level": "pass",
+      "detail": "ooh:5（O）有 6 个非键电子",
+      "frame": 1
+    },
+    {
+      "name": "物种 ate 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C9H22BO2−，价层与电荷无误",
+      "frame": 2
+    },
+    {
+      "name": "物种 w 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "H2O，价层与电荷无误",
+      "frame": 2
+    },
+    {
+      "name": "箭头 1 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "ate:1–ate:3 键存在",
+      "frame": 2
+    },
+    {
+      "name": "箭头 2 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "ate:5–ate:6 键存在",
+      "frame": 2
+    },
+    {
+      "name": "物种 est 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C9H21BO，价层与电荷无误",
+      "frame": 3
+    },
+    {
+      "name": "物种 oh 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "HO−，价层与电荷无误",
+      "frame": 3
+    },
+    {
+      "name": "物种 w 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "H2O，价层与电荷无误",
+      "frame": 3
+    },
+    {
+      "name": "箭头 1 出发的电子",
+      "ok": true,
+      "level": "pass",
+      "detail": "oh:6（O）有 6 个非键电子",
+      "frame": 3
+    },
+    {
+      "name": "物种 at2 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C9H22BO2−，价层与电荷无误",
+      "frame": 4
+    },
+    {
+      "name": "物种 w 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "H2O，价层与电荷无误",
+      "frame": 4
+    },
+    {
+      "name": "箭头 1 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "at2:3–at2:5 键存在",
+      "frame": 4
+    },
+    {
+      "name": "物种 alk 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C3H7O−，价层与电荷无误",
+      "frame": 5
+    },
+    {
+      "name": "物种 w 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "H2O，价层与电荷无误",
+      "frame": 5
+    },
+    {
+      "name": "物种 boh 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C6H15BO，价层与电荷无误",
+      "frame": 5
+    },
+    {
+      "name": "箭头 1 出发的电子",
+      "ok": true,
+      "level": "pass",
+      "detail": "alk:5（O）有 6 个非键电子",
+      "frame": 5
+    },
+    {
+      "name": "箭头 2 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "w:8–w:9 键存在",
+      "frame": 5
+    },
+    {
+      "name": "物种 roh 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C3H8O，价层与电荷无误",
+      "frame": 6
+    },
+    {
+      "name": "物种 boh 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C6H15BO，价层与电荷无误",
+      "frame": 6
+    },
+    {
+      "name": "物种 oh 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "HO−，价层与电荷无误",
+      "frame": 6
+    },
+    {
+      "name": "第 1 → 2 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C9H24BO3，电荷 -1，电子 108",
+      "frame": 1
+    },
+    {
+      "name": "第 1 → 2 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "键级变化与箭头一致：C1–C2 -1，C1–B3 +1，B3–H4 -1，C2–H4 +1；映射原子的非键电子都没变；没有编号的部分也对得上",
+      "frame": 0
+    },
+    {
+      "name": "第 2 → 3 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C9H24BO3，电荷 -1，电子 108",
+      "frame": 2
+    },
+    {
+      "name": "第 2 → 3 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "键级变化与箭头一致：B3–O5 +1；电子对去向一致：O5 -2；没有编号的部分也对得上",
+      "frame": 1
+    },
+    {
+      "name": "第 3 → 4 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C9H24BO3，电荷 -1，电子 108",
+      "frame": 3
+    },
+    {
+      "name": "第 3 → 4 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "键级变化与箭头一致：C1–B3 -1，C1–O5 +1，O5–O6 -1；电子对去向一致：O6 +2；没有编号的部分也对得上",
+      "frame": 2
+    },
+    {
+      "name": "第 4 → 5 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C9H24BO3，电荷 -1，电子 108",
+      "frame": 4
+    },
+    {
+      "name": "第 4 → 5 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "键级变化与箭头一致：B3–O6 +1；电子对去向一致：O6 -2；没有编号的部分也对得上",
+      "frame": 3
+    },
+    {
+      "name": "第 5 → 6 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C9H24BO3，电荷 -1，电子 108",
+      "frame": 5
+    },
+    {
+      "name": "第 5 → 6 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "键级变化与箭头一致：B3–O5 -1；电子对去向一致：O5 +2；没有编号的部分也对得上",
+      "frame": 4
+    },
+    {
+      "name": "第 6 → 7 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C9H24BO3，电荷 -1，电子 108",
+      "frame": 6
+    },
+    {
+      "name": "第 6 → 7 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "键级变化与箭头一致：O5–H8 +1，H8–O9 -1；电子对去向一致：O5 -2，O9 +2；没有编号的部分也对得上",
+      "frame": 5
+    }
+  ],
+  "frames": [
+    {
+      "title": "协同加成 B–H",
+      "species": [
+        {
+          "id": "ene",
+          "display": "C3H6"
+        },
+        {
+          "id": "hbr2",
+          "display": "C6H15B"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "过氧氢根加到硼上",
+      "species": [
+        {
+          "id": "br3",
+          "display": "C9H21B"
+        },
+        {
+          "id": "ooh",
+          "display": "HO2−"
+        },
+        {
+          "id": "w",
+          "display": "H2O"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "1,2-迁移，O–O 键断裂",
+      "species": [
+        {
+          "id": "ate",
+          "display": "C9H22BO2−"
+        },
+        {
+          "id": "w",
+          "display": "H2O"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "氢氧根加到硼上",
+      "species": [
+        {
+          "id": "est",
+          "display": "C9H21BO"
+        },
+        {
+          "id": "oh",
+          "display": "HO−"
+        },
+        {
+          "id": "w",
+          "display": "H2O"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "B–O 键断裂，放出烷氧负离子",
+      "species": [
+        {
+          "id": "at2",
+          "display": "C9H22BO2−"
+        },
+        {
+          "id": "w",
+          "display": "H2O"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "烷氧负离子质子化",
+      "species": [
+        {
+          "id": "alk",
+          "display": "C3H7O−"
+        },
+        {
+          "id": "w",
+          "display": "H2O"
+        },
+        {
+          "id": "boh",
+          "display": "C6H15BO"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "产物：1-丙醇",
+      "species": [
+        {
+          "id": "roh",
+          "display": "C3H8O"
+        },
+        {
+          "id": "boh",
+          "display": "C6H15BO"
+        },
+        {
+          "id": "oh",
+          "display": "HO−"
+        }
+      ],
+      "error": null
+    }
+  ]
+}

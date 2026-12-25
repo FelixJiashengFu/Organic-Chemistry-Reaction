@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mechanismToCDXML, verifyMechanism } from '../core/index.js';
 import { cdxScript, checkCDXML, expectedSpecies } from '../skills/organic-chemistry-graph/scripts/chemdraw.mjs';
+import { onlyStereoLost } from './topic-facts.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const flags = process.argv.slice(2);
@@ -28,8 +29,11 @@ for (const id of fs.readdirSync(path.join(root, 'topics')).sort()) {
   let line = `${path.relative(root, out)}  ${report.frames.length} 帧`;
   if (check) {
     const r = checkCDXML(out, expectedSpecies(spec));
-    line += `  读回 ${r.matched}/${r.expected}${r.ok ? ' ✓' : ' ✗'}`;
-    if (!r.ok) { failed++; console.error(JSON.stringify(r.checks.filter(c => !c.ok), null, 2)); }
+    const flat = r.checks.filter(onlyStereoLost), wrong = r.checks.filter(c => !c.ok && !flat.includes(c));
+    const ok = r.ok || (!wrong.length && r.matched + flat.length === r.expected);
+    line += `  读回 ${r.matched + (ok ? flat.length : 0)}/${r.expected}${ok ? ' ✓' : ' ✗'}`;
+    if (flat.length) line += `（${flat.map(c => `第 ${c.frame} 帧 ${c.id}`).join('、')} 不带 @ 构型：导出的 CDXML 没有楔形键）`;
+    if (!ok) { failed++; console.error(JSON.stringify(wrong.length ? wrong : r, null, 2)); }
   }
   console.log(line);
 }

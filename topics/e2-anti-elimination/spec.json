@@ -1,0 +1,299 @@
+{
+  "id": "e2-anti-elimination",
+  "title": "E2 消除的反式共平面要求：meso-1,2-二溴-1,2-二苯乙烷 → (E)-1-溴-1,2-二苯乙烯",
+  "title_en": "Stereospecific E2: meso-1,2-dibromo-1,2-diphenylethane → (E)-1-bromo-1,2-diphenylethene",
+  "summary": "一步协同消除，三根弯箭头同时走：碱夺走 H4，C3–H4 键的电子变成 C2=C3 的 π 键，Br1 带着电子离开。H4 与 Br1 必须处在反式共平面的位置，所以内消旋底物只给 **E** 型烯烃。紫圈是失去 Br 的 C2，青圈是失去 H 的 C3。",
+  "highlight": {
+    "1": "amber",
+    "2": "purple",
+    "3": "teal"
+  },
+  "frames": [
+    {
+      "title": "反式共平面的协同消除",
+      "layer": "literature",
+      "caption": "HO⁻ 的孤对电子夺取 H4；C3–H4 键的电子流向 C2 与 C3 之间成为 π 键；C2–Br1 键的电子对随 Br1 离开。三件事在同一个过渡态里发生。H4–C3–C2–Br1 的二面角为 180° 时，C–H 的 σ 轨道与 C–Br 的 σ* 轨道才平行重叠。图中把 H4 与 Br1 画在 C–C 键的两侧，表示反式；真实的三维构象要在此基础上想象。",
+      "species": [
+        {
+          "id": "oh",
+          "smiles": "[OH-:6]",
+          "label": "HO⁻"
+        },
+        {
+          "id": "sub",
+          "smiles": "[Br:5][C@:3]([H:4])(c1ccccc1)[C@:2]([Br:1])([H:7])c1ccccc1",
+          "label": "meso-1,2-二溴-1,2-二苯乙烷"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "oh:6",
+          "to": "sub:4"
+        },
+        {
+          "from": [
+            "sub:4",
+            "sub:3"
+          ],
+          "to": [
+            "sub:3",
+            "sub:2"
+          ]
+        },
+        {
+          "from": [
+            "sub:2",
+            "sub:1"
+          ],
+          "to": "sub:1"
+        }
+      ]
+    },
+    {
+      "title": "产物：(E)-1-溴-1,2-二苯乙烯",
+      "layer": "exact",
+      "caption": "净反应 C₁₄H₁₂Br₂ + HO⁻ → C₁₄H₁₁Br + H₂O + Br⁻。从反式共平面的构象出发，留下的 H7 与 Br5 在双键同侧，两个苯环也在同侧；C3 上优先的 Br5 与 C2 上优先的苯基分居两侧，按 CIP 规则是 **E** 型。产物按坐标绘制，画面上 H7 与 Br5 同侧，就是真实的几何。引擎的 `verify` 只核对原子连接与电子，不读 SMILES 里的 @、/、\\ 标记；meso → E 的关系另用 RDKit 核对：把 H4–C3–C2–Br1 的二面角转到 180°，H7 与 Br5 正好落在同一侧。",
+      "species": [
+        {
+          "id": "ene",
+          "mol": {
+            "atoms": [
+              {
+                "el": "C",
+                "map": 2,
+                "x": 0,
+                "y": 0
+              },
+              {
+                "el": "C",
+                "map": 3,
+                "x": 1,
+                "y": 0
+              },
+              {
+                "el": "H",
+                "map": 7,
+                "x": -0.5,
+                "y": 0.866
+              },
+              {
+                "el": "Br",
+                "map": 5,
+                "x": 1.5,
+                "y": 0.866
+              },
+              {
+                "el": "C",
+                "h": 0,
+                "x": -0.5,
+                "y": -0.866
+              },
+              {
+                "el": "C",
+                "h": 1,
+                "x": -1.5,
+                "y": -0.866
+              },
+              {
+                "el": "C",
+                "h": 1,
+                "x": -2,
+                "y": -1.732
+              },
+              {
+                "el": "C",
+                "h": 1,
+                "x": -1.5,
+                "y": -2.598
+              },
+              {
+                "el": "C",
+                "h": 1,
+                "x": -0.5,
+                "y": -2.598
+              },
+              {
+                "el": "C",
+                "h": 1,
+                "x": 0,
+                "y": -1.732
+              },
+              {
+                "el": "C",
+                "h": 0,
+                "x": 1.5,
+                "y": -0.866
+              },
+              {
+                "el": "C",
+                "h": 1,
+                "x": 1,
+                "y": -1.732
+              },
+              {
+                "el": "C",
+                "h": 1,
+                "x": 1.5,
+                "y": -2.598
+              },
+              {
+                "el": "C",
+                "h": 1,
+                "x": 2.5,
+                "y": -2.598
+              },
+              {
+                "el": "C",
+                "h": 1,
+                "x": 3,
+                "y": -1.732
+              },
+              {
+                "el": "C",
+                "h": 1,
+                "x": 2.5,
+                "y": -0.866
+              }
+            ],
+            "bonds": [
+              {
+                "a": 0,
+                "b": 1,
+                "order": 2
+              },
+              {
+                "a": 0,
+                "b": 2,
+                "order": 1
+              },
+              {
+                "a": 1,
+                "b": 3,
+                "order": 1
+              },
+              {
+                "a": 0,
+                "b": 4,
+                "order": 1
+              },
+              {
+                "a": 4,
+                "b": 5,
+                "order": 2
+              },
+              {
+                "a": 5,
+                "b": 6,
+                "order": 1
+              },
+              {
+                "a": 6,
+                "b": 7,
+                "order": 2
+              },
+              {
+                "a": 7,
+                "b": 8,
+                "order": 1
+              },
+              {
+                "a": 8,
+                "b": 9,
+                "order": 2
+              },
+              {
+                "a": 9,
+                "b": 4,
+                "order": 1
+              },
+              {
+                "a": 1,
+                "b": 10,
+                "order": 1
+              },
+              {
+                "a": 10,
+                "b": 11,
+                "order": 2
+              },
+              {
+                "a": 11,
+                "b": 12,
+                "order": 1
+              },
+              {
+                "a": 12,
+                "b": 13,
+                "order": 2
+              },
+              {
+                "a": 13,
+                "b": 14,
+                "order": 1
+              },
+              {
+                "a": 14,
+                "b": 15,
+                "order": 2
+              },
+              {
+                "a": 15,
+                "b": 10,
+                "order": 1
+              }
+            ]
+          },
+          "label": "(E)-1-溴-1,2-二苯乙烯"
+        },
+        {
+          "id": "w",
+          "smiles": "[H:4][OH:6]",
+          "label": "水"
+        },
+        {
+          "id": "br",
+          "smiles": "[Br-:1]",
+          "label": "Br⁻"
+        }
+      ]
+    }
+  ],
+  "notes": "**立体专一**：换成外消旋的 (R,R)/(S,S)-二溴化物，同样的反式消除给出 Z 型烯烃。底物的构型决定产物的几何，这叫立体专一（stereospecific），与“某一种产物较多”的立体选择（stereoselective）不同。\n**速率方程**：rate = k[RBr][碱]。实验常用 KOH 的醇溶液，真正的碱是 HO⁻ 与 RO⁻ 的混合物，这里只画 HO⁻。\n**区域选择**：有多种 β-H 时，小体积碱多给取代较多的烯烃（Zaitsev），叔丁醇钾一类大体积碱多给取代较少的烯烃（Hofmann）。本例只有一种 β-H，不涉及这个问题。",
+  "glossary": [
+    {
+      "zh": "双分子消除",
+      "en": "E2, bimolecular elimination"
+    },
+    {
+      "zh": "反式共平面",
+      "en": "anti-periplanar",
+      "note": "H–C–C–X 二面角 180°"
+    },
+    {
+      "zh": "立体专一",
+      "en": "stereospecific"
+    },
+    {
+      "zh": "内消旋",
+      "en": "meso"
+    },
+    {
+      "zh": "β-氢",
+      "en": "β-hydrogen"
+    }
+  ],
+  "references": [
+    {
+      "text": "P. Pfeiffer, Beitrag zur Stereochemie der Kohlenstoffverbindungen speziell der ungesättigten Systeme. Z. Phys. Chem. 1904, 48U, 40–62.",
+      "url": "https://doi.org/10.1515/zpch-1904-4803"
+    },
+    {
+      "text": "S. J. Cristol, The Kinetics of the Alkaline Dehydrochlorination of the Benzene Hexachloride Isomers. The Mechanism of Second-Order Elimination Reactions. J. Am. Chem. Soc. 1947, 69, 338–342.",
+      "url": "https://doi.org/10.1021/ja01194a054"
+    },
+    {
+      "text": "J. Clayden, N. Greeves, S. Warren, Organic Chemistry, 2nd ed., Oxford University Press, 2012, Ch. 17 (Elimination reactions).",
+      "url": "https://doi.org/10.1093/hesc/9780199270293.003.0017"
+    }
+  ]
+}

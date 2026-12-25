@@ -47,6 +47,7 @@ export function aromaticRings(input) {
   if (!rings.length) return { rings: [], atomSet: new Set(), bondSet: new Set() };
 
   const active = rings.map(() => true);
+  const ringPi = rings.map(() => 0); // 每个环最后一轮算出的 π 电子数（环内双键 1/原子，5 元环供体 2/原子）
   const isDonor5 = (u, ring) => {
     const a = mol.atoms[u];
     const h = env.totalH(u);
@@ -54,7 +55,7 @@ export function aromaticRings(input) {
     const hasMulti = env.heavyNbs[u].some(nb => nb.order >= 2);
     if (hasMulti) return false;
     if (a.charge === 0 && a.el === 'N' && deg === 3) return true;
-    if (a.charge === 0 && (a.el === 'O' || a.el === 'S' || a.el === 'Se') && deg === 2) return true;
+    if (a.charge === 0 && (a.el === 'O' || a.el === 'S' || a.el === 'Se' || a.el === 'Te') && deg === 2) return true;
     if (a.charge === -1 && a.el === 'C' && deg === 3 && ring.length === 5) return true;
     return false;
   };
@@ -63,7 +64,7 @@ export function aromaticRings(input) {
     const deg = env.heavyNbs[u].length + env.totalH(u);
     return ring.length === 7 && a.el === 'C' && a.charge === 1 && deg === 3 && !env.heavyNbs[u].some(nb => nb.order >= 2);
   };
-  const conjEl = new Set(['C', 'N', 'O', 'S', 'P', 'Se', 'As', 'B']);
+  const conjEl = new Set(['C', 'N', 'O', 'S', 'P', 'Se', 'As', 'B', 'Te']);
 
   for (;;) {
     let changed = false;
@@ -100,6 +101,7 @@ export function aromaticRings(input) {
           break;
         }
       }
+      ringPi[idx] = ok ? pi : 0;
       // 6 元环必须 6 个原子各出 1π（不允许出现未参与双键的 3 配位 -N-）
       if (ok && r.length === 6 && (pi !== 6 || donors > 0)) ok = false;
       // 5 元环必须 4+2 = 6π，或者与相邻活跃环共轭（如薁 azulene 5+7 稠环每原子均参与环双键）
@@ -111,41 +113,62 @@ export function aromaticRings(input) {
     if (!changed) break;
   }
 
-  // 把留下的活跃环按共用边聚成稠合体系，校验 4n+2（特别处理 5+7 薁、单环）
-  const kept = rings.filter((_, i) => active[i]);
-  const sys = [];
-  for (const r of kept) {
-    const hits = sys.filter(s => s.rings.some(q => q.some(u => r.includes(u))));
-    const merged = { rings: [r], atoms: new Set(r) };
-    for (const h of hits) {
-      merged.rings.push(...h.rings);
-      h.atoms.forEach(u => merged.atoms.add(u));
-      sys.splice(sys.indexOf(h), 1);
+  // 留下的环分两类：自身就是 4n+2 的“闭合环”（苯、吡啶、吡咯、咪唑、䓬鎓…），
+  // 以及只靠稠合豁免留下来的“开放环”（薁的 5 / 7 元环、荧蒽与苊烯里的环戊并环，π 数为 5 或 7）。
+  const kept = [];
+  rings.forEach((r, i) => { if (active[i]) kept.push({ ring: r, closed: ringPi[i] === 6 }); });
+
+  // 按共用原子聚成稠合体系
+  const fuse = list => {
+    const out = [];
+    for (const item of list) {
+      const atoms = new Set(item.ring);
+      const merged = { rings: [item], atoms };
+      for (const h of out.filter(s => item.ring.some(u => s.atoms.has(u))).slice()) {
+        merged.rings.push(...h.rings);
+        h.atoms.forEach(u => merged.atoms.add(u));
+        out.splice(out.indexOf(h), 1);
+      }
+      out.push(merged);
     }
-    sys.push(merged);
-  }
+    return out;
+  };
+
+  // 体系总 π 电子：每个在体系环键双键里的原子出 1π，其余在 5 元环中作为供体出 2π
+  const systemPi = s => {
+    const sysBonds = new Set();
+    for (const it of s.rings) for (let k = 0; k < it.ring.length; k++) sysBonds.add(d_bkey(it.ring[k], it.ring[(k + 1) % it.ring.length]));
+    let pi = 0;
+    for (const u of s.atoms) {
+      if (env.heavyNbs[u].some(nb => nb.order === 2 && sysBonds.has(d_bkey(u, nb.j)))) pi += 1;
+      else if (s.rings.some(it => it.ring.length === 5 && it.ring.includes(u) && isDonor5(u, it.ring))) pi += 2;
+    }
+    return pi;
+  };
+
+  // 判定一个稠合体系：
+  //  1. 每个环自身都是 4n+2（苯系稠环：萘、蒽、芘、苝、晕苯、苯并[a]芘）→ 整体芳香。
+  //     苯系稠环不能用体系总数判：芘 16π、苝 20π、晕苯 24π 都是 4n，但每个六元环各 6π，确实芳香。
+  //  2. 否则（含靠豁免留下的 5 / 7 元环）按体系总 π 电子判 4n+2：薁 10π 芳香，戊搭烯 8π、庚搭烯 12π 不芳香。
+  //  3. 还不行就丢掉开放环再看剩下的闭合环（荧蒽 = 萘 + 苯，苊烯 = 萘 + 一根普通 C=C）。
+  const accepted = [];
+  const evaluate = (s, allowSplit) => {
+    if (!s.rings.length) return;
+    if (s.rings.every(it => it.closed)) { accepted.push(...s.rings); return; }
+    const pi = systemPi(s);
+    if (pi % 4 === 2 && pi >= 6) { accepted.push(...s.rings); return; }
+    if (allowSplit) for (const sub of fuse(s.rings.filter(it => it.closed))) evaluate(sub, false);
+  };
+  for (const s of fuse(kept)) evaluate(s, true);
 
   const finalRings = [];
   const atomSet = new Set();
   const bondSet = new Set();
-  for (const s of sys) {
-    // 体系总 π 电子：每个在环内双键里的原子出 1π，其余在 5 元环中作为供体出 2π
-    const sysBonds = new Set();
-    for (const r of s.rings) for (let k = 0; k < r.length; k++) sysBonds.add(d_bkey(r[k], r[(k + 1) % r.length]));
-    let sysPi = 0;
-    for (const u of s.atoms) {
-      const hasRingDb = env.heavyNbs[u].some(nb => nb.order === 2 && sysBonds.has(d_bkey(u, nb.j)));
-      if (hasRingDb) sysPi += 1;
-      else if (s.rings.some(r => r.length === 5 && r.includes(u) && isDonor5(u, r))) sysPi += 2;
-    }
-    if (sysPi % 4 === 2 && sysPi >= 6) {
-      for (const r of s.rings) {
-        finalRings.push(r);
-        for (let k = 0; k < r.length; k++) {
-          atomSet.add(r[k]);
-          bondSet.add(d_bkey(r[k], r[(k + 1) % r.length]));
-        }
-      }
+  for (const { ring: r } of accepted) {
+    finalRings.push(r);
+    for (let k = 0; k < r.length; k++) {
+      atomSet.add(r[k]);
+      bondSet.add(d_bkey(r[k], r[(k + 1) % r.length]));
     }
   }
   return { rings: finalRings, atomSet, bondSet };
@@ -161,35 +184,48 @@ export function hybridization(input) {
     const e = atomElectrons(mol, i);
     if (e.metal) return null;
     const nbs = env.heavyNbs[i];
-    const maxOrd = nbs.reduce((m, nb) => Math.max(m, nb.order), 1);
-    const dbCount = nbs.filter(nb => nb.order === 2).length;
-    if (maxOrd === 3 || dbCount >= 2) return 'sp';
-    if (maxOrd === 2 || arom.atomSet.has(i)) return 'sp2';
+    if (arom.atomSet.has(i)) return 'sp2';
     // 缺电子平面中心（BH3、碳正离子）
     if ((a.el === 'B' || (a.el === 'C' && a.charge > 0)) && nbs.length + env.totalH(i) <= 3 && (e.unpaired || 0) === 0) return 'sp2';
+    // 立体数（VSEPR）= σ 配体（重原子邻居 + 氢）+ 孤对 + 半占轨道，而不是数双键个数：
+    // 砜 / 磺酸酯 / 磺酰胺的 S 有两根 S=O 但立体数是 4（sp3），按“两根双键就是 sp”会判成直线形，
+    // 连带把 S(=O)(=O)–X 的单键全部排除在可旋转键之外（OCB-06）；真正共线的累积双键
+    // （丙二烯、乙烯酮、CO₂、腈、叠氮中心 N⁺）立体数本来就是 2。
     const steric = nbs.length + env.totalH(i) + (e.lonePairs || 0) + (e.unpaired ? 1 : 0);
     if (steric <= 2) return 'sp';
     if (steric === 3) return 'sp2';
     return 'sp3';
   });
-  // 共轭杂原子校正：带孤对且连到 sp2 碳/氮上的 O、N、S 呈现 sp2 特征（酰胺 N、酯 O、酚 O、苯胺 N）
+  // 共轭杂原子校正：带孤对且经单键连到 sp2 / sp 碳、氮上的 O、N、S 呈现 sp2 特征（酰胺 N、酯 O、酚 O、苯胺 N）。
+  // 两条限制都必不可少：
+  //   · 必须是单键才算供电子共轭——亚砜的 S 只有那根 S=O 连着 sp2 的氧，它本身仍是四面体（sp3）；
+  //   · 自己带重键的原子不校正——芳基亚砜（奥美拉唑）、亚磺酸酯、膦氧的中心孤对参与的是自己那根 π 键，
+  //     仍是棱锥形。否则 S 被判成 sp2，连带 stereocenters 把亚砜手性中心整类漏掉（OCB-06 / OCB-10）。
   mol.atoms.forEach((a, i) => {
     if (hyb[i] !== 'sp3') return;
     if (a.el !== 'N' && a.el !== 'O' && a.el !== 'S') return;
     const e = atomElectrons(mol, i);
     if (!e.lonePairs) return;
-    if (env.heavyNbs[i].some(nb => hyb[nb.j] === 'sp2' || hyb[nb.j] === 'sp')) hyb[i] = 'sp2';
+    if (env.heavyNbs[i].some(nb => nb.order >= 2)) return;
+    if (env.heavyNbs[i].some(nb => nb.order === 1 && (hyb[nb.j] === 'sp2' || hyb[nb.j] === 'sp'))) hyb[i] = 'sp2';
   });
   return hyb;
 }
 
-// Ertl, Rohde & Selzer (J. Med. Chem. 2000, 43, 3714–3717) TPSA 查表实现
-export function ertlTPSA(input, { includeSP = false } = {}) {
+// Ertl, Rohde & Selzer (J. Med. Chem. 2000, 43, 3714–3717) TPSA 查表实现。
+// 表里查不到的 N / O 环境以前悄悄按 0 计，返回的数字看不出少算了（OCB-08）：现在每个原子都记“查到没有”，
+// details: true 时一并返回 unmatched（查不到的原子序号），descriptors 把它放在 tpsaUnmatched 里。
+// 补齐的行（氧鎓 / 吡喃鎓 / 酰基鎓、腈鎓、酰胺负离子、O / N 自由基）与改过的行（质子化的羰基与醚、水合氢离子、
+// 氢氧根、氨与铵、叠氮两端的 N⁺ / N⁻）取自同一来源的实测值：RDKit 2026.09.3 的
+// rdMolDescriptors._CalcTPSAContribs 逐原子贡献（探针脚本按电荷 / 氢数 / 单双三键 / 芳香键 / 单电子数枚举环境）。
+// 叠氮与重氮的 N⁺（14.10）、N⁻（22.30）两行合起来正好是审计里 16 个分子各差 21.03 Å² 的那一类。
+export function ertlTPSA(input, { includeSP = false, details = false } = {}) {
   const mol = d_asMol(input);
   const env = d_env(mol);
   const arom = aromaticRings(mol);
   const r3 = new Set(smallRings(mol, 3).filter(r => r.length === 3).flat());
   let tpsa = 0;
+  const unmatched = [];
 
   for (let i = 0; i < mol.atoms.length; i++) {
     const a = mol.atoms[i];
@@ -199,6 +235,7 @@ export function ertlTPSA(input, { includeSP = false } = {}) {
     const h = env.totalH(i);
     const nbs = env.heavyNbs[i];
     const isAr = arom.atomSet.has(i);
+    const rad = atomElectrons(mol, i).unpaired || 0;
     let nSingle = 0, nDouble = 0, nTriple = 0, nAromBond = 0;
     for (const nb of nbs) {
       if (arom.bondSet.has(d_bkey(i, nb.j))) nAromBond++;
@@ -206,108 +243,119 @@ export function ertlTPSA(input, { includeSP = false } = {}) {
       else if (nb.order === 2) nDouble++;
       else if (nb.order === 3) nTriple++;
     }
+    // 查到的行记下贡献（0.00 也算查到，如季铵氮）；一行都没命中就记进 unmatched
+    let v = null;
+    const hit = x => { v = x; };
 
     if (el === 'O') {
       if (q === 0) {
-        if (isAr && nAromBond === 2 && h === 0) tpsa += 13.14;
-        else if (nDouble === 1 && nSingle === 0 && h === 0) tpsa += 17.07;
-        else if (nSingle === 1 && nDouble === 0 && h === 1) tpsa += 20.23;
-        else if (nSingle === 2 && nDouble === 0 && h === 0) tpsa += r3.has(i) ? 12.53 : 9.23;
-        else if (nbs.length === 0 && h === 2) tpsa += 31.50;
+        if (isAr && nAromBond === 2 && h === 0) hit(13.14);
+        else if (rad >= 1 && nSingle === 1 && h === 0) hit(19.90); // 烷氧基 / 过氧 / 氮氧自由基的 O
+        else if (nDouble === 1 && nSingle === 0 && h === 0) hit(17.07);
+        else if (nSingle === 1 && nDouble === 0 && h === 1) hit(20.23);
+        else if (nSingle === 2 && nDouble === 0 && h === 0) hit(r3.has(i) ? 12.53 : 9.23);
+        else if (nbs.length === 0 && h === 2) hit(31.50);
       } else if (q === -1) {
-        if (nSingle === 1 && h === 0) tpsa += 23.06;
-        else if (nbs.length === 0 && h === 1) tpsa += 23.06;
+        if (nSingle === 1 && h === 0) hit(23.06);
+        else if (nbs.length === 0 && h === 1) hit(30.00); // 氢氧根（原来按烷氧负离子的 23.06 算）
       } else if (q === 1) {
-        if (nDouble === 1 && nSingle === 1 && h === 0) tpsa += 13.97;
-        else if (nDouble === 1 && nSingle === 0 && h === 1) tpsa += 23.06;
-        else if (nSingle === 2 && h === 1) tpsa += 16.61;
-        else if (nSingle === 1 && h === 2) tpsa += 25.58;
-        else if (nbs.length === 0 && h === 3) tpsa += 31.50;
+        if (isAr && nAromBond === 2 && h === 0) hit(11.30);        // 吡喃鎓 / 黄酮鎓
+        else if (nTriple === 1 && h === 0) hit(19.90);             // 酰基鎓 C≡O⁺
+        else if (nSingle === 3 && h === 0) hit(2.70);              // 氧鎓 [O+](C)(C)C
+        else if (nDouble === 1 && nSingle === 1 && h === 0) hit(11.30); // 氧鎓离子 C–O⁺=C（原来按 13.97 算）
+        else if (nDouble === 1 && nSingle === 0 && h === 1) hit(21.40); // 质子化的羰基
+        else if (nSingle === 2 && h === 1) hit(12.80);             // 质子化的醚
+        else if (nSingle === 1 && h === 2) hit(22.90);
+        else if (nbs.length === 0 && h === 3) hit(33.00);          // 水合氢离子
       }
-      continue;
-    }
-
-    if (el === 'N') {
+    } else if (el === 'N') {
       if (q === 0) {
         if (isAr) {
-          if (nAromBond === 2 && nSingle === 0 && nDouble === 0 && h === 0) tpsa += 12.89;
-          else if (nAromBond === 2 && nSingle === 0 && h === 1) tpsa += 15.79;
-          else if (nAromBond === 2 && nSingle === 1 && h === 0) tpsa += 4.93;
-          else if (nAromBond === 2 && nDouble === 1 && h === 0) tpsa += 8.39;
-          else tpsa += 12.89;
+          if (nAromBond === 2 && nSingle === 0 && nDouble === 0 && h === 0) hit(12.89);
+          else if (nAromBond === 2 && nSingle === 0 && h === 1) hit(15.79);
+          else if (nAromBond === 2 && nSingle === 1 && h === 0) hit(4.93);
+          else if (nAromBond === 2 && nDouble === 1 && h === 0) hit(8.39);
+          else hit(12.89);
+        } else if (rad >= 1 && nDouble === 0 && nTriple === 0) {
+          // 氮自由基（胺基、氮氧自由基的 N）按同配位的氮负离子计，与 RDKit 的实测一致
+          if (nSingle === 2 && h === 0) hit(14.10);
+          else if (nSingle === 1 && h === 1) hit(23.80);
+          else if (nSingle === 0 && h === 2) hit(33.50);
         } else if (nTriple === 1 && nSingle === 0 && h === 0) {
-          tpsa += 23.79;
+          hit(23.79);
         } else if (nDouble === 2 && nSingle === 1 && h === 0) {
-          tpsa += 11.68; // 五价硝基写法 O=N(=O)-
+          hit(11.68); // 五价硝基写法 O=N(=O)-
         } else if (nDouble === 2 && nSingle === 0 && h === 0) {
-          tpsa += 13.60;
+          hit(13.60);
         } else if (nDouble === 1 && nSingle === 1 && h === 0) {
-          tpsa += 12.36;
+          hit(12.36);
         } else if (nDouble === 1 && nSingle === 0 && h === 1) {
-          tpsa += 23.85;
+          hit(23.85);
         } else if (r3.has(i) && nSingle === 2 && h === 1) {
-          tpsa += 21.94;
+          hit(21.94);
         } else if (r3.has(i) && nSingle === 3 && h === 0) {
-          tpsa += 3.01;
+          hit(3.01);
         } else if (nSingle === 1 && nDouble === 0 && h === 2) {
-          tpsa += 26.02;
+          hit(26.02);
         } else if (nSingle === 2 && nDouble === 0 && h === 1) {
-          tpsa += 12.03;
+          hit(12.03);
         } else if (nSingle === 3 && nDouble === 0 && h === 0) {
-          tpsa += 3.24;
+          hit(3.24);
         } else if (nbs.length === 0 && h === 3) {
-          tpsa += 35.25;
+          hit(35.00); // 氨
         }
       } else if (q === 1) {
         if (isAr) {
-          if (nAromBond >= 2 && h === 1) tpsa += 14.14;
-          else tpsa += 3.88;
+          if (nAromBond >= 2 && h === 1) hit(14.14);
+          else hit(3.88);
         } else if (nSingle === 4 && h === 0) {
-          tpsa += 0.00;
+          hit(0.00); // 季铵：Ertl 表里本来就是 0，不是查不到
         } else if (nTriple === 1 && nSingle === 1 && h === 0) {
-          tpsa += 4.36;
+          hit(4.36);
+        } else if (nTriple === 1 && nSingle === 0 && h === 1) {
+          hit(23.80); // 腈鎓 [NH+]#C
         } else if (nDouble === 1 && nSingle === 2 && h === 0) {
-          tpsa += 3.01; // 硝基 [N+](=O)[O-] / 亚胺鎓
+          hit(3.01); // 硝基 [N+](=O)[O-] / 亚胺鎓
         } else if (nDouble === 2 && nSingle === 0 && h === 0) {
-          tpsa += 3.01; // 叠氮中心 [N+]
+          hit(14.10); // 叠氮 / 重氮中心 [N+]（原来按 3.01 算）
         } else if (nDouble === 1 && nSingle === 1 && h === 1) {
-          tpsa += 13.97;
+          hit(13.97);
         } else if (nDouble === 1 && nSingle === 0 && h === 2) {
-          tpsa += 25.59;
+          hit(25.59);
         } else if (nSingle === 3 && h === 1) {
-          tpsa += 4.44;
+          hit(4.44);
         } else if (nSingle === 2 && h === 2) {
-          tpsa += 16.61;
+          hit(16.61);
         } else if (nSingle === 1 && h === 3) {
-          tpsa += 27.64;
+          hit(27.64);
         } else if (nbs.length === 0 && h === 4) {
-          tpsa += 35.25;
+          hit(36.50); // 铵离子
         }
       } else if (q === -1) {
-        if (nDouble === 1 && h === 0) tpsa += 12.36;
-        else if (nSingle === 2 && h === 0) tpsa += 12.03;
-        else if (nSingle === 1 && h === 1) tpsa += 26.02;
+        if (nDouble === 1 && h === 0) hit(22.30);        // 叠氮 / 重氮末端 N⁻（原来按 12.36 算）
+        else if (nSingle === 2 && h === 0) hit(14.10);
+        else if (nSingle === 1 && h === 1) hit(23.80);
+        else if (nbs.length === 0 && h === 2) hit(33.50); // 酰胺负离子 [NH2-]
       }
-      continue;
+    } else if (el === 'S' && includeSP) {
+      if (isAr) hit(nDouble === 1 ? 21.70 : 28.24);
+      else if (nDouble === 2 && nSingle === 2) hit(8.38);
+      else if (nDouble === 1 && nSingle === 2) hit(19.21);
+      else if (nDouble === 1 && nSingle === 0) hit(32.09);
+      else if (nSingle === 2 && h === 0) hit(25.30);
+      else if (nSingle === 1 && h === 1) hit(38.80);
+    } else if (el === 'P' && includeSP) {
+      if (nDouble === 1 && nSingle === 3 && h === 0) hit(9.81);
+      else if (nDouble === 1 && nSingle === 2 && h === 1) hit(23.47);
+      else if (nDouble === 1 && nSingle === 1 && h === 0) hit(34.14);
+      else if (nSingle === 3 && h === 0) hit(13.59);
     }
 
-    if (el === 'S' && includeSP) {
-      if (isAr) tpsa += nDouble === 1 ? 21.70 : 28.24;
-      else if (nDouble === 2 && nSingle === 2) tpsa += 8.38;
-      else if (nDouble === 1 && nSingle === 2) tpsa += 19.21;
-      else if (nDouble === 1 && nSingle === 0) tpsa += 32.09;
-      else if (nSingle === 2 && h === 0) tpsa += 25.30;
-      else if (nSingle === 1 && h === 1) tpsa += 38.80;
-    }
-
-    if (el === 'P' && includeSP) {
-      if (nDouble === 1 && nSingle === 3 && h === 0) tpsa += 9.81;
-      else if (nDouble === 1 && nSingle === 2 && h === 1) tpsa += 23.47;
-      else if (nDouble === 1 && nSingle === 1 && h === 0) tpsa += 34.14;
-      else if (nSingle === 3 && h === 0) tpsa += 13.59;
-    }
+    if (v == null) unmatched.push(i);
+    else tpsa += v;
   }
-  return d_round(tpsa, 2);
+  const value = d_round(tpsa, 2);
+  return details ? { tpsa: value, unmatched } : value;
 }
 
 const D_FG_META = {
@@ -316,7 +364,20 @@ const D_FG_META = {
   anhydride: { zh: '酸酐', en: 'carboxylic anhydride' },
   acyl_halide: { zh: '酰卤', en: 'acyl halide' },
   ester: { zh: '酯（或内酯）', en: 'ester / lactone' },
+  thioester: { zh: '硫酯', en: 'thioester' },
   amide: { zh: '酰胺（或内酰胺）', en: 'amide / lactam' },
+  urea: { zh: '脲（含环脲）', en: 'urea' },
+  carbamate: { zh: '氨基甲酸酯', en: 'carbamate' },
+  carbonate: { zh: '碳酸酯', en: 'carbonate' },
+  thioamide: { zh: '硫代酰胺', en: 'thioamide' },
+  amidine: { zh: '脒', en: 'amidine' },
+  guanidine: { zh: '胍', en: 'guanidine' },
+  isocyanate: { zh: '异氰酸酯基 –N=C=O', en: 'isocyanate' },
+  isothiocyanate: { zh: '异硫氰酸酯基 –N=C=S', en: 'isothiocyanate' },
+  ketene: { zh: '烯酮 C=C=O', en: 'ketene' },
+  carbon_dioxide: { zh: '二氧化碳 O=C=O', en: 'carbon dioxide' },
+  cumulated_carbonyl: { zh: '累积羰基 X=C=O', en: 'cumulated carbonyl' },
+  carbonyl: { zh: '羰基 C=O（未归入上列家族）', en: 'carbonyl (unassigned)' },
   aldehyde: { zh: '醛', en: 'aldehyde' },
   ketone: { zh: '酮', en: 'ketone' },
   conjugated_carbonyl: { zh: 'α,β-不饱和 / 共轭羰基', en: 'conjugated carbonyl' },
@@ -336,10 +397,13 @@ const D_FG_META = {
   amine_tertiary: { zh: '叔胺', en: 'tertiary amine' },
   quaternary_ammonium: { zh: '季铵离子', en: 'quaternary ammonium' },
   sulfonic_acid: { zh: '磺酸 / 磺酸根', en: 'sulfonic acid / sulfonate' },
+  sulfonamide: { zh: '磺酰胺', en: 'sulfonamide' },
   sulfone: { zh: '砜', en: 'sulfone' },
   sulfoxide: { zh: '亚砜', en: 'sulfoxide' },
+  sulfinic_acid: { zh: '亚磺酸 / 亚磺酸根', en: 'sulfinic acid / sulfinate' },
   thiol: { zh: '硫醇', en: 'thiol' },
   thioether: { zh: '硫醚', en: 'thioether' },
+  disulfide: { zh: '二硫键 S–S', en: 'disulfide' },
   phosphate: { zh: '磷酸 / 磷酸酯', en: 'phosphate' },
   aromatic_ring: { zh: '芳香环', en: 'aromatic ring' },
   alkene: { zh: '烯烃 C=C', en: 'alkene' },
@@ -371,6 +435,8 @@ export function detectFunctionalGroups(input) {
   // 已归属于复合官能团的氧/氮/卤素/硫/碳，防止下游重复匹配
   const usedO = new Set();
   const usedN = new Set();
+  // 硝基 / 叠氮上的氮：成键已经由那个基团交代完了，不能再被旁边的羰基认领成酰胺氮
+  const usedNCumul = new Set();
   const usedHal = new Set();
   const usedS = new Set();
   const usedP = new Set();
@@ -385,16 +451,30 @@ export function detectFunctionalGroups(input) {
     if (a.el === 'S') {
       const dblO = nbs.filter(nb => nb.el === 'O' && nb.order === 2);
       const sglO = nbs.filter(nb => nb.el === 'O' && nb.order === 1);
+      const amideN = nbs.filter(nb => nb.el === 'N' && nb.order === 1 && !usedN.has(nb.j));
       if (dblO.length === 2 && sglO.length >= 1) {
         usedS.add(i);
         dblO.forEach(x => usedO.add(x.j));
         sglO.forEach(x => usedO.add(x.j));
         push('sulfonic_acid', [i, ...dblO.map(x => x.j), ...sglO.map(x => x.j)]);
+      } else if (dblO.length === 2 && amideN.length >= 1) {
+        // 磺酰胺：以前砜那一支要求 S 的邻居只能是 C / O，所以 S(=O)(=O)N 一个硫基团都不报（OCB-09）。
+        // 这里的 N 记为已归属，下游不再把它当自由胺（磺酰胺的 N 几乎不显碱性）。
+        usedS.add(i);
+        dblO.forEach(x => usedO.add(x.j));
+        amideN.forEach(x => usedN.add(x.j));
+        push('sulfonamide', [i, ...dblO.map(x => x.j), ...amideN.map(x => x.j)]);
       } else if (dblO.length === 2 && nbs.every(nb => nb.el === 'C' || nb.el === 'O')) {
         usedS.add(i);
         dblO.forEach(x => usedO.add(x.j));
         push('sulfone', [i, ...dblO.map(x => x.j)]);
-      } else if (dblO.length === 1 && nbs.length === 3) {
+      } else if (dblO.length === 1 && sglO.length >= 1 && nbs.length === 3) {
+        // 亚磺酸 / 亚磺酸酯 S(=O)–O，不是亚砜（亚砜的另外两个取代基是碳）
+        usedS.add(i);
+        usedO.add(dblO[0].j);
+        sglO.forEach(x => usedO.add(x.j));
+        push('sulfinic_acid', [i, dblO[0].j, ...sglO.map(x => x.j)]);
+      } else if (dblO.length === 1 && nbs.length === 3 && nbs.every(nb => nb.el === 'C' || nb.el === 'O')) {
         usedS.add(i);
         usedO.add(dblO[0].j);
         push('sulfoxide', [i, dblO[0].j]);
@@ -419,12 +499,12 @@ export function detectFunctionalGroups(input) {
     const oDbl = nbs.filter(nb => nb.el === 'O' && nb.order === 2);
     const oNeg = nbs.filter(nb => nb.el === 'O' && nb.order === 1 && mol.atoms[nb.j].charge === -1 && env.heavyNbs[nb.j].length === 1);
     if ((a.charge === 1 && oDbl.length === 1 && oNeg.length === 1) || (a.charge === 0 && oDbl.length === 2)) {
-      usedN.add(i);
+      usedN.add(i); usedNCumul.add(i);
       [...oDbl, ...oNeg].forEach(x => usedO.add(x.j));
       push('nitro', [i, ...oDbl.map(x => x.j), ...oNeg.map(x => x.j)]);
     } else if (a.charge === 1 && nbs.length === 2 && nbs.every(nb => nb.el === 'N' && nb.order === 2)) {
-      usedN.add(i);
-      nbs.forEach(nb => usedN.add(nb.j));
+      usedN.add(i); usedNCumul.add(i);
+      nbs.forEach(nb => { usedN.add(nb.j); usedNCumul.add(nb.j); });
       push('azide', [i, ...nbs.map(x => x.j)]);
     }
   });
@@ -455,8 +535,10 @@ export function detectFunctionalGroups(input) {
 
     const others = nbs.filter(nb => nb.j !== dblO.j);
     const sglO = others.filter(nb => nb.el === 'O' && nb.order === 1 && !usedO.has(nb.j));
-    const sglN = others.filter(nb => nb.el === 'N' && nb.order === 1 && !usedN.has(nb.j));
+    const sglN = others.filter(nb => nb.el === 'N' && nb.order === 1 && !usedNCumul.has(nb.j));
     const sglHal = others.filter(nb => haloSet.has(nb.el) && nb.order === 1);
+    const sglS = others.filter(nb => nb.el === 'S' && nb.order === 1 && !usedS.has(nb.j));
+    const dblX = others.filter(nb => nb.order === 2); // 第二根双键：O=C=O、烯酮、异氰酸酯
     const h = env.totalH(cIdx);
 
     // 判断羰基碳是否连接共轭 C=C 或芳环
@@ -464,7 +546,23 @@ export function detectFunctionalGroups(input) {
       nb.el === 'C' && (arom.atomSet.has(nb.j) || env.heavyNbs[nb.j].some(x => x.j !== cIdx && x.el === 'C' && x.order === 2))
     );
 
-    if (sglO.length >= 1) {
+    // 分支顺序即优先级。以前最后一支是 else（“有 C=O 又不是前面几种就算酮”），于是 CO₂、烯酮、异氰酸酯、
+    // 硫酯都被报成酮（OCB-09）：现在酮这一支要求 C=O 以外的两个取代基都是碳，剩下的落到
+    // 累积羰基 / 硫酯 / 碳酸酯 / 氨基甲酸酯 / 脲 各自的 id，真的认不出来才报中性的 carbonyl。
+    if (dblX.length >= 1) {
+      const x = dblX[0];
+      if (x.el === 'O') { usedO.add(x.j); push('carbon_dioxide', [cIdx, dblO.j, x.j]); }
+      else if (x.el === 'N') { usedN.add(x.j); push('isocyanate', [cIdx, dblO.j, x.j]); }
+      else if (x.el === 'C') push('ketene', [cIdx, dblO.j, x.j]);
+      else push('cumulated_carbonyl', [cIdx, dblO.j, x.j]);
+    } else if (sglO.length >= 2) {
+      sglO.forEach(x => usedO.add(x.j));
+      push('carbonate', [cIdx, dblO.j, ...sglO.map(x => x.j)]);
+    } else if (sglO.length === 1 && sglN.length >= 1) {
+      usedO.add(sglO[0].j);
+      sglN.forEach(x => usedN.add(x.j));
+      push('carbamate', [cIdx, dblO.j, sglO[0].j, ...sglN.map(x => x.j)]);
+    } else if (sglO.length >= 1) {
       const o2 = sglO[0].j;
       const o2Heavy = env.heavyNbs[o2].length;
       if (mol.atoms[o2].charge === -1 && o2Heavy === 1) {
@@ -480,21 +578,51 @@ export function detectFunctionalGroups(input) {
       }
     } else if (sglHal.length >= 1) {
       usedHal.add(sglHal[0].j);
+      sglN.forEach(x => usedN.add(x.j)); // 氨基甲酰氯的 N 也已归属
       push('acyl_halide', [cIdx, dblO.j, sglHal[0].j]);
     } else if (sglN.length >= 1) {
       const nIdx = sglN[0].j;
-      usedN.add(nIdx);
-      const inRing = sssr(mol).some(r => r.includes(cIdx) && r.includes(nIdx));
-      push('amide', [cIdx, dblO.j, nIdx], inRing ? '内酰胺 lactam' : undefined);
+      sglN.forEach(x => usedN.add(x.j)); // 脲的两个 N 都要记（以前只记第一个，另一个被当成伯胺）
+      if (sglN.length >= 2) {
+        const inRing = sssr(mol).some(r => r.includes(cIdx) && sglN.some(x => r.includes(x.j)));
+        push('urea', [cIdx, dblO.j, ...sglN.map(x => x.j)], inRing ? '环脲（如乙内酰脲、巴比妥）' : undefined);
+      } else {
+        const inRing = sssr(mol).some(r => r.includes(cIdx) && r.includes(nIdx));
+        push('amide', [cIdx, dblO.j, nIdx], inRing ? '内酰胺 lactam' : undefined);
+      }
+    } else if (sglS.length >= 1) {
+      usedS.add(sglS[0].j);
+      push('thioester', [cIdx, dblO.j, sglS[0].j]);
     } else if (h >= 1) {
       push('aldehyde', [cIdx, dblO.j], conjNeighbor ? '共轭醛' : undefined);
-    } else {
+    } else if (others.length === 2 && others.every(nb => nb.el === 'C')) {
       const r4 = sssr(mol).find(r => r.includes(cIdx) && r.length <= 5);
       push('ketone', [cIdx, dblO.j], r4 ? `${r4.length}元环酮` : conjNeighbor ? '共轭酮' : undefined);
+    } else {
+      push('carbonyl', [cIdx, dblO.j]);
     }
 
     if (conjNeighbor && sglHal.length === 0) {
       push('conjugated_carbonyl', [cIdx, dblO.j, conjNeighbor.j]);
+    }
+  });
+
+  // 5b. 硫代羰基家族：异硫氰酸酯 N=C=S 与硫代酰胺 C(=S)N。以前这两类一个 id 都不报，
+  //     它们的 N 还会在第 9 步被当成自由胺（硫代乙酰胺因此多出一条伯胺的 N–H 谱带，OCB-09）。
+  mol.atoms.forEach((a, cIdx) => {
+    if (a.el !== 'C' || carbonylC.has(cIdx)) return;
+    const nbs = env.heavyNbs[cIdx];
+    const dblS = nbs.find(nb => nb.el === 'S' && nb.order === 2 && !usedS.has(nb.j));
+    if (!dblS) return;
+    const others = nbs.filter(nb => nb.j !== dblS.j);
+    const dblN = others.find(nb => nb.el === 'N' && nb.order === 2 && !usedNCumul.has(nb.j));
+    const sglN = others.filter(nb => nb.el === 'N' && nb.order === 1 && !usedNCumul.has(nb.j));
+    if (dblN) {
+      carbonylC.add(cIdx); usedS.add(dblS.j); usedN.add(dblN.j);
+      push('isothiocyanate', [cIdx, dblS.j, dblN.j]);
+    } else if (sglN.length >= 1) {
+      carbonylC.add(cIdx); usedS.add(dblS.j); sglN.forEach(x => usedN.add(x.j));
+      push('thioamide', [cIdx, dblS.j, ...sglN.map(x => x.j)]);
     }
   });
 
@@ -543,9 +671,16 @@ export function detectFunctionalGroups(input) {
 
   // 9. 剩余含氮：腈、肟、亚胺、芳胺、伯/仲/叔胺、季铵
   mol.atoms.forEach((a, i) => {
-    if (a.el !== 'N' || usedN.has(i) || arom.atomSet.has(i)) return;
+    if (a.el !== 'N' || arom.atomSet.has(i)) return;
     const nbs = env.heavyNbs[i];
     const h = env.totalH(i);
+    // 季铵离子只看电荷与配位，不受“已归属”影响：N⁺ 同时是氨基甲酸酯 / 酰胺的氮时，两个 id 都要报
+    if (a.charge === 1 && nbs.length === 4 && nbs.every(nb => nb.order === 1) && h === 0) {
+      usedN.add(i);
+      push('quaternary_ammonium', [i]);
+      return;
+    }
+    if (usedN.has(i)) return;
     const triC = nbs.find(nb => nb.el === 'C' && nb.order === 3);
     if (triC && nbs.length === 1) {
       usedN.add(i);
@@ -559,17 +694,24 @@ export function detectFunctionalGroups(input) {
         usedN.add(i); usedO.add(sglO.j);
         push('oxime', [dblC.j, i, sglO.j]);
       } else {
+        // C=N 的碳上还挂着单键 N 就是脒 / 胍（两个就是胍），那些 N 同样不是自由胺
+        const cN = env.heavyNbs[dblC.j].filter(x => x.j !== i && x.el === 'N' && x.order === 1 && !usedN.has(x.j));
         usedN.add(i);
-        push('imine', [dblC.j, i]);
+        if (cN.length >= 2) { cN.forEach(x => usedN.add(x.j)); push('guanidine', [dblC.j, i, ...cN.map(x => x.j)]); }
+        else if (cN.length === 1) { usedN.add(cN[0].j); push('amidine', [dblC.j, i, cN[0].j]); }
+        else push('imine', [dblC.j, i]);
       }
       return;
     }
-    if (a.charge === 1 && nbs.length === 4 && nbs.every(nb => nb.order === 1)) {
-      usedN.add(i);
-      push('quaternary_ammonium', [i]);
-      return;
-    }
-    if (a.charge === 0 && nbs.every(nb => nb.order === 1 && nb.el === 'C')) {
+    // 酰化 / 脒 / 硫代酰胺上的氮不是自由胺：孤对与 C=O / C=N / C=S 共轭（审计用的 SMARTS 也排除 N[#6]=[O,S,N]），
+    // 以前这些 N 照样报成伯 / 仲 / 叔胺，estimatePkaSites 还给它们一个脂肪胺的 pKaH（OCB-09）。
+    // 芳环里的 C=C / C=N 不算（凯库勒化后环键也是 2 级，但它们在 arom.bondSet 里）：2-氨基吡啶仍是芳胺。
+    if (nbs.some(nb => nb.el === 'C' && nb.order === 1 && env.heavyNbs[nb.j].some(x =>
+      x.j !== i && x.order === 2 && (x.el === 'O' || x.el === 'N' || x.el === 'S') && !arom.bondSet.has(d_bkey(nb.j, x.j))))) return;
+    // 胺的氮一定是三配位（重原子邻居 + 氢 = 3）。伯 / 仲 / 叔胺三支本来就各自数了配位，芳胺那一支却只看
+    // “有没有芳香邻居”，于是苯基氮宾 [N]c1ccccc1（只有一根 N–C，没有 N–H）被报成芳胺，estimatePkaSites
+    // 给它 ArNH₃⁺ 的 pKaH、predictIR 给它一条 3380 cm⁻¹ 的 N–H 伸缩带。
+    if (a.charge === 0 && nbs.length + h === 3 && nbs.every(nb => nb.order === 1 && nb.el === 'C')) {
       usedN.add(i);
       if (nbs.some(nb => arom.atomSet.has(nb.j))) push('aniline', [i, ...nbs.map(x => x.j)]);
       else if (nbs.length === 1 && h === 2) push('amine_primary', [i, nbs[0].j]);
@@ -578,13 +720,21 @@ export function detectFunctionalGroups(input) {
     }
   });
 
-  // 10. 硫醇 / 硫醚
+  // 10. 硫醇 / 硫醚 / 二硫键。二硫键以前两头各报一次硫醚（S₈ 报 8 个），现在每根 S–S 只报一次 disulfide（OCB-09）
+  for (const b of mol.bonds) {
+    if (b.order !== 1) continue;
+    const A = mol.atoms[b.a], B = mol.atoms[b.b];
+    if (A.el !== 'S' || B.el !== 'S' || usedS.has(b.a) || usedS.has(b.b)) continue;
+    if (arom.atomSet.has(b.a) || arom.atomSet.has(b.b)) continue;
+    push('disulfide', [b.a, b.b]);
+  }
   mol.atoms.forEach((a, i) => {
     if (a.el !== 'S' || usedS.has(i) || arom.atomSet.has(i) || a.charge !== 0) return;
     const nbs = env.heavyNbs[i];
     const h = env.totalH(i);
     if (nbs.length === 1 && nbs[0].order === 1 && h === 1) push('thiol', [nbs[0].j, i]);
-    else if (nbs.length === 2 && nbs.every(nb => nb.order === 1) && h === 0) push('thioether', [nbs[0].j, i, nbs[1].j]);
+    // 硫醚两边都要是非硫原子：S–S 已经按二硫键报过了
+    else if (nbs.length === 2 && nbs.every(nb => nb.order === 1 && nb.el !== 'S') && h === 0) push('thioether', [nbs[0].j, i, nbs[1].j]);
   });
 
   // 11. 烯烃、炔烃与卤代烃
@@ -645,11 +795,14 @@ export function predictIR(input) {
     add(lac ? 1770 : conj ? 1722 : 1740, lac ? '1735–1780 cm⁻¹' : conj ? '1715–1730 cm⁻¹' : '1735–1750 cm⁻¹', 'C=O 伸缩', '酯 / 内酯', '强尖峰');
     add(1200, '1050–1300 cm⁻¹', 'C–O 伸缩（两峰）', '酯', '强峰');
   }
-  if (byId.has('amide')) {
-    add(1660, '1630–1690 cm⁻¹', '酰胺 I 带（C=O 伸缩）', '酰胺', '强峰（氮孤对共轭明显降低波数）');
+  // 酰胺 / 脲 / 氨基甲酸酯共用酰胺 I 带与 N–H（脲与氨基甲酸酯以前也报成 amide，拆出独立 id 后谱带照旧给）
+  const amideLike = fgs.filter(g => g.id === 'amide' || g.id === 'urea' || g.id === 'carbamate');
+  if (amideLike.length) {
+    add(1660, '1630–1690 cm⁻¹', '酰胺 I 带（C=O 伸缩）', '酰胺 / 脲 / 氨基甲酸酯', '强峰（氮孤对共轭明显降低波数）');
     const env = d_env(mol);
-    const hasNH2 = byId.get('amide').atoms.some(a => env.totalH(a[2]) === 2);
-    const hasNH = byId.get('amide').atoms.some(a => env.totalH(a[2]) === 1);
+    const amideNs = amideLike.flatMap(g => g.atoms.flat()).filter(i => mol.atoms[i].el === 'N');
+    const hasNH2 = amideNs.some(i => env.totalH(i) === 2);
+    const hasNH = amideNs.some(i => env.totalH(i) === 1);
     if (hasNH2) add(3350, '3180–3500 cm⁻¹', 'N–H 伸缩', '伯酰胺', '双峰');
     else if (hasNH) add(3300, '3250–3450 cm⁻¹', 'N–H 伸缩', '仲酰胺', '单峰');
   }
@@ -780,35 +933,64 @@ function d_wlColors(mol, env) {
   return { heavy, toHIdx, colors, colorOfAtom };
 }
 
-// 潜在手性中心与顺反 E/Z 双键（纯拓扑对称性判定）
+// 潜在手性中心与顺反 E/Z 双键（纯拓扑对称性判定）。
+// OCB-10：以前只看中性 sp3 碳、双键只看 C=C，于是整类真实的立体中心都漏掉——
+//   · 亚砜 / 亚砜亚胺的 S、膦酰 / 磷酰胺的 P、季铵的 N⁺、硅与砷中心（审计里 141 个 P、65 个 N、44 个 S、8 个 Si、5 个 As）；
+//   · C=N、N=N 的几何（肟、腙、偶氮；审计里 222 处 E/Z 分歧中 207 处是漏判）；
+//   · SMILES 里明写了 @ / @@ 的原子（分子图不存立体化学，但至少要列出来，见 stereoIgnored / OCF-B1）。
+// 仍然不判的是“只由环的几何打破对称”的桥环碳（降冰片烷、金刚烷、立方烷、肌醇的桥头碳）：
+// 它们的两条环支路在构造上完全等价，WL 颜色分不开，要靠环几何才判得出，见 note 与 ringDependentNote。
 export function stereocenters(input) {
   const mol = d_asMol(input);
   const env = d_env(mol);
   const hyb = hybridization(mol);
   const wl = d_wlColors(mol, env);
   const small = new Set(sssr(mol).filter(r => r.length <= 7).map(r => r.map((u, k) => d_bkey(u, r[(k + 1) % r.length]))).flat());
+  const ringCount = new Array(mol.atoms.length).fill(0);
+  for (const r of sssr(mol)) for (const u of r) ringCount[u]++;
 
   const chiralCandidates = [];
   mol.atoms.forEach((a, i) => {
-    if (a.el !== 'C' || hyb[i] !== 'sp3' || a.charge !== 0) return;
+    if (a.el === 'H' || hyb[i] !== 'sp3') return;
+    const e = atomElectrons(mol, i);
+    if (e.metal || e.unpaired) return;
+    const g = ELEMENTS[a.el]?.group;
+    if (!(g >= 14 && g <= 16)) return; // C/Si/Ge/Sn、N/P/As、S/Se：会形成四面体中心的几族
     const h = env.totalH(i);
-    if (h > 1) return;
     const heavy = env.heavyNbs[i];
-    if (heavy.length + h !== 4) return;
+    const sigma = heavy.length + h;
+    const lp = e.lonePairs || 0;
+    if (h > 1) return; // 两个氢分不开
+    let ok = false;
+    if (sigma === 4 && lp === 0) ok = true; // 四面体：碳、季铵 N⁺、四取代的 P / S / Si
+    else if (sigma === 3 && lp === 1 && h === 0) {
+      // 三配位 + 一对孤对（孤对算第四个基团）：亚砜、硫亚胺、次膦酸酯、膦。
+      // 氮只在桥头 / 稠环（在两个以上的环里，翻转被锁住）时才算，普通胺在室温下快速翻转。
+      ok = a.el === 'N' ? ringCount[i] >= 2 : true;
+    }
+    if (!ok) return;
     const cols = new Set(heavy.map(nb => wl.colorOfAtom(nb.j)));
     if (cols.size === heavy.length) chiralCandidates.push(i);
   });
+  // SMILES 里明写了手性的原子一律列出（即使拓扑上看不出区别，例如只靠同位素区分的 C[C@H]([2H])O）
+  const specifiedAtoms = (mol.stereoMarks?.atoms || []).slice();
+  for (const i of specifiedAtoms) if (!chiralCandidates.includes(i)) chiralCandidates.push(i);
+  chiralCandidates.sort((x, y) => x - y);
 
   const ezCandidates = [];
   for (const b of mol.bonds) {
     if (b.order !== 2 || b.aromatic || small.has(d_bkey(b.a, b.b))) continue;
     const A = mol.atoms[b.a], B = mol.atoms[b.b];
-    if (A.el !== 'C' || B.el !== 'C') continue;
+    const grp = el => ELEMENTS[el]?.group;
+    if (!(grp(A.el) >= 14 && grp(A.el) <= 15 && grp(B.el) >= 14 && grp(B.el) <= 15)) continue;
     const sideDistinct = (u, other) => {
       const h = env.totalH(u);
       const others = env.heavyNbs[u].filter(nb => nb.j !== other);
-      if (others.length + h !== 2) return false;
+      const lp = atomElectrons(mol, u).lonePairs || 0;
+      // 取代基要正好两个，孤对也算一个（C=N–R、N=N 的顺反就是取代基与孤对的相对位置）
+      if (others.length + h + lp !== 2) return false;
       if (h === 2) return false;
+      if (lp >= 1) return others.length + h === 1;
       if (h === 1) return others.length === 1;
       return wl.colorOfAtom(others[0].j) !== wl.colorOfAtom(others[1].j);
     };
@@ -818,8 +1000,12 @@ export function stereocenters(input) {
   return {
     chiralCandidates,
     ezCandidates,
+    ...(specifiedAtoms.length ? { specifiedAtoms } : {}),
     totalStereocenters: chiralCandidates.length + ezCandidates.length,
-    note: '基于拓扑等价类（Weisfeiler–Lehman）判定潜在四面体手性中心与非小环 E/Z 双键（不含 SMILES @/\\ 手性指定解析）。',
+    note: '基于拓扑等价类（Weisfeiler–Lehman）判定潜在立体中心：四面体中心（碳、季铵 N⁺、四取代 P / S / Si）、'
+      + '三配位 + 孤对的亚砜 / 膦 / 桥头 N，以及非小环的 C=C / C=N / N=N 顺反双键。'
+      + 'SMILES 里写了 @ / @@ 的原子一律列入（specifiedAtoms），但分子图不保存构型（stereoIgnored），这里只说“哪里可能有立体化学”，不给 R/S 与 E/Z。'
+      + '只由环几何打破对称的桥头碳（降冰片烷、金刚烷、肌醇）不计入。',
   };
 }
 
@@ -835,7 +1021,8 @@ export function descriptors(input) {
   const ir = predictIR(mol);
   const pka = estimatePkaSites(mol);
   const stereo = stereocenters(mol);
-  const tpsa = ertlTPSA(mol);
+  // tpsaUnmatched：Ertl 表里查不到环境、因此按 0 计的 N / O 原子序号（OCB-08）。空数组表示整个分子都查得到。
+  const { tpsa, unmatched: tpsaUnmatched } = ertlTPSA(mol, { details: true });
 
   let heavyAtoms = 0, carbonCount = 0, sp3Carbons = 0, hbd = 0, hba = 0;
   mol.atoms.forEach((at, i) => {
@@ -851,10 +1038,16 @@ export function descriptors(input) {
     }
   });
 
-  // 酰胺 C-N 键集合（部分双键性质，不计入可旋转键）
+  // 酰胺型 C–N 键集合（部分双键性质，不计入可旋转键）。按分子图直接判，不再依赖官能团 id：
+  // 酰胺、脲（两根 C–N 都算）、氨基甲酸酯、硫代酰胺都是 N 的孤对与 C=O / C=S 共轭的同一回事（OCB-09 顺带）。
   const amideCN = new Set();
-  for (const g of fgs) if (g.id === 'amide') for (const [cIdx, , nIdx] of g.atoms) {
-    amideCN.add(d_bkey(cIdx, nIdx));
+  for (const b of mol.bonds) {
+    if (b.order !== 1) continue;
+    const A = mol.atoms[b.a], B = mol.atoms[b.b];
+    const c = A.el === 'C' && B.el === 'N' ? b.a : B.el === 'C' && A.el === 'N' ? b.b : null;
+    if (c == null) continue;
+    const n = c === b.a ? b.b : b.a;
+    if (env.heavyNbs[c].some(x => x.j !== n && x.order === 2 && (x.el === 'O' || x.el === 'S') && !arom.bondSet.has(d_bkey(c, x.j)))) amideCN.add(d_bkey(b.a, b.b));
   }
   const ringBondSet = new Set();
   for (const r of rings) for (let k = 0; k < r.length; k++) ringBondSet.add(d_bkey(r[k], r[(k + 1) % r.length]));
@@ -887,6 +1080,8 @@ export function descriptors(input) {
     hba,
     rotatableBonds,
     tpsa,
+    tpsaUnmatched,
+    ...(tpsaUnmatched.length ? { tpsaNote: `有 ${tpsaUnmatched.length} 个 N / O 原子（序号 ${tpsaUnmatched.join('、')}）的环境不在 Ertl 表里，按 0 计，所以 TPSA ${tpsa} Å² 偏小。` } : {}),
     lipinski: {
       mwOk: a.molecularWeight <= 500,
       hbdOk: hbd <= 5,

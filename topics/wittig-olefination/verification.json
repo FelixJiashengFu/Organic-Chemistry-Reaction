@@ -1,0 +1,302 @@
+{
+  "ok": true,
+  "summary": {
+    "total": 25,
+    "passed": 25,
+    "errors": 0,
+    "warnings": 0,
+    "skipped": 0
+  },
+  "coverage": {
+    "complete": true,
+    "steps": [
+      {
+        "from": 1,
+        "to": 2,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      },
+      {
+        "from": 2,
+        "to": 3,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      },
+      {
+        "from": 3,
+        "to": 4,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      },
+      {
+        "from": 4,
+        "to": 5,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      }
+    ],
+    "skipped": [],
+    "stereo": "none"
+  },
+  "checks": [
+    {
+      "name": "物种 pph3 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C18H15P，价层与电荷无误",
+      "frame": 0
+    },
+    {
+      "name": "物种 mebr 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "CH3Br，价层与电荷无误",
+      "frame": 0
+    },
+    {
+      "name": "箭头 1 出发的电子",
+      "ok": true,
+      "level": "pass",
+      "detail": "pph3:2（P）有 2 个非键电子",
+      "frame": 0
+    },
+    {
+      "name": "箭头 2 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "mebr:1–mebr:6 键存在",
+      "frame": 0
+    },
+    {
+      "name": "物种 salt 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C19H18P+，价层与电荷无误",
+      "frame": 1
+    },
+    {
+      "name": "物种 buli 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C4H9−，价层与电荷无误",
+      "frame": 1
+    },
+    {
+      "name": "箭头 1 出发的电子",
+      "ok": true,
+      "level": "pass",
+      "detail": "buli:7（C）有 2 个非键电子",
+      "frame": 1
+    },
+    {
+      "name": "箭头 2 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "salt:5–salt:1 键存在",
+      "frame": 1
+    },
+    {
+      "name": "物种 yl 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C19H17P，价层与电荷无误",
+      "frame": 2
+    },
+    {
+      "name": "物种 ald 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C7H6O，价层与电荷无误",
+      "frame": 2
+    },
+    {
+      "name": "箭头 1 出发的电子",
+      "ok": true,
+      "level": "pass",
+      "detail": "yl:1（C）有 2 个非键电子",
+      "frame": 2
+    },
+    {
+      "name": "箭头 2 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "ald:3–ald:4 键存在",
+      "frame": 2
+    },
+    {
+      "name": "物种 oxa 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C26H23OP，价层与电荷无误",
+      "frame": 3
+    },
+    {
+      "name": "箭头 1 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "oxa:2–oxa:1 键存在",
+      "frame": 3
+    },
+    {
+      "name": "箭头 2 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "oxa:3–oxa:4 键存在",
+      "frame": 3
+    },
+    {
+      "name": "物种 sty 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C8H8，价层与电荷无误",
+      "frame": 4
+    },
+    {
+      "name": "物种 opph3 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C18H15OP，价层与电荷无误",
+      "frame": 4
+    },
+    {
+      "name": "第 1 → 2 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C23H27BrLiP，电荷 0，电子 218",
+      "frame": 1
+    },
+    {
+      "name": "第 1 → 2 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "键级变化与箭头一致：C1–P2 +1；电子对去向一致：P2 -2；没有编号的部分也对得上",
+      "frame": 0
+    },
+    {
+      "name": "第 2 → 3 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C30H33BrLiOP，电荷 0，电子 274",
+      "frame": 2
+    },
+    {
+      "name": "第 2 → 3 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "映射原子之间没有键级变化；电子对去向一致：C1 +2；没有编号的部分也对得上",
+      "frame": 1
+    },
+    {
+      "name": "第 3 → 4 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C26H23BrLiOP，电荷 0，电子 240",
+      "frame": 3
+    },
+    {
+      "name": "第 3 → 4 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "键级变化与箭头一致：C1–C3 +1，C3–O4 -1，P2–O4 +1；电子对去向一致：C1 -2；没有编号的部分也对得上",
+      "frame": 2
+    },
+    {
+      "name": "第 4 → 5 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C26H23BrLiOP，电荷 0，电子 240",
+      "frame": 4
+    },
+    {
+      "name": "第 4 → 5 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "键级变化与箭头一致：C1–P2 -1，C1–C3 +1，C3–O4 -1，P2–O4 +1；映射原子的非键电子都没变；没有编号的部分也对得上",
+      "frame": 3
+    }
+  ],
+  "frames": [
+    {
+      "title": "三苯基膦的 SN2：制备鏻盐",
+      "species": [
+        {
+          "id": "pph3",
+          "display": "C18H15P"
+        },
+        {
+          "id": "mebr",
+          "display": "CH3Br"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "去质子，生成叶立德",
+      "species": [
+        {
+          "id": "salt",
+          "display": "C19H18P+"
+        },
+        {
+          "id": "buli",
+          "display": "C4H9−"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "[2+2] 环加成，形成氧磷杂四元环",
+      "species": [
+        {
+          "id": "yl",
+          "display": "C19H17P"
+        },
+        {
+          "id": "ald",
+          "display": "C7H6O"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "逆 [2+2]，放出烯烃",
+      "species": [
+        {
+          "id": "oxa",
+          "display": "C26H23OP"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "产物：苯乙烯 + 三苯基氧膦",
+      "species": [
+        {
+          "id": "sty",
+          "display": "C8H8"
+        },
+        {
+          "id": "opph3",
+          "display": "C18H15OP"
+        }
+      ],
+      "error": null
+    }
+  ]
+}

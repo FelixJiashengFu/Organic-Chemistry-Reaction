@@ -1,0 +1,176 @@
+{
+  "id": "cannizzaro-reaction",
+  "title": "Cannizzaro 歧化：2 苯甲醛 + HO⁻ → 苯甲酸根 + 苯甲醇",
+  "title_en": "Cannizzaro reaction: 2 benzaldehyde + hydroxide → benzoate + benzyl alcohol",
+  "summary": "没有 α-H 的醛在浓碱中自身氧化还原：一分子失去负氢成为羧酸根，另一分子得到负氢成为醇。**H1**（琥珀圈）带着一对电子从 **C2**（紫圈）直接转移到 **C5**（青圈），不经过溶剂。",
+  "highlight": {
+    "1": "amber",
+    "2": "purple",
+    "5": "teal"
+  },
+  "frames": [
+    {
+      "title": "氢氧根加到羰基上",
+      "layer": "literature",
+      "caption": "O4 的孤对电子进攻 C2，C2=O3 的 π 电子移到 O3，生成四面体加合物。这一步快而可逆。",
+      "species": [
+        {
+          "id": "oh",
+          "smiles": "[H:6][O-:4]",
+          "label": "HO⁻"
+        },
+        {
+          "id": "a1",
+          "smiles": "[H:1][C:2](=[O:3])c1ccccc1",
+          "label": "苯甲醛（供氢）"
+        },
+        {
+          "id": "a2",
+          "smiles": "[CH:5](=[O:8])c1ccccc1",
+          "label": "苯甲醛（受氢）"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "oh:4",
+          "to": "a1:2"
+        },
+        {
+          "from": [
+            "a1:2",
+            "a1:3"
+          ],
+          "to": "a1:3"
+        }
+      ]
+    },
+    {
+      "title": "负氢转移（决速步）",
+      "layer": "literature",
+      "caption": "O3 的电子回推重建 C=O，C2–H1 键的电子对由 H1 端与 C5 成键，C5=O8 的 π 电子移到 O8。H⁻ 从不以游离形式存在。碱很浓时，加合物会再失去一个质子成为双负离子，它给出负氢更快；这里画单负离子。",
+      "species": [
+        {
+          "id": "tet",
+          "smiles": "[H:1][C:2]([O-:3])([O:4][H:6])c1ccccc1",
+          "label": "四面体加合物"
+        },
+        {
+          "id": "a2",
+          "smiles": "[CH:5](=[O:8])c1ccccc1",
+          "label": "苯甲醛"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "tet:3",
+          "to": [
+            "tet:3",
+            "tet:2"
+          ]
+        },
+        {
+          "from": [
+            "tet:2",
+            "tet:1"
+          ],
+          "to": [
+            "tet:1",
+            "a2:5"
+          ]
+        },
+        {
+          "from": [
+            "a2:5",
+            "a2:8"
+          ],
+          "to": "a2:8"
+        }
+      ]
+    },
+    {
+      "title": "质子转移",
+      "layer": "literature",
+      "caption": "苯甲醇负离子的 O8 夺走苯甲酸的 H6。羧酸（pKa 约 4）比醇（约 15）酸得多，这一步几乎不可逆，推动整个反应。",
+      "species": [
+        {
+          "id": "acid",
+          "smiles": "[O:3]=[C:2]([O:4][H:6])c1ccccc1",
+          "label": "苯甲酸",
+          "flipX": true
+        },
+        {
+          "id": "alk",
+          "smiles": "[H:1][CH:5]([O-:8])c1ccccc1",
+          "label": "苯甲醇负离子"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "alk:8",
+          "to": "acid:6"
+        },
+        {
+          "from": [
+            "acid:6",
+            "acid:4"
+          ],
+          "to": "acid:4"
+        }
+      ]
+    },
+    {
+      "title": "产物：苯甲酸根 + 苯甲醇",
+      "layer": "exact",
+      "caption": "净反应 2 C₆H₅CHO + HO⁻ → C₆H₅COO⁻ + C₆H₅CH₂OH。一半的醛被氧化，一半被还原，所以每种产物的理论产率（按醛计）最高 50%。酸化后得到苯甲酸。",
+      "species": [
+        {
+          "id": "bzo",
+          "smiles": "[O:3]=[C:2]([O-:4])c1ccccc1",
+          "label": "苯甲酸根"
+        },
+        {
+          "id": "roh",
+          "smiles": "[H:1][CH:5]([O:8][H:6])c1ccccc1",
+          "label": "苯甲醇 benzyl alcohol"
+        }
+      ]
+    }
+  ],
+  "notes": "**同位素证据**：在 D₂O 中反应，苯甲醇的 CH₂ 上不含 D，说明转移的氢来自另一分子醛的 C–H，而不是溶剂（Fredenhagen 与 Bonhoeffer，1937）。\n**适用范围**：醛不能有 α-H，否则羟醛缩合快得多。\n**交叉 Cannizzaro**：加入过量甲醛，甲醛优先被氧化成甲酸根，另一种醛几乎全部被还原成醇。",
+  "glossary": [
+    {
+      "zh": "歧化",
+      "en": "disproportionation"
+    },
+    {
+      "zh": "负氢转移",
+      "en": "hydride transfer"
+    },
+    {
+      "zh": "四面体加合物",
+      "en": "tetrahedral adduct"
+    },
+    {
+      "zh": "α-氢",
+      "en": "α-hydrogen"
+    },
+    {
+      "zh": "同位素标记",
+      "en": "isotopic labelling"
+    }
+  ],
+  "references": [
+    {
+      "text": "S. Cannizzaro, Ueber den der Benzoësäure entsprechenden Alkohol. Justus Liebigs Ann. Chem. 1853, 88, 129–130.",
+      "url": "https://doi.org/10.1002/jlac.18530880114"
+    },
+    {
+      "text": "H. Fredenhagen, K. F. Bonhoeffer, Untersuchungen über die Cannizzarosche Reaktion in schwerem Wasser. Z. Phys. Chem. 1937, 181A, 379–391.",
+      "url": "https://doi.org/10.1515/zpch-1937-18138"
+    },
+    {
+      "text": "C. G. Swain, A. L. Powell, W. A. Sheppard, C. R. Morgan, Mechanism of the Cannizzaro reaction. J. Am. Chem. Soc. 1979, 101, 3576–3583.",
+      "url": "https://doi.org/10.1021/ja00507a023"
+    }
+  ]
+}

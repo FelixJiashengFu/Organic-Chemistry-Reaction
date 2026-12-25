@@ -44,7 +44,7 @@ function stdioClient(env = {}, nodeArgs = []) {
     stderr: () => err,
     tool: async (name, args) => (await call('tools/call', { name, arguments: args })).result,
     note: method => send({ jsonrpc: '2.0', method }),
-    // 发一条（可能不合规的）消息，再跟一个 ping 作记号；处理是按顺序的，记号之前收到的就是这条消息的全部回应
+    // 发一条（可能不合规的）消息，再跟一个 ping 作记号；除工具调用外都按顺序处理，记号之前收到的就是这条消息的全部回应
     probe: async x => {
       const start = msgs.length, mark = 'mark-' + ++id;
       send(x);
@@ -579,9 +579,10 @@ test('stdio：stdin 关闭后先把输出写完再退出（管道读得慢也不
   const code = await closed;
   assert.equal(code, 0);
   const lines = out.trim().split('\n').map(l => JSON.parse(l));
-  assert.deepEqual(lines.map(m => m.id), [1, 2, 3]);
+  // 工具调用不再挡住后面的消息：ping 先答（v2.5.0 起，见 mcp/README.md “并发”），页面照样完整写出
+  assert.deepEqual(lines.map(m => m.id), [1, 3, 2]);
   assert.ok(out.length > 65536, `输出只有 ${out.length} 字节`);
-  assert.match(lines[1].result.content.at(-1).text, /<\/html>\s*$/);
+  assert.match(lines[2].result.content.at(-1).text, /<\/html>\s*$/);
 });
 
 // ═════════ JSON-RPC 边界 ═════════

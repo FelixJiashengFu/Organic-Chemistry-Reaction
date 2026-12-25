@@ -1,6 +1,6 @@
 {
   "name": "organic-chemistry-graph",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "private": true,
   "license": "AGPL-3.0-only AND CC-BY-SA-4.0",
   "type": "module",
@@ -11,7 +11,7 @@
   },
   "scripts": {
     "sync": "node tools/sync.mjs",
-    "test": "node tools/sync.mjs --check && node --test tests/core.test.mjs tests/descriptors.test.mjs tests/mechanism.test.mjs tests/render.test.mjs tests/mcp.test.mjs tests/tools.test.mjs tests/cdxml.test.mjs tests/app.test.mjs tests/online.test.mjs tests/i18n.test.mjs tests/nvkchem.test.mjs tests/nvkchem-page.test.mjs tests/stereo.test.mjs tests/pypi.test.mjs tests/research.test.mjs",
+    "test": "node tools/sync.mjs --check && node --test tests/core.test.mjs tests/descriptors.test.mjs tests/mechanism.test.mjs tests/render.test.mjs tests/mcp.test.mjs tests/tools.test.mjs tests/cdxml.test.mjs tests/app.test.mjs tests/online.test.mjs tests/i18n.test.mjs tests/nvkchem.test.mjs tests/nvkchem-page.test.mjs tests/stereo.test.mjs tests/pypi.test.mjs tests/research.test.mjs tests/cli-commands.test.mjs tests/cli-stereo.test.mjs tests/mcp-protocol.test.mjs tests/mcp-steps.test.mjs tests/mcp-tools.test.mjs tests/modules-balance.test.mjs tests/modules-molfile.test.mjs tests/modules-suggest.test.mjs tests/perception-aromatic.test.mjs tests/perception-elements.test.mjs tests/perception-groups.test.mjs tests/perception-hybridization.test.mjs tests/perception-kekule.test.mjs tests/perception-stereo-flag.test.mjs tests/perception-stereocenters.test.mjs tests/perception-tpsa.test.mjs tests/python-api.test.mjs tests/python-batch.test.mjs tests/rdkit-parity.test.mjs tests/topics-catalog.test.mjs tests/verifier-drawing.test.mjs tests/verifier-ledger.test.mjs",
     "build:fischer": "node skills/organic-chemistry-graph/scripts/ochem.mjs page topics/fischer-esterification/spec.json -o topics/fischer-esterification/index.html --home ../../index.html && node skills/organic-chemistry-graph/scripts/ochem.mjs verify topics/fischer-esterification/spec.json -o topics/fischer-esterification/verification.json",
     "build:topics": "node tools/build-topics.mjs",
     "build:topics:nvkchem": "node tools/build-topics.mjs --nvkchem",

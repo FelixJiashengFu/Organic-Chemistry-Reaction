@@ -1,0 +1,258 @@
+{
+  "ok": true,
+  "summary": {
+    "total": 21,
+    "passed": 21,
+    "errors": 0,
+    "warnings": 0,
+    "skipped": 0
+  },
+  "coverage": {
+    "complete": true,
+    "steps": [
+      {
+        "from": 1,
+        "to": 2,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      },
+      {
+        "from": 2,
+        "to": 3,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      },
+      {
+        "from": 3,
+        "to": 4,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      }
+    ],
+    "skipped": [],
+    "stereo": "none"
+  },
+  "checks": [
+    {
+      "name": "物种 rmg 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "CH3BrMg，价层与电荷无误",
+      "frame": 0
+    },
+    {
+      "name": "物种 ald 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C7H6O，价层与电荷无误",
+      "frame": 0
+    },
+    {
+      "name": "箭头 1 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "rmg:1–rmg:2 键存在",
+      "frame": 0
+    },
+    {
+      "name": "箭头 2 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "ald:3–ald:4 键存在",
+      "frame": 0
+    },
+    {
+      "name": "物种 mg 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "BrMg+，价层与电荷无误",
+      "frame": 1
+    },
+    {
+      "name": "物种 alk 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C8H9O−，价层与电荷无误",
+      "frame": 1
+    },
+    {
+      "name": "箭头 1 出发的电子",
+      "ok": true,
+      "level": "pass",
+      "detail": "alk:4（O）有 6 个非键电子",
+      "frame": 1
+    },
+    {
+      "name": "物种 omg 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C8H9BrMgO，价层与电荷无误",
+      "frame": 2
+    },
+    {
+      "name": "物种 h3o 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "H3O+，价层与电荷无误",
+      "frame": 2
+    },
+    {
+      "name": "箭头 1 出发的电子",
+      "ok": true,
+      "level": "pass",
+      "detail": "omg:4（O）有 4 个非键电子",
+      "frame": 2
+    },
+    {
+      "name": "箭头 2 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "h3o:5–h3o:6 键存在",
+      "frame": 2
+    },
+    {
+      "name": "箭头 3 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "omg:4–omg:2 键存在",
+      "frame": 2
+    },
+    {
+      "name": "物种 roh 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C8H10O，价层与电荷无误",
+      "frame": 3
+    },
+    {
+      "name": "物种 w 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "H2O，价层与电荷无误",
+      "frame": 3
+    },
+    {
+      "name": "物种 mg 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "BrMg+，价层与电荷无误",
+      "frame": 3
+    },
+    {
+      "name": "第 1 → 2 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C8H9BrMgO，电荷 0，电子 112",
+      "frame": 1
+    },
+    {
+      "name": "第 1 → 2 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "键级变化与箭头一致：C1–Mg2 -1，C1–C3 +1，C3–O4 -1；电子对去向一致：O4 +2；没有编号的部分也对得上",
+      "frame": 0
+    },
+    {
+      "name": "第 2 → 3 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C8H12BrMgO2，电荷 1，电子 122",
+      "frame": 2
+    },
+    {
+      "name": "第 2 → 3 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "键级变化与箭头一致：Mg2–O4 +1；电子对去向一致：O4 -2；没有编号的部分也对得上",
+      "frame": 1
+    },
+    {
+      "name": "第 3 → 4 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C8H12BrMgO2，电荷 1，电子 122",
+      "frame": 3
+    },
+    {
+      "name": "第 3 → 4 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "键级变化与箭头一致：O4–H5 +1，H5–O6 -1，Mg2–O4 -1；电子对去向一致：O6 +2；没有编号的部分也对得上",
+      "frame": 2
+    }
+  ],
+  "frames": [
+    {
+      "title": "碳亲核试剂加到羰基上",
+      "species": [
+        {
+          "id": "rmg",
+          "display": "CH3BrMg"
+        },
+        {
+          "id": "ald",
+          "display": "C7H6O"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "烷氧基与镁结合",
+      "species": [
+        {
+          "id": "mg",
+          "display": "BrMg+"
+        },
+        {
+          "id": "alk",
+          "display": "C8H9O−"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "加酸水后处理",
+      "species": [
+        {
+          "id": "omg",
+          "display": "C8H9BrMgO"
+        },
+        {
+          "id": "h3o",
+          "display": "H3O+"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "产物：1-苯基乙醇（外消旋）",
+      "species": [
+        {
+          "id": "roh",
+          "display": "C8H10O"
+        },
+        {
+          "id": "w",
+          "display": "H2O"
+        },
+        {
+          "id": "mg",
+          "display": "BrMg+"
+        }
+      ],
+      "error": null
+    }
+  ]
+}

@@ -1,0 +1,166 @@
+{
+  "id": "epoxide-opening-acid",
+  "title": "环氧化物的酸性开环：2,2-二甲基环氧乙烷 + 甲醇",
+  "title_en": "Acid-catalysed epoxide opening: 2,2-dimethyloxirane + methanol → 2-methoxy-2-methylpropan-1-ol",
+  "summary": "环氧质子化后，甲醇 O6（青圈）进攻取代 **较多** 的 **C1**（紫圈）：这里的 C–O 键在过渡态中拉得更长，正电荷更多落在三级碳上。酸性与碱性条件的区域选择相反。",
+  "highlight": {
+    "1": "purple",
+    "3": "amber",
+    "6": "teal"
+  },
+  "frames": [
+    {
+      "title": "环氧氧质子化",
+      "layer": "literature",
+      "caption": "O3 用孤对电子从质子化的甲醇（CH₃OH₂⁺，由少量强酸产生）夺取 H4。质子化后的环氧既有环张力，又有好的离去基团。",
+      "species": [
+        {
+          "id": "epo",
+          "smiles": "C[C:1]1(C)[CH2:2][O:3]1",
+          "label": "2,2-二甲基环氧乙烷"
+        },
+        {
+          "id": "acid",
+          "smiles": "C[OH+:5][H:4]",
+          "label": "质子化的甲醇"
+        },
+        {
+          "id": "nuc",
+          "smiles": "C[O:6][H:7]",
+          "label": "甲醇（亲核试剂）"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "epo:3",
+          "to": "acid:4"
+        },
+        {
+          "from": [
+            "acid:4",
+            "acid:5"
+          ],
+          "to": "acid:5"
+        }
+      ]
+    },
+    {
+      "title": "甲醇从背面进攻三级碳",
+      "layer": "literature",
+      "caption": "O6 的孤对电子与 C1 成键，C1–O3 键的电子对随 O3 离开。这一步介于 SN1 与 SN2 之间：键的断裂走在前面，所以选三级碳；C–O 键没有完全断开，所以仍从离去氧的背面进攻。",
+      "species": [
+        {
+          "id": "nuc",
+          "smiles": "C[O:6][H:7]",
+          "label": "甲醇",
+          "flipY": true
+        },
+        {
+          "id": "epoH",
+          "smiles": "C[C:1]1(C)[CH2:2][O+:3]1[H:4]",
+          "label": "质子化的环氧化物"
+        },
+        {
+          "id": "base",
+          "smiles": "C[OH:5]",
+          "label": "甲醇"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "nuc:6",
+          "to": "epoH:1"
+        },
+        {
+          "from": [
+            "epoH:1",
+            "epoH:3"
+          ],
+          "to": "epoH:3"
+        }
+      ]
+    },
+    {
+      "title": "氧鎓去质子，再生酸",
+      "layer": "literature",
+      "caption": "另一分子甲醇夺走 H7，O6–H7 键的电子留给 O6，质子化的甲醇再生。",
+      "species": [
+        {
+          "id": "base",
+          "smiles": "C[OH:5]",
+          "label": "甲醇",
+          "flipX": false
+        },
+        {
+          "id": "ox",
+          "smiles": "C[C:1](C)([O+:6](C)[H:7])[CH2:2][O:3][H:4]",
+          "label": "氧鎓离子"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "base:5",
+          "to": "ox:7"
+        },
+        {
+          "from": [
+            "ox:7",
+            "ox:6"
+          ],
+          "to": "ox:6"
+        }
+      ]
+    },
+    {
+      "title": "产物：2-甲氧基-2-甲基-1-丙醇",
+      "layer": "exact",
+      "caption": "净反应 C₄H₈O + CH₃OH → C₅H₁₂O₂，酸前后不变。C1 连着两个相同的甲基，不是立体中心，本例看不出构型变化；换成 1-甲基-1,2-环氧环己烷，背面进攻给出甲氧基与羟基处于反式的产物。",
+      "species": [
+        {
+          "id": "prod",
+          "smiles": "C[C:1](C)([O:6]C)[CH2:2][O:3][H:4]",
+          "label": "2-甲氧基-2-甲基-1-丙醇"
+        },
+        {
+          "id": "acid",
+          "smiles": "C[OH+:5][H:7]",
+          "label": "质子化的甲醇（再生）"
+        }
+      ]
+    }
+  ],
+  "notes": "**碱性条件相反**：甲醇钠 / 甲醇中没有质子化，甲氧负离子按普通 SN2 进攻位阻小的 CH₂，得到 1-甲氧基-2-甲基-2-丙醇。\n**没有画的副反应**：C1 上的正电荷也可能靠相邻甲基失去质子来消除，生成 2-甲基-2-丙烯-1-醇；或经 1,2-氢迁移重排成异丁醛。",
+  "glossary": [
+    {
+      "zh": "环氧化物",
+      "en": "epoxide",
+      "note": "也叫 oxirane"
+    },
+    {
+      "zh": "开环",
+      "en": "ring opening"
+    },
+    {
+      "zh": "环张力",
+      "en": "ring strain"
+    },
+    {
+      "zh": "区域选择性",
+      "en": "regioselectivity"
+    },
+    {
+      "zh": "氧鎓离子",
+      "en": "oxonium ion"
+    }
+  ],
+  "references": [
+    {
+      "text": "R. E. Parker, N. S. Isaacs, Mechanisms of Epoxide Reactions. Chem. Rev. 1959, 59, 737–799.",
+      "url": "https://doi.org/10.1021/cr50028a006"
+    },
+    {
+      "text": "J. Clayden, N. Greeves, S. Warren, Organic Chemistry, 2nd ed., Oxford University Press, 2012, Ch. 24 (Regioselectivity).",
+      "url": "https://doi.org/10.1093/hesc/9780199270293.003.0024"
+    }
+  ]
+}

@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { externalResources, verifyMechanism } from '../core/index.js';
+import { checkReaction, externalResources, verifyMechanism } from '../core/index.js';
 import { homeWithCounts, listTopics, onlyStereoLost, readmeWithCounts, specTopics, topicFacts } from '../tools/topic-facts.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -45,6 +45,36 @@ test('核验报告、页面与规格是同一版本', () => {
     assert.deepEqual(embedded.spec, spec, `${id}/index.html ${REBUILD}`);
     assert.match(html, /✓ 核验通过/, id);
     assert.deepEqual(externalResources(html), [], id);
+  }
+});
+
+test('README 里的总组成与电子数和核验报告的守恒项一致', () => {
+  const sub = f => f.replace(/\d/g, d => '₀₁₂₃₄₅₆₇₈₉'[d]);
+  for (const id of SPECS) {
+    const steps = JSON.parse(read(`topics/${id}/verification.json`)).checks.filter(c => /帧守恒$/.test(c.name));
+    const totals = steps.map(c => {
+      const [, formula, q, n] = c.detail.match(/^(\w+)，电荷 ([+−-]?\d+)，电子 (\d+)/);
+      const z = parseInt(q.replace('−', '-'), 10);
+      return `${sub(formula)}${z ? (Math.abs(z) > 1 ? sub(String(Math.abs(z))) : '') + (z > 0 ? '⁺' : '⁻') : ''}（${n} 个电子）`;
+    });
+    assert.ok(totals.length, id);
+    const claims = read(`topics/${id}/README.md`).match(/[A-Z][A-Za-z₀-₉]*[⁺⁻]?（\d+ 个电子）/g) || [];
+    for (const c of claims) assert.ok(totals.includes(c), `${id}/README.md 写的是 ${c}，核验报告是 ${[...new Set(totals)].join('、')}`);
+  }
+});
+
+test('README 里的 stereo 命令写的是配平的反应（不配平时退出码是 2）', () => {
+  let n = 0;
+  for (const { id } of TOPICS) {
+    for (const [, rxn] of read(`topics/${id}/README.md`).matchAll(/ochem\.mjs stereo "([^"]+)"/g)) { n++; assert.equal(checkReaction(rxn).balanced, true, `${id}：${rxn}`); }
+  }
+  assert.ok(n >= 1);
+});
+
+test('长 DOI 链接在手机宽度下换行，不把页面撑宽', () => {
+  for (const id of SPECS) {
+    const long = (load(id).references || []).some(r => (r.url || '').length > 45);
+    if (long) assert.match(read(`topics/${id}/index.html`), /ol\.refs\{[^}]*overflow-wrap:anywhere/, `${id}/index.html ${REBUILD}`);
   }
 });
 

@@ -169,7 +169,18 @@ function kekulize(atoms, bonds, limit) {
   const nb = new Map();
   for (const i of need) nb.set(i, []);
   for (const b of bonds) if (b.aromatic && need.has(b.a) && need.has(b.b)) { nb.get(b.a).push(b); nb.get(b.b).push(b); }
-  // 按芳香键拆块；块内原子按序号升序（与旧版的扫描顺序一致）
+  // 按芳香键拆块。块内原子的排序决定最后落在哪几根键上（算法从序号小的原子开始定）：
+  //  · 块里有原子映射号时按映射号排（没编号的排在后面，按 SMILES 序号），邻居也按同一顺序遍历，
+  //    于是凯库勒式只由“分子图 + 映射号”决定，与 SMILES 从哪个环原子写起无关。机理逐帧核验按映射号
+  //    对照键级，换个写法就不会再冒出整圈 ±1 的假变化（OCB-01）。
+  //  · 没有映射号的块仍按 SMILES 序号、邻居按成键顺序，与旧版逐键相同（渲染出的双键位置不变）。
+  const byMap = (x, y) => {
+    const mx = atoms[x].map, my = atoms[y].map;
+    if (mx != null && my != null) return mx - my || x - y;
+    if (mx != null) return -1;
+    if (my != null) return 1;
+    return x - y;
+  };
   const blocks = [], seen = new Set();
   for (const s of need) {
     if (seen.has(s)) continue;
@@ -179,7 +190,8 @@ function kekulize(atoms, bonds, limit) {
       const j = b.a === blk[k] ? b.b : b.a;
       if (!seen.has(j)) { seen.add(j); blk.push(j); }
     }
-    blocks.push(kekuleBlock(atoms, blk.sort((x, y) => x - y), nb));
+    const mapped = blk.some(i => atoms[i].map != null);
+    blocks.push(kekuleBlock(atoms, blk.sort(mapped ? byMap : (x, y) => x - y), nb, mapped));
   }
   const budget = { left: limit, limit }, pick = new Set();
   for (const blk of blocks) blk.precheck(budget); // 先把一眼就无解的块挑出来，不必先解完前面的块
@@ -193,10 +205,13 @@ function kekuleNames(atoms, idxs) {
   return idxs.slice(0, 8).map(name).join('、') + (idxs.length > 8 ? ' 等' : '');
 }
 
-// 一个块的凯库勒化。blk：块内原子（全局序号，升序）；nb：原子 → 能分到双键的芳香键。块内一律用局部序号。
-function kekuleBlock(atoms, blk, nb) {
+// 一个块的凯库勒化。blk：块内原子（全局序号，按 kekulize 定的顺序）；nb：原子 → 能分到双键的芳香键。
+// 块内一律用局部序号，所以“序号小的先定”跟着 blk 的顺序走。
+// canonical：blk 按映射号排过（见 kekulize），此时邻居也按同一顺序遍历，结果与 SMILES 写法无关。
+function kekuleBlock(atoms, blk, nb, canonical) {
   const n = blk.length, loc = new Map(blk.map((g, k) => [g, k]));
   const adj = blk.map(g => nb.get(g).map(b => ({ j: loc.get(b.a === g ? b.b : b.a), b })));
+  if (canonical) for (const list of adj) list.sort((p, q) => p.j - q.j);
   const where = `原子 ${kekuleNames(atoms, blk)}（共 ${n} 个，都需要分到一根双键，沿芳香键连成一块）`;
   // detail.atoms：这一块的原子（全局序号）；detail.unmatched：最大匹配里落单的原子
   const fail = (why, unmatched) => new ChemError(`芳香体系无法写成凯库勒式：${where}${why}；检查吡咯型 N 是否写成了 [nH]，或芳香环原子数是否正确`, unmatched ? { atoms: blk, unmatched } : { atoms: blk });
@@ -283,7 +298,8 @@ function kekuleBlock(atoms, blk, nb) {
       if (alone.length) throw fail(`找不到单双键交替的排法：最多只能配出 ${(n - alone.length) / 2} 对，总有 ${alone.length} 个原子落单（如 ${kekuleNames(atoms, alone)}）`, alone);
       // 按旧版回溯的顺序定下来。旧版里 SMILES 第 0 号原子从不被选作分支点或强制步的起点（只会被别的原子配走），
       // 这里照样处理，才能保证结果与旧版逐键相同；这对能否配满没有影响。
-      const skip = blk[0] === 0 ? 0 : -1;
+      // 按映射号排过的块不留这个豁免：它看的是 SMILES 序号，会把写法带回结果里（OCB-01）。
+      const skip = !canonical && blk[0] === 0 ? 0 : -1;
       const mate = new Int32Array(n).fill(-1), cnt = Int32Array.from(adj, e => e.length), queue = [];
       // 分支点 = 可选对象最少的未配原子，同数取序号小的。按可选对象数分桶放进最小堆（按序号），取的时候丢掉过期项，
       // 这样整块只花 O((原子 + 键) · log 原子)，而不是每个分支点都扫一遍全块

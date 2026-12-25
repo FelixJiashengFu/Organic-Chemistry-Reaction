@@ -165,7 +165,8 @@ function singleEffect(src, dst, transfer) {
 // （一步酯化、H₂ 或 Br₂ 直接加到 C=C 上、酮式直接变烯醇式）。不报的情形：
 //   · 环上有 B、Al、Si、P 这类有空轨道的元素或金属（硼氢化、Wittig 的四元环、σ 键复分解）；
 //   · 只有一根 σ 键变化的电环化（环丁烯开环，顺旋热允许）；4 对及以上的 [1,j] 迁移（[1,7]-H，异面热允许）；
-//   · 4 对及以上、氢只在杂原子之间传递的质子接力（羧酸二聚体的双质子转移）；
+//   · 4 对及以上、环上有氢从一个杂原子传给另一个杂原子的质子接力（羧酸二聚体、吡啶酮催化的开环、Criegee 中间体的协同重排）：
+//     杂原子的孤对让轨道重叠不成一整圈，[4n] 规则管不着；
 //   · 环上有累积双键的 sp 碳（烯酮的 [2+2]）；帧上写了 photochemical: true。
 // suggest.js 的 forbiddenLoops 用同一条规则（那里只有映射号、没有解析好的箭头效果），改这里要一起改。
 const RELAY = new Set(['N', 'O', 'F', 'S', 'Cl', 'Se', 'Br', 'I']);
@@ -188,7 +189,8 @@ function forbiddenLoopsOf(effects) {
     const sigma = slots.filter(n => (n.d < 0 ? bondOrder(n.x, n.y) === 1 : bondOrder(n.x, n.y) === 0));
     if (sigma.length < 2) continue;
     if (group.length >= 4 && sigma.length === 2 && [sigma[0].x, sigma[0].y].some(p => same(p, sigma[1].x) || same(p, sigma[1].y))) continue;
-    if (group.length >= 4 && sigma.every(({ x, y }) => (x.el === 'H' && RELAY.has(y.el)) || (y.el === 'H' && RELAY.has(x.el)))) continue;
+    const relayed = d => sigma.filter(n => n.d === d).flatMap(({ x, y }) => (x.el === 'H' && RELAY.has(y.el) ? [atomKey(x)] : y.el === 'H' && RELAY.has(x.el) ? [atomKey(y)] : []));
+    if (group.length >= 4 && relayed(-1).some(h => relayed(1).includes(h))) continue;
     out.push({ pairs: group.length, atoms: list.map(x => atomName(x.mol, x.i)) });
   }
   return out;
@@ -206,7 +208,7 @@ function mergeMols(parts) {
   }
   return g;
 }
-// 按箭头的效果改键级、非键电子与形式电荷，返回新图；键级变成负数或半整数（箭头本身对不上，别处已报）→ null
+// 按箭头的效果改键级、非键电子与形式电荷，返回新图；键级变成负数或半整数（后者由 halfBonds 报错）→ null
 function applyEffects(g, effects) {
   const at = x => g.offset[x.k] + x.i, dBond = new Map(), dNb = new Map();
   for (const e of effects) {
@@ -225,6 +227,14 @@ function applyEffects(g, effects) {
     if (!seen.has(k) && !put(a, b, d)) return null;
   }
   return { atoms, bonds, offset: g.offset };
+}
+
+// 单电子箭头没有配对：合计让某根键多出或少掉半根。只看本帧的箭头，与下一帧画了什么、原子有没有编号无关
+function halfBonds(effects) {
+  const net = new Map();
+  for (const e of effects) for (const [x, y, d] of e.bonds) { const k = bondKey([x, y]), n = net.get(k) || { x, y, d: 0 }; n.d += d; net.set(k, n); }
+  return [...net.values()].filter(n => !Number.isInteger(n.d))
+    .map(({ x, y, d }) => `${atomName(x.mol, x.i)}–${atomName(y.mol, y.i)}：单电子箭头只移动了 ${Math.abs(d * 2)} 个电子，一根键的生成或断开要 2 个，还缺一根单电子箭头`);
 }
 
 const IONIC_PARTNER = new Set(['N', 'O', 'F', 'P', 'S', 'Cl', 'Se', 'Br', 'I']);
@@ -476,13 +486,16 @@ function atomTable(mols) {
 // 按箭头推出的变化与下一帧实际的变化逐项对照。effects 为空 = 预期什么都不变。
 // singles：这一步画了单电子箭头（不再提示“均裂请用单电子箭头”）
 function ledger(ta, tb, effects, singles = false) {
+  const half = halfBonds(effects);
+  if (half.length) return { bad: half, good: [], moved: [], unknown: 0, half: true }; // 推不出下一帧，别的不再比
   const both = m => ta.has(m) && tb.has(m) && ta.get(m).el === tb.get(m).el;
   const predB = new Map(), predN = new Map(), hetero = [];
   let unknown = 0;
   for (const eff of effects) {
     const atoms = [...eff.bonds.flatMap(b => [b[0], b[1]]), ...eff.nb.map(n => n[0])];
+    // 两端都有编号的键照样推算，哪怕同一根箭头还碰到没有编号的原子：映射原子之间的键级只由这些项相加而来
+    for (const [x, y, d] of eff.bonds) if (x.map != null && y.map != null) predB.set(key(x.map, y.map), (predB.get(key(x.map, y.map)) || 0) + d);
     if (atoms.some(x => x.map == null)) { unknown++; continue; }
-    for (const [x, y, d] of eff.bonds) predB.set(key(x.map, y.map), (predB.get(key(x.map, y.map)) || 0) + d);
     for (const [x, d] of eff.nb) predN.set(x.map, (predN.get(x.map) || 0) + d);
     if (eff.hetero) hetero.push(eff.hetero);
   }
@@ -496,7 +509,6 @@ function ledger(ta, tb, effects, singles = false) {
     const [x, y] = k.split('-').map(Number);
     if (!both(x) || !both(y)) continue;
     const actual = (tb.get(x).bonds.get(y) || 0) - (ta.get(x).bonds.get(y) || 0), want = predB.get(k) || 0;
-    if (!Number.isInteger(want)) { bad.push(`${desc(k)}：单电子箭头只移动了 ${Math.abs(want * 2)} 个电子，一根键的生成或断开要 2 个，还缺一根单电子箭头；下一帧键级变化是 ${sgn(actual)}`); continue; }
     if (actual !== want) bad.push(`${desc(k)}：箭头推出键级 ${sgn(want)}，下一帧画的是 ${sgn(actual)}`);
     else if (want) good.push(`${desc(k)} ${sgn(want)}`);
   }
@@ -579,6 +591,7 @@ function verifyStep(spec, frames, i, add) {
     add(name, false, `没有核对：第 ${i + 1} 帧写了 checkArrows: false。${diff.length ? `实际对不上的有：${diff.join('；')}` : conserved ? '其实都对得上，可以去掉这个开关' : '两帧不守恒，无从比较'}${captionNote(fA)}`, 'skipped', i, 'check_arrows_false');
     return cover;
   }
+  if (r.half) cover.skip('arrow_error', 'arrowBonds', 'arrowElectrons', 'unmapped');
   if (r.unknown) cover.skip('unmapped_arrow_atoms', 'arrowBonds', 'arrowElectrons');
   if (A.uncountedMetal) cover.skip('uncounted_metal', 'arrowElectrons');
   if (!info.length) {
@@ -590,7 +603,7 @@ function verifyStep(spec, frames, i, add) {
     if (conserved && !rest && !r.unknown) parts.push('没有编号的部分也对得上');
     add(name, true, parts.join('；'), 'pass', i);
   }
-  if (r.unknown) add(`第 ${i + 1} 帧箭头`, false, `${r.unknown} 根箭头涉及没有映射号的原子，未参与键级推算，本步也不逐个原子核对电子对去向，${!conserved ? '两帧又不守恒，箭头等于没有核对' : `只比对了整帧的分子图：${rest ? `按箭头推出的结构与下一帧对不上，${rest.text}` : '按箭头推出的结构与下一帧一致'}`}；给这些原子加映射号（如 [OH:3]、[H:9]）即可核验`, 'warning', i);
+  if (r.unknown) add(`第 ${i + 1} 帧箭头`, false, `${r.unknown} 根箭头涉及没有映射号的原子，只推算了有编号的原子之间的键级，本步不逐个原子核对电子对去向，${!conserved ? '两帧又不守恒，箭头等于没有核对' : `另外比对了整帧的分子图：${rest ? `按箭头推出的结构与下一帧对不上，${rest.text}` : '按箭头推出的结构与下一帧一致'}`}；给这些原子加映射号（如 [OH:3]、[H:9]）即可核验`, 'warning', i);
   else if (rest) {
     // 骨架变了而箭头没有交代 → 错误，与映射原子一视同仁；没画箭头，或只差氢 / 电荷 / 键级（质子转移、共振式）→ 提醒
     add(`第 ${i + 1} → ${i + 2} 帧未编号部分`, false, `${rest.skeleton ? '没有编号的原子换了连接方式' : '没有编号的原子之间有氢、电荷或键级的变化'}，箭头没有交代：${rest.text}。给参与变化的原子编映射号并画出箭头，或检查两帧的结构是否写错`, rest.skeleton && info.length ? 'error' : 'warning', i, 'unmapped_changed');
@@ -607,7 +620,7 @@ function verifyLastArrows(spec, frame, fi, add) {
   const name = `第 ${fi + 1} 帧箭头推出的结构`;
   const g = mergeMols(spec.frames[fi].species.map((s, k) => ({ mol: frame.mols[k], name: s.id }))), after = applyEffects(g, info.map(x => x.effect));
   cover.skip('last_frame', 'arrowBonds', 'arrowElectrons');
-  if (!after) { add(name, false, '单电子箭头合计只移动了奇数个电子：一根键的生成或断开要 2 个，还缺一根单电子箭头', 'error', fi, 'last_frame'); return cover; }
+  if (!after) { add(name, false, halfBonds(info.map(x => x.effect)).join('；'), 'error', fi, 'last_frame'); return cover; }
   const errs = checkAtoms(after).issues.filter(x => x.level === 'error');
   if (errs.length) add(name, false, errs.map(x => { const a = after.atoms[x.atom]; return `物种 ${a.from} 的 ${a.el}${a.map ?? ''}：${x.msg.slice(x.msg.indexOf('：') + 1)}`; }).join('；'), 'error', fi, 'last_frame');
   else add(name, false, `没有下一帧可对照：按箭头推出 ${analyze(after).species.map(x => x.display).join(' + ')}，价层与电荷成立，但没有核对它是不是要画的产物；再加一帧产物即可完整核验`, 'skipped', fi, 'last_frame');
@@ -627,11 +640,12 @@ export function verifyMechanism(spec, opts = {}) {
   const covers = [];
   for (let i = 0; i + 1 < frames.length; i++) covers.push(verifyStep(spec, frames, i, add));
   const last = frames.length - 1;
-  if (asList(spec.frames[last].arrows).length) covers.push(verifyLastArrows(spec, frames[last], last, add));
+  if (asList(spec.frames[last].arrows).length || (!last && !frames[0].mols)) covers.push(verifyLastArrows(spec, frames[last], last, add));
   frames.forEach(f => { for (const k of ['mols', 'hiddenMols', 'arrowInfo', 'dupMaps', 'hiddenBroken', 'radicals', 'uncountedMetal']) delete f[k]; });
   const summary = summarize(checks), skipped = covers.flatMap(c => c.skipped);
   // 核验从不读 SMILES 里的 @ 与 / \：规格里写了构型就说明没有核对
-  const stereo = spec.frames.some(f => f.species.some(s => /[@/\\]/.test(typeof molOf(s) === 'string' ? molOf(s) : molOf(s)?.smiles ?? ''))) ? 'not_checked' : 'none';
+  const smilesOf = s => { const m = s && molOf(s); return typeof m === 'string' ? m : m?.smiles ?? ''; };
+  const stereo = spec.frames.some(f => [f.species, f.hidden, f.enter, f.exit].flatMap(asList).some(s => /[@/\\]/.test(smilesOf(s)))) ? 'not_checked' : 'none';
   return { ok: summary.errors === 0, checks, frames, summary, coverage: { complete: !skipped.length, steps: covers.map(c => c.c), skipped, stereo } };
 }
 

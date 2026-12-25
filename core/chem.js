@@ -370,7 +370,7 @@ export function checkBalance(left, right) {
 
 export function checkReaction(rxn) {
   const r = parseReaction(rxn);
-  if (!r.left.trim() && !r.right.trim()) throw new ChemError('反应两侧都是空的：>> 两边要写反应物与产物，如 "CC(=O)O.OCC>>CC(=O)OCC.O"');
+  if (!/[^\s.]/.test(r.left + r.right)) throw new ChemError('反应两侧都是空的：>> 两边要写反应物与产物，如 "CC(=O)O.OCC>>CC(=O)OCC.O"');
   const split = s => (s ? s.split('.').filter(Boolean) : []);
   // 组分里可能有环闭合跨点号的情况极少，这里按整串解析后再拆
   const L = r.left ? [r.left] : [], R = r.right ? [r.right] : [];

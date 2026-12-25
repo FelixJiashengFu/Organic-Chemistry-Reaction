@@ -59,6 +59,24 @@ test('单电子箭头：产物、位置、电荷或箭头数不对的步骤一�
   assert.doesNotMatch(ledger(one).detail, /均裂请画两根/);
 });
 
+test('少一根鱼钩：产物画进 hidden、丢了映射号或根本没编号，照样报错', () => {
+  const one = [HOMOLYSIS[0]], split = [p(['b:1', 'b:2'], 'b:1')];
+  for (const [what, s] of Object.entries({
+    '下一帧不写映射号': spec(frame(BR2, one), frame({ x: '[Br]', y: '[Br]' })),
+    '两个产物都在 hidden 里': spec(frame({ ...BR2, w: 'O' }, one), frame({ w: 'O' }, null, { hidden: ['[Br:1]', '[Br:2]'] })),
+    '全程没有映射号': spec(frame({ b: '[Br][Br]' }, [h(['b#0', 'b#1'], 'b#0')]), frame({ x: '[Br]', y: '[Br]' })),
+  })) {
+    const r = verifyMechanism(s);
+    assert.equal(r.ok, false, what);
+    assert.match(ledger(r).detail, /Br\S+–Br\S+：单电子箭头只移动了 1 个电子.*还缺一根/, what);
+    assert.doesNotMatch(why(r), /与下一帧一致/, what);
+    assert.equal(r.coverage.complete, false, what);
+  }
+  // 对照：同样的写法，箭头画全就通过
+  clean(spec(frame(BR2, HOMOLYSIS), frame({ x: '[Br]', y: '[Br]' })), '均裂、不写映射号');
+  clean(spec(frame({ ...BR2, w: 'O' }, split), frame({ w: 'O' }, null, { hidden: ['[Br-:1]', '[Br+:2]'] })), '异裂、产物隐藏');
+});
+
 test('单电子转移 transfer：原子 → 原子不成键；写法不对就报错', () => {
   const K = { na: '[Na:1]', k: 'C[C:2](=[O:3])C' }, KETYL = { na: '[Na+:1]', k: 'C[C:2]([O-:3])C' }, push = p(['k:2', 'k:3'], 'k:3');
   clean(spec(frame(K, [h('na:1', 'k:2', { transfer: true }), push]), frame(KETYL)), 'Na → 酮');
@@ -150,6 +168,15 @@ test('箭头涉及没有映射号的原子：仍提醒去编号，但整帧的�
   assert.equal(s('C[OH+:1][CH2-]').coverage.complete, false);
 });
 
+test('一根箭头碰到没有编号的原子时，它对有编号的键的作用照样计入', () => {
+  // OH⁻ 夺 α-H：C1–H3 → C1=C2，C2 没有编号。以前整根箭头作废，C1–H3 断开就成了“箭头没有交代”，正确的步骤报错
+  const s = (from, prod) => verifyMechanism(spec(frame({ oh: '[OH-:4]', k: '[H:3][CH2:1]C(C)=[O:5]' }, [p('oh:4', 'k:3'), p(['k:1', 'k:3'], ['k:1', 'k#2']), p(['k#2', from], from)]), frame({ w: '[H:3][OH:4]', e: prod })));
+  const good = s('k:5', '[CH2:1]=C(C)[O-:5]');
+  assert.deepEqual([good.ok, good.summary.errors, good.summary.warnings], [true, 0, 1], why(good));
+  assert.match(at(good, 'warning')[0].detail, /按箭头推出的结构与下一帧一致/);
+  assert.equal(s('k:5', '[CH3:1]C(=[CH-])[O:5]').ok, false, 'C1–H3 与 C1 的氢数对不上');
+});
+
 // ───────── 最后一帧的箭头 ─────────
 test('最后一帧的箭头：推出的结构价层不成立 → 错误；成立也记作没有核对', () => {
   const five = verifyMechanism(spec(frame({ s: '[CH4:1]', n: '[OH-:2]' }, [p('n:2', ['n:2', 's:1'])])));
@@ -206,6 +233,8 @@ test('一步成环的偶数对电子 → 提醒 forbidden_loop；允许的过程
     '[1,7]-H': frame({ a: '[H:9][CH2:1][CH:2]=[CH:3][CH:4]=[CH:5][CH:6]=[CH2:7]' }, [p(['a:1', 'a:9'], ['a:1', 'a:2']), p(['a:2', 'a:3'], ['a:3', 'a:4']), p(['a:4', 'a:5'], ['a:5', 'a:6']), p(['a:6', 'a:7'], ['a:7', 'a:9'])]),
     '烯酮 [2+2]': frame({ a: '[CH2:1]=[C:2]=[O:5]', b: '[CH2:3]=[CH2:4]' }, [p(['a:1', 'a:2'], ['a:1', 'b:3']), p(['b:3', 'b:4'], ['b:4', 'a:2'])]),
     羧酸二聚体的双质子转移: frame({ a: 'C[C:1](=[O:2])[O:3][H:4]', b: 'C[C:5](=[O:6])[O:7][H:8]' }, [p(['a:1', 'a:2'], ['a:2', 'b:8']), p(['b:7', 'b:8'], ['b:7', 'b:5']), p(['b:5', 'b:6'], ['b:6', 'a:4']), p(['a:3', 'a:4'], ['a:3', 'a:1'])]),
+    'Criegee 中间体的协同重排（Baeyer–Villiger）': frame({ c: 'C[C:1]([CH3:2])([O:3][H:4])[O:5][O:6][C:7](C)=[O:8]' }, [p(['c:3', 'c:4'], ['c:3', 'c:1']), p(['c:1', 'c:2'], ['c:2', 'c:5']), p(['c:5', 'c:6'], ['c:6', 'c:7']), p(['c:7', 'c:8'], ['c:8', 'c:4'])]),
+    吡啶酮催化半缩醛开环: frame({ g: '[O:1]([H:2])[CH:3]1CCC[O:4]1', y: '[H:5][N:6]1C=CC=C[C:7]1=[O:8]' }, [p(['g:1', 'g:2'], ['g:1', 'g:3']), p(['g:3', 'g:4'], ['g:4', 'y:5']), p(['y:5', 'y:6'], ['y:6', 'y:7']), p(['y:7', 'y:8'], ['y:8', 'g:2'])]),
     '过氧酸环氧化（蝴蝶形过渡态）': frame({ a: 'C[C:1](=[O:2])[O:3][O:4][H:5]', b: '[CH2:6]=[CH2:7]' }, [p(['b:6', 'b:7'], ['b:6', 'a:4']), p(['a:3', 'a:4'], ['a:3', 'a:1']), p(['a:1', 'a:2'], ['a:2', 'a:5']), p(['a:4', 'a:5'], ['a:4', 'b:7'])]),
     硼氢化: frame({ b: '[H:1][BH2:2]', k: '[CH2:3]=[CH:4]C' }, [p(['k:3', 'k:4'], ['k:3', 'b:2']), p(['b:2', 'b:1'], ['b:1', 'k:4'])]),
   })) { assert.equal(loop(f), undefined, what); assert.equal(verifyMechanism(spec(f)).ok, true, what); }
@@ -237,15 +266,17 @@ test('coverage：没有核对的步骤都写明原因；仓库里的专题全部
   assert.deepEqual(reasons(spec(frame({ a: '[CH3:1][CH3:1]' }), frame({ a: '[CH3:1][CH3:2]' }))), [false, 'duplicate_maps']);
   assert.deepEqual(reasons(spec(frame({ a: 'C(' }), frame({ a: 'C' }))), [false, 'parse_error']);
   assert.deepEqual(reasons(spec(frame({ a: 'CC' }), frame({ a: 'C' }))), [false, 'not_conserved']);
+  assert.deepEqual(reasons(spec(frame({ a: 'C(' }))), [false, 'parse_error'], '只有一帧、又读不出来');
   // 构型不在核验范围里：写了 @ 就说出来
   const sn2 = verifyMechanism(spec(frame({ s: 'C[C@H:1](CC)[Br:2]', n: '[OH-:3]' }, SN2), frame({ x: 'C[C@H:1](CC)[OH:3]', y: '[Br-:2]' })));
   assert.equal(sn2.coverage.stereo, 'not_checked');
   assert.equal(verifyMechanism(load('fischer-esterification')).coverage.stereo, 'none');
+  for (const more of [{ hidden: ['C[C@H](O)F'] }, { hidden: [null] }]) assert.equal(verifyMechanism(spec(frame({ a: 'C' }, null, more))).coverage.stereo, more.hidden[0] ? 'not_checked' : 'none');
 });
 
 // ───────── 空反应 ─────────
 test('空反应不算守恒：抛 ChemError；只空一侧仍报不守恒', () => {
-  for (const s of ['>>', ' >> ', '>O>']) assert.throws(() => checkReaction(s), e => e instanceof ChemError && /两侧都是空的/.test(e.message), s);
+  for (const s of ['>>', ' >> ', '>O>', '.>>.', '>>.']) assert.throws(() => checkReaction(s), e => e instanceof ChemError && /两侧都是空的/.test(e.message), s);
   assert.equal(checkReaction('CC>>').balanced, false);
   assert.equal(checkReaction('>>CC').balanced, false);
   assert.equal(checkReaction('CC>>CC').balanced, true);

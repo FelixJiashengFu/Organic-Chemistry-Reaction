@@ -17,6 +17,7 @@ give each worker its own :class:`Engine` through the ``engine`` argument.
 
 from __future__ import annotations
 
+import atexit
 import html
 import itertools
 import json
@@ -236,10 +237,12 @@ class Engine:
 
     def _ask(self, line: bytes, timeout: Optional[float]) -> bytes:
         for _ in range(2):  # a process that died, even while working on this request, is replaced once
+            _park_at_exit()
             if self._process is None or self._process.popen.poll() is not None:
                 self._stop()
                 self._process = _Process()
-                self._stop = weakref.finalize(self, self._process.stop)
+                self._stop = finalizer = weakref.finalize(self, self._process.stop)
+                finalizer.atexit = False  # _at_exit does it
             process = self._process
             try:
                 reply = process.ask(line, timeout)
@@ -250,6 +253,7 @@ class Engine:
             if reply is not None:
                 return reply
             self._stop()
+        _park_at_exit()
         raise EngineError(f"the engine stopped twice while working on this request: {process.last_words()}")
 
     def close(self) -> None:
@@ -273,6 +277,29 @@ class Engine:
         if self._process:
             self._process.abandon()
             self._process = None
+
+
+_exiting = False
+
+
+def _at_exit() -> None:
+    """Stop every process, without waiting for the locks of daemon threads that are still calling."""
+    global _exiting
+    _exiting = True
+    for engine in list(_engines):
+        engine._stop()
+
+
+def _park_at_exit() -> None:
+    """Hold a daemon thread whose process was stopped because Python ends.
+
+    It must not start Node again, and the traceback of an exception could abort the interpreter.
+    """
+    if _exiting and threading.current_thread().daemon:
+        threading.Event().wait()
+
+
+atexit.register(_at_exit)
 
 
 def _after_fork() -> None:

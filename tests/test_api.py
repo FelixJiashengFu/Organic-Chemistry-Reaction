@@ -406,8 +406,22 @@ class Processes(unittest.TestCase):
             f"o.api.ochem_script = lambda: pathlib.Path({str(api.ochem_script())!r})\n"
             f"e = o.Engine(); threading.Thread(target=e.call, args=('sleep',), kwargs={{'seconds': 50}}, daemon=True).start(); time.sleep(1)"
         )
-        self.assertEqual(late.returncode, 0, late.stderr)
+        self.assertEqual((late.returncode, late.stderr), (0, ""))
         self.assertLess(time.monotonic() - begin, 20)
+
+    def test_daemon_threads_end_quietly_with_python(self):
+        # They used to start Node again and to print a traceback, which now and then aborted Python.
+        code = (
+            "import organic_chemistry_reaction as o, threading, time\n"
+            "def work():\n    while True: o.analyze('.'.join(['C' * 500] * 20), engine=e)\n"
+            "e = o.Engine()\n"
+            "for _ in range(3): threading.Thread(target=work, daemon=True).start()\n"
+            "while not e._process: time.sleep(0.01)\n"
+            "time.sleep(0.3)"
+        )
+        for _ in range(8):
+            done = python(code)
+            self.assertEqual((done.returncode, done.stderr), (0, ""))
 
     def test_text_does_not_depend_on_the_locale(self):
         code = (

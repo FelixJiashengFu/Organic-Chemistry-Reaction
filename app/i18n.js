@@ -357,7 +357,7 @@
     'README、文档、SKILL.md、专题页文字与说明。转载请署名并以相同许可发布。课程资料与第三方内容各归原作者，见仓库 LICENSING。': 'README, docs, SKILL.md and the text of the mechanism pages. Credit the source and share under the same license. Course materials and third-party content belong to their authors; see LICENSING in the repository.',
     '在终端里使用': 'Use it from the terminal',
     '同一套引擎': 'Same engine',
-    'MCP 服务器（21 个工具）': 'MCP server (21 tools)',
+    'MCP 服务器（24 个工具）': 'MCP server (24 tools)',
     '连接本地客户端，直接调用结构分析、核验和导出。': 'Connect a local client for structure analysis, checks and exports.',
     '拷贝': 'Copy',
     '工作流安装': 'Install workflows',

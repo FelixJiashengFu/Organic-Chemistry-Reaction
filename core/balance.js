@@ -283,7 +283,10 @@ function search(L, R, { medium, extra, maxExtra, agents }) {
   }
 
   // 4. 从清单里补 1 种，不行再补 2 种；只用反应里已有的元素
-  if (base.length) return fail(wrongSide(cols, base[0]));
+  if (base.length) {
+    const near = extra && maxExtra ? asWritten(cols, L, R, sum) : null;
+    return near ? done('completed', [pack(near.set, near.v)]) : fail(wrongSide(cols, base[0]));
+  }
   if (!extra || !maxExtra) return fail(why(L, R));
   const have = new Set(cols.flatMap(c => Object.keys(c.sp.el)));
   // H+ 与 HO− 不能并存：给了一种就不补另一种
@@ -316,9 +319,10 @@ function search(L, R, { medium, extra, maxExtra, agents }) {
 
 // 写出的份数 + n 个同一种小分子正好守恒 → { set, v }；sum = 反应物 − 产物的差额
 function asWritten(cols, L, R, sum) {
+  const redox = [...L, ...R].some(x => x.sp.smiles === 'O=O'); // 有 O2 时不补含碳物种：葡萄糖燃烧按写出的份数恰好差 5 个 CH2O，但不会生成甲醛
   const need = Object.keys(sum).filter(k => sum[k]), count = (side, sp) => side.filter(x => sameSpecies(x.sp, sp)).reduce((t, x) => t + x.n, 0);
   for (const sp of candidates()) {
-    if (REDOX.has(sp.smiles) || cols.some(c => sameSpecies(c.sp, sp))) continue;
+    if (REDOX.has(sp.smiles) || (redox && sp.el.C) || cols.some(c => sameSpecies(c.sp, sp))) continue;
     const have = { q: sp.q, ...Object.fromEntries(Object.entries(sp.el).map(([k, n]) => ['e' + k, n])) }, first = Object.keys(sp.el)[0], n = (sum['e' + first] || 0) / sp.el[first];
     if (!n || !Number.isInteger(n) || need.some(k => !have[k]) || Object.keys(have).some(k => have[k] * n !== (sum[k] || 0))) continue;
     const set = [...cols, { sp, sign: n > 0 ? -1 : 1, added: true }];

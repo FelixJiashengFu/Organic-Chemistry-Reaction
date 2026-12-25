@@ -1,21 +1,24 @@
 # organic-chemistry-graph-mcp
 
-有机化学机理图解与核验的 MCP 服务器。零依赖，Node ≥ 18（Deno、Bun 也能跑）。
+有机化学机理图解与核验的 MCP 服务器。零依赖，Node ≥ 18（Deno、Bun 也能跑）。本地 stdio 24 个工具，HTTP / SSE 23 个（少 `research_reaction`）。
 
 - **分析分子**：SMILES → 分子式、分子量、不饱和度（与共振式写法无关，约定见结果里的 `notes`）、电子总数、逐原子电子账，抓出价键错误；
 - **官能团与化学信息学（本地零依赖）**：识别 30+ 种有机官能团、Ertl TPSA、HBD/HBA、可旋转键、Fsp³、Lipinski 五规则、逐原子杂化、潜在立体中心、教学参考 IR 吸收峰与参考 pKa 区间，以及 Morgan 圆形指纹 Tanimoto 相似度与结构对比；
 - **开源公共化学服务（免 API Key）**：集成 EMBL-EBI OPSIN（系统 IUPAC 名 → SMILES 算法解析）与 NCBI PubChem PUG REST / PUG View（化合物名称/CID/InChIKey 查询、XLogP、别名、GHS 安全象形图与 H/P 语句、2D 相似物检索），自动经本地引擎复算核验；可用 `OCG_OFFLINE=1` 一键关闭联网；
 - **画结构式**：骨架式 SVG（⊕/⊖、孤对、单电子、追踪圈）；
-- **反应守恒**：元素 / 电荷 / 电子 / 原子映射号；
+- **反应守恒与配平**：`check_reaction` 查元素 / 电荷 / 电子 / 原子映射号；`balance_reaction` 求系数、补出缺少的小分子（标明是建议）、按酸碱介质配氧化还原半反应；
 - **核验机理**：逐帧电子账 + 守恒 + 按弯箭头推算下一帧的键级变化与每对电子的去向（非键电子增减），与画出的结构对照；
+- **起草机理**：`draft_mechanism` 把映射 SMILES 变成规格草稿，`suggest_arrows` 由相邻两帧推出弯箭头；
 - **生成页面**：单文件、离线可开的交互机理页（核验通过时页内带 ChemDraw `.cdxml` 下载）；
-- **ChemDraw**：`export_cdxml` 把机理或分子导出为可编辑 CDXML（弯箭头、孤对、⊕/⊖、追踪圈原位保留），本地可用合并进来的 ChemDraw Skill 读回比对；`read_structure_file`（仅本地 stdio）读出 `.cdxml` / `.cdx` / `.mol` / `.sdf` / Office 文件里的结构并逐个做电子账核对；
-- **查专题**：`list_topics` / `get_topic` / `search` / `fetch`（兼容 ChatGPT 连接器）。
+- **ChemDraw**：`export_cdxml` 把机理或分子导出为可编辑 CDXML（弯箭头、孤对、⊕/⊖、追踪圈原位保留），本地可用合并进来的 ChemDraw Skill 读回比对；`read_structure_file` 读出 MOL / SDF / RXN（内置解析器，不需要 Python，远程用 `text` 传内容）与本机 `.cdxml` / `.cdx` / Office 文件里的结构并逐个做电子账核对；
+- **查专题**：`list_topics` / `get_topic` / `search` / `fetch`（兼容 ChatGPT 连接器）；写规格前用 `get_style_guide` 读格式说明。
 
 ```bash
 node server.mjs                              # stdio
 node server.mjs --http --port 8848           # Streamable HTTP：/mcp；旧版 SSE：/sse
 ```
+
+启动选项只有 `--stdio`（默认）、`--http`（或 `--sse`）、`--port`、`--host`、`--version`、`--help`。写错的选项或端口会给一行说明并以 1 退出，不会当成 stdio 启动。
 
 Claude Code 里接入（名字要写在 `--env` 前面：`--env` 能跟多个值，会把后面的名字也当成 `KEY=value`）：
 
@@ -38,6 +41,24 @@ Windows PowerShell 里把 `--` 写成带引号的 `'--'`：npm 装的 `claude.ps
 ```
 
 `build_mechanism_page` 保留原有规格参数，选择同一渲染器即可获得双视图离线 HTML。整份规格必须通过核验，不能搭配 `force`。返回的 `summary` 是 OCG 检查结果，`rendererWarnings` 单独列出 NVKChem 提醒和帧号，例如二配位 Br⁺ 的价态规则差异。未安装依赖时工具会明确报错。
+
+## 配平、起草与弯箭头
+
+三个工具都离线、只读，本地远程都有。
+
+```json
+{"reaction":"CC(=O)O.OCC>>CC(=O)OCC"}
+```
+
+传给 `balance_reaction`，得到 `status: "completed"` 与 `C2H4O2 + C2H6O → C4H8O2 + H2O*`。带 `*`（`added: true`）的物种是程序补的建议。`medium` 设为 `"acid"` 或 `"base"` 时可以用 H₂O、H⁺ / HO⁻ 和电子配平半反应，`extra: false` 时只调系数。它只保证守恒，不判断反应能不能发生；`not_unique` 表示反应式可以拆成几个独立反应，要先拆开。
+
+```json
+{"reaction":"[OH-:1].[CH3:2][Br:3]>>[OH:1][CH3:2].[Br-:3]","title":"SN2"}
+```
+
+传给 `draft_mechanism`，得到带弯箭头、已核验的规格草稿，可以直接交给 `build_mechanism_page`。多步写成 `帧1>>帧2>>帧3`。没推出箭头的帧列在 `unresolved`，`steps` 里说明原因（多半是有原子没编映射号，或两帧之间缺中间体）。已有规格、只缺箭头时用 `suggest_arrows`（规格参数与 `verify_mechanism` 相同，可用 `frame` 只看一帧）。推出的箭头只与画出的两帧自洽，不是反应真的这样走的证据；`alternatives` 里是同样对得上的其他写法（最多列 5 种，总数见 `alternativesTotal`）。
+
+小写芳香环（`c1ccccc1`）的单双键位置由程序排，箭头却要指明是哪一根双键。需要固定时，结果里带 `rewrite`，例如 `[{"frame":"before","id":"ph","smiles":"[CH:1]1=[CH:2]…"}]`：先把这一帧（`before`）或下一帧（`after`）里那个物种的 SMILES 换成给出的凯库勒式，再放箭头。一次问整份规格时，每一步的 `rewrite` 都要照着换，各步的箭头合起来才对得上。`rewrite` 里的 SMILES 不含立体标记。
 
 ## 反应研究
 
@@ -65,11 +86,32 @@ Windows PowerShell 里把 `--` 写成带引号的 `'--'`：npm 装的 `claude.ps
 
 `export_cdxml` 接受与 `verify_mechanism` 相同的规格参数（或一个 `smiles`），可用 `frames` 只导出某几帧。导出在本服务器里完成，不需要 Python，HTTP / SSE 也能用（结果里返回 CDXML 文本）。
 
-本地 stdio 模式下传 `"check": true`，会调用仓库 `chemdraw/` 里的 ChemDraw Skill（`cdxml_toolkit`）把文件里的每个结构读回，与规格逐个比对 InChIKey；不一致时结果带 `isError`。`read_structure_file` 也走这条路。运行环境用仓库根目录的 `npm run chemdraw:install` 安装，`npm run chemdraw:doctor` 查看状态。
+本地 stdio 模式下传 `"check": true`，会调用仓库 `chemdraw/` 里的 ChemDraw Skill（`cdxml_toolkit`）把文件里的每个结构读回，与规格逐个比对 InChIKey；不一致时结果带 `isError`。`read_structure_file` 读 `.cdxml` / `.cdx` / Office 文件也走这条路。运行环境用仓库根目录的 `npm run chemdraw:install` 安装，`npm run chemdraw:doctor` 查看状态。
 
 ```json
 {"spec_path":"/ABS/PATH/topics/eas-bromination/spec.json","frames":[2,3],"check":true,"output_path":"eas.cdxml"}
 ```
+
+## 读 MOL / SDF / RXN
+
+`read_structure_file` 有两种用法：本机给 `path`，或者（本地远程都行）把文件内容放在 `text` 里。
+
+```json
+{"text":"ethanol\n  test\n\n  3  2  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 C   0  0\n    1.0000    0.0000    0.0000 C   0  0\n    2.0000    0.0000    0.0000 O   0  0\n  1  2  1\n  2  3  1\nM  END\n"}
+```
+
+结果里 `reader: "ocg"` 表示由内置解析器读出。它只读连接方式：楔形键、顺反和 InChIKey 都没有，有立体中心或可顺反的双键时会写在 `warnings` 里。SDF 里的坏记录单独报错，不影响其余记录；一次最多读 200 个结构。RXN 还会给出反应 SMILES 与守恒结论。
+
+本机的 `.mol` / `.sdf` 在装了 ChemDraw Skill 时仍由它读（`reader: "chemdraw-skill"`，多给 InChIKey），没装或读不出来时改用内置解析器。
+
+## 协议行为
+
+- **参数检查**：每次调用先按该工具的 `inputSchema` 检查类型、枚举与必填项，不合格时返回 `isError` 并说明应该怎么写，例如 `force 必须是布尔值 true 或 false（不加引号），收到字符串 "false"`。`null` 等于没传；没填的参数发成空字符串 `""` 也一样。不认识的参数不报错，在结果的 `argumentWarnings` 里提醒。
+- **并发**：stdio 上的工具调用互不等待，谁先完成谁先回应，要按 `id` 对应；`ping`、`tools/list` 这类消息仍按到达顺序回应。后一个调用要用到前一个写出的文件时，请等前一个的回应。联网查询同时最多 3 个。
+- **取消**：收到 `notifications/cancelled` 后停止该次调用、不写文件、不再回应（stdio 与旧版 SSE）。正在等 Python 子进程的调用停不下来，会在时限内跑完，结果丢弃。`/mcp` 没有会话，取消通知会被忽略。
+- **结果 schema**：协商到 2025-06-18 或更新版本的客户端，会在 `tools/list` 里看到 12 个工具的 `outputSchema`（`analyze_molecule`、`check_reaction`、`classify_reaction`、`compare_molecules`、`check_stereochemistry`、`verify_mechanism`、`balance_reaction`、`suggest_arrows`、`draft_mechanism`、`read_structure_file`、`search`、`fetch`）。HTTP 按 `MCP-Protocol-Version` 请求头判断。
+- **版本头**：`/mcp` 请求的 `MCP-Protocol-Version` 不在支持范围内时回 400（`initialize` 除外，它在正文里协商版本）；没带这个头时照常处理。
+- **远程只读模式**：`build_mechanism_page` 与 `export_cdxml` 忽略 `output_path`，把内容附在结果里，并在 `warnings` 里说明。
 
 ## 环境变量
 
@@ -84,7 +126,7 @@ Windows PowerShell 里把 `--` 写成带引号的 `'--'`：npm 装的 `claude.ps
 | `OCG_TOKEN` | HTTP 模式的令牌：请求头 `Authorization: Bearer <令牌>`，或地址里的 `?token=<令牌>`（claude.ai、ChatGPT 这类不能自定义请求头的平台用后者；SSE 会把它带进返回的 `/messages` 地址）。除健康检查 `/`、`/health` 外都要过令牌（设了令牌时，不带令牌访问健康检查只回 `{"ok":true}`，不回版本与工具列表）。公网暴露时必须设置 |
 | `OCG_HTTP_WRITE` | `1` 时 HTTP 模式也写文件（默认只把 HTML / SVG 放在返回结果里） |
 | `OCG_ALLOWED_HOSTS` | 没设 `OCG_TOKEN` 时 HTTP 模式接受的 `Host`，逗号分隔（`mcp.example.com`、`*.trycloudflare.com`、`host:8443`；`*` 不检查）。没设令牌、监听本机地址时默认只接受 `127.0.0.1` / `localhost` / `[::1]` 加本端口，其余 403（防 DNS 重绑定）。**设了 `OCG_TOKEN` 就不检查 `Host`**，隧道 / 反向代理的外部域名直接可用（见 [`docs/platforms.md`](../docs/platforms.md) 第 4 节） |
-| `OCG_TOOL_TIMEOUT_MS` | 重计算工具（`analyze_molecule`、`analyze_functional_groups`、`compare_molecules`、`render_structure`、`check_reaction`、`classify_reaction`、`research_reaction`、`check_stereochemistry`、`verify_mechanism`、`build_mechanism_page`、`export_cdxml`、`read_structure_file`）单次调用的时限，毫秒，默认 `15000`。这些工具在 worker 线程里跑，超时就终止该线程并返回 `isError`，服务器其余部分不受影响 |
+| `OCG_TOOL_TIMEOUT_MS` | 重计算工具（`analyze_molecule`、`analyze_functional_groups`、`compare_molecules`、`render_structure`、`check_reaction`、`classify_reaction`、`research_reaction`、`check_stereochemistry`、`verify_mechanism`、`build_mechanism_page`、`export_cdxml`、`read_structure_file`、`balance_reaction`、`suggest_arrows`、`draft_mechanism`）单次调用的时限，毫秒，默认 `15000`。这些工具在 worker 线程里跑，超时就终止该线程并返回 `isError`，服务器其余部分不受影响 |
 | `OCG_ALLOWED_ORIGINS` | 允许跨域调用的浏览器来源，逗号分隔（`*` 任意来源）。默认只放行本机来源（localhost、127.x.x.x、[::1]，任意端口）；不带 `Origin` 的请求（命令行客户端、平台的服务器端连接器）不受影响 |
 | `OCG_OFFLINE` | `1` 时禁用所有外部联网查询工具（`name_to_smiles`、`lookup_compound`、`get_compound_safety`、`search_similar_compounds`），适合纯离线或内网环境 |
 | `OCG_NET_TIMEOUT_MS` | 外部开源化学服务（OPSIN / PubChem）单次请求超时毫秒数，默认 `10000` |
@@ -93,7 +135,7 @@ Windows PowerShell 里把 `--` 写成带引号的 `'--'`：npm 装的 `claude.ps
 
 写文件：`build_mechanism_page` / `render_structure` / `export_cdxml` 遇到同名文件默认报错、原文件不动，确认覆盖要传 `overwrite: true`。
 
-输入上限（超出时工具直接返回错误）：SMILES ≤ 500 字符、反应 SMILES ≤ 2000 字符、`render_structure` 与机理规格里的单个分子 ≤ 150 个原子（`analyze_molecule`、`check_reaction` 只限字符数）；机理规格 ≤ 1,000,000 字符、≤ 60 帧、每帧各类物种 ≤ 30 个、弯箭头 ≤ 60 根、原子总数 ≤ 4000、绘制规模 Σn² ≤ 50,000；HTTP 请求体 ≤ 4 MB（413）、批量请求 ≤ 50 条；排队等计算的调用 > 64 个时回“服务器正忙”。
+输入上限（超出时工具直接返回错误）：SMILES ≤ 500 字符、反应 SMILES ≤ 2000 字符、`render_structure` 与机理规格里的单个分子 ≤ 150 个原子（`analyze_molecule`、`check_reaction` 只限字符数）；机理规格 ≤ 1,000,000 字符、≤ 60 帧、每帧各类物种 ≤ 30 个、弯箭头 ≤ 60 根、原子总数 ≤ 4000、绘制规模 Σn² ≤ 50,000；HTTP 请求体 ≤ 4 MB（413）、批量请求 ≤ 50 条；HTTP 模式下排队等计算的调用 > 64 个时回“服务器正忙”；`draft_mechanism` ≤ 20,000 字符、≤ 40 帧；`read_structure_file` 的文本 ≤ 2,000,000 字符。
 
 支持的协议版本：2025-11-25、2025-06-18、2025-03-26、2024-11-05（按客户端请求协商）。
 

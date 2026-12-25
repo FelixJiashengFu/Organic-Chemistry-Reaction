@@ -116,6 +116,31 @@ test('环上的 SN2：两个中心都编了号、环碳没编号，也判得了�
   assert.equal(centre(checkStereochemistry('C[C@:1](F)(CCO)CCBr>>C[C@:1](F)(CC=O)CCI'), 1).reason, 'symmetric_branches');
 });
 
+test('环氧开环、糖环：氧没编号也不把旁观中心判成“该翻转而没翻”', optional, () => {
+  const states = (reaction, expect) => { const r = checkStereochemistry(reaction, expect); return [r.ok, r.undetermined, r.centers.map(c => `${c.map}${c.configurationChanged ? '翻' : ''}:${c.verdict}`).join(' ')]; };
+  // 水、醇从背面打开环氧：一个氧变两个，翻转的那个中心就是被进攻的，另一个留着原来的氧
+  const oxide = 'C1C[C@H:1]2O[C@@H:2]2C1.O>>', trans = 'C1C[C@H:1](O)[C@H:2](O)C1', cis = 'C1C[C@@H:1](O)[C@H:2](O)C1';
+  assert.deepEqual(states(oxide + trans, 'inversion'), [true, false, '1翻:pass 2:pass']);
+  assert.deepEqual(states(oxide + trans, 'retention'), [false, false, '1翻:fail 2:pass']);
+  assert.deepEqual(states(oxide + cis, 'inversion'), [false, false, '1:fail 2:fail']);
+  assert.deepEqual(states('C[C@H:2]1O[C@@H:4]1C.CO>>C[C@H:4]([C@@H:2](OC)C)O', 'inversion'), [true, false, '2翻:pass 4:pass']);
+  assert.deepEqual(states(`${trans}>>C1C[C@H:1]2O[C@@H:2]2C1.O`, 'inversion'), [true, false, '1翻:pass 2:pass']); // 反过来关环
+  // 吡喃糖上一个 OH 换成 OAc：环氧原子没编号，但它还接着别的映射原子，没有被换掉
+  assert.deepEqual(states('CC(=O)[O-].O[C@H:7]1[C@H:5](Br)O[C@H:3](CO)[C@@H:11](O)[C@@H:9]1O>>CC(=O)O[C@@H:7]1[C@H:5](Br)O[C@H:3](CO)[C@@H:11](O)[C@@H:9]1O.[OH-]', 'inversion'),
+    [true, false, '3:pass 5:pass 7翻:pass 9:pass 11:pass']);
+  // 两个 OH 都酯化，只有一个翻转：另一个是没参与断键还是画错了，看不出来
+  const both = checkStereochemistry('C[C@H:1](O)CC[C@H:2](O)CC.CC(=O)O.CC(=O)O>>C[C@@H:1](OC(C)=O)CC[C@H:2](OC(C)=O)CC.O.O', 'inversion');
+  assert.deepEqual([both.ok, both.undetermined, centre(both, 2).verdict, centre(both, 2).reason], [false, true, 'unknown', 'substituent_not_mapped']);
+});
+
+test('离去基团编了号、环碳只编了一部分；双键上换掉的碳编了号；换完才成为 r / s 的旁观中心', optional, () => {
+  const ring = checkStereochemistry('C1[C@H:2]([Br:1])[CH2:8]C[C@@H:5](C1)C.C[O-]>>C1[C@@H:2](OC)[CH2:8]C[C@H:5](C)C1.[Br-:1]', 'inversion');
+  assert.deepEqual([ring.ok, ring.undetermined, centre(ring, 5).reacting, centre(ring, 5).verdict], [true, false, false, 'pass']);
+  assert.deepEqual(checkStereochemistry('[CH3:3]/[C:1]([CH2:4][OH:5])=[CH:2]/[CH3:6]>>[CH3:3]/[C:1]([C:7]#[N:8])=[CH:2]/[CH3:6]').doubleBonds.map(b => b.changed), [false]);
+  const meso = checkStereochemistry('C1[C@H:7](C)C[C@@H:2](F)C[C@H:4]1Br.[2H-].[2H-]>>[C@@H:2]1([2H])C[C@H:4]([2H])C[C@H:7](C)C1.[F-].[Br-]', 'inversion');
+  assert.deepEqual([meso.ok, centre(meso, 2).configurationChanged, centre(meso, 4).configurationChanged, centre(meso, 7).configurationChanged], [true, true, true, false]);
+});
+
 test('随机的 SN2（环、桥环、甾体、链）：给出的翻转 / 保持每次都判对，只编中心也一样', optional, () => {
   const r = python(`
 import json, random, sys

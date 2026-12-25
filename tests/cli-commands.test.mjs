@@ -179,6 +179,20 @@ test('arrows：由相邻两帧推出的箭头与 Fischer 酯化规格里画的�
   assert.deepEqual(lost.steps[0].unmapped.map(x => x.map), [2]);
 });
 
+test('arrows：小写芳香环的各步用同一种凯库勒式，全部采用后仍通过核验', () => {
+  const ring = ['[c:4]1[cH:5][cH:6][cH:7][cH:8][cH:9]1', '[c:4]1[cH:9][cH:8][cH:7][cH:6][cH:5]1'];
+  for (let n = 0; n < 4; n++) {
+    const frames = [['[OH-:1]', `[CH2:2]([Br:3])${ring[n & 1]}`, '[H:10][Cl:11]'], [`[OH:1][CH2:2]${ring[n >> 1]}`, '[Br-:3]', '[H:10][Cl:11]'], [`[OH+:1]([H:10])[CH2:2]${ring[0]}`, '[Br-:3]', '[Cl-:11]']]
+      .map((list, k) => ({ title: `第 ${k + 1} 帧`, species: list.map((smiles, i) => ({ id: 's' + i, smiles })) }));
+    const spec = { id: 'benzyl', title: '苄基', frames }, { steps } = json(['arrows', write('benzyl.json', JSON.stringify(spec))]);
+    for (const s of steps) {
+      frames[s.frame - 1].arrows = s.arrows;
+      for (const x of s.rewrite || []) frames[x.frame === 'after' ? s.frame : s.frame - 1].species.find(sp => sp.id === x.id).smiles = x.smiles;
+    }
+    assert.equal(json(['verify', write('benzyl-done.json', JSON.stringify(spec))]).ok, true, String(n));
+  }
+});
+
 test('draft：起草、核验、写文件；不覆盖已有的规格；缺映射号时照写并列出没推出的帧', () => {
   const said = json(['draft', SN2_MAPPED, '--title', '氢氧根进攻溴甲烷', '-o', 'sn2-draft.json']);
   assert.deepEqual([said.ok, said.unresolved, said.steps[0].status, said.verify.ok], [true, [], 'unique', true]);

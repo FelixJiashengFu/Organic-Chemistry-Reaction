@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   analyze, renderMolecule, standaloneSVG, checkReaction, verifyMechanism, validateSpec, buildPage, externalResources, descriptors,
-  compareMolecules, mechanismToCDXML, moleculeToCDXML, writeSmiles, toMol, parseHighlight, balanceReaction, suggestArrows, draftMechanism, readStructure, stereocenters, VERSION,
+  compareMolecules, mechanismToCDXML, moleculeToCDXML, writeSmiles, toMol, parseHighlight, balanceReaction, suggestSteps, draftMechanism, readStructure, stereocenters, VERSION,
 } from './lib/index.js';
 
 // ───────── 帮助 ─────────
@@ -116,7 +116,7 @@ label 为 null 时看 reason（拒判原因）。相似度和排名分数不是�
   ${OUT}
 
 规格里已经画的箭头不参与推算。steps 每项的 arrows 可直接写进那一帧；reason 是 ambiguous 时看 alternatives；
-unmapped 列出还缺映射号的原子；no_single_step 多半是中间缺一帧；有 rewrite 时先把那几个物种换成给出的凯库勒式。
+unmapped 列出还缺映射号的原子；no_single_step 多半是中间缺一帧；有 rewrite 时先把那几个物种换成给出的凯库勒式（各步的写法彼此一致，要用就全部照换）。
 推不出箭头的步骤使退出码为 2。
 推出的箭头只说明与画出的两帧一致，不是反应真按这条路径走的证据。`,
   },
@@ -395,7 +395,7 @@ function arrows(spec) {
   const only = has('--frame') ? [ordinal('--frame', last, '（最后一帧后面没有下一帧）')] : spec.frames.slice(1).map((_, i) => i + 1);
   let note;
   // checkArrows: false 只是让 verify 跳过对照；这里要核的正是箭头，所以一律打开
-  const steps = only.map(frame => { const { note: n, ...r } = suggestArrows({ ...spec.frames[frame - 1], checkArrows: true }, spec.frames[frame]); note = n; return { frame, ...r }; });
+  const steps = suggestSteps(spec.frames.map(f => ({ ...f, checkArrows: true })), { steps: only }).map(({ note: n, ...r }) => { note = n; return r; });
   const ok = steps.every(s => s.ok && s.verify?.ok !== false);
   return emit({ ok, steps, note }, ok ? 0 : 2, { ok, steps: steps.map(s => ({ frame: s.frame, reason: s.reason, arrows: s.arrows.length })) });
 }

@@ -22,15 +22,39 @@ const SHELL_LIMIT = p => (p === 1 ? 2 : p === 2 ? 8 : p <= 4 ? 14 : 18);
 const SHELL_WHY = p => (p === 1 ? '第 1 周期只容纳 2 个' : p === 2 ? '八隅体' : p <= 4 ? '第 3、4 周期扩展价层上限' : '第 5 周期起扩展价层上限');
 const COORD_LIMIT = p => (p <= 2 ? null : p <= 4 ? 6 : 8);
 
+// 过渡金属：[族数（中性原子的价层电子数，s + d）, 已知的最高氧化态]。镧系、锕系除 La、Ce、Lu、Ac 外不收（f 电子数不按这个办法数），一律不核电子数。
+const METALS = {
+  Sc: [3, 3], Ti: [4, 4], V: [5, 5], Cr: [6, 6], Mn: [7, 7], Fe: [8, 7], Co: [9, 5], Ni: [10, 4], Cu: [11, 4], Zn: [12, 2],
+  Y: [3, 3], Zr: [4, 4], Nb: [5, 5], Mo: [6, 6], Tc: [7, 7], Ru: [8, 8], Rh: [9, 7], Pd: [10, 5], Ag: [11, 3], Cd: [12, 2],
+  La: [3, 3], Ce: [4, 4], Lu: [3, 3], Hf: [4, 4], Ta: [5, 5], W: [6, 6], Re: [7, 7], Os: [8, 8], Ir: [9, 9], Pt: [10, 6], Au: [11, 5], Hg: [12, 4],
+  Ac: [3, 3],
+};
+// 金属与 L 型碳配体之间画成的双键：羰基 / 异腈 M=C=X，以及带 N、O、S 的 Fischer 型或 N-杂环卡宾。
+// 写成 [M−]–C≡[O+] 才是配体给电子的原样；画成 M=C 时两个电子算在键里，数 d 电子要把它们还给金属。
+function donorCarbons(mol, i) {
+  let n = 0;
+  for (const { j, order } of neighbors(mol, i)) {
+    if (order !== 2 || mol.atoms[j].el !== 'C') continue;
+    if (neighbors(mol, j).some(x => x.j !== i && (x.order === 2 || ['N', 'O', 'S'].includes(mol.atoms[x.j].el)))) n++;
+  }
+  return n;
+}
+
 // 单个原子的电子账
 // unpaired：默认按非键电子的奇偶（0 或 1）；原子上声明了 radical（单电子数，如三线态卡宾 / 氮宾 radical: 2）
 // 且与电子账相容（不超过非键电子数、与之同奇偶）时按声明，此时 lonePairs = (非键电子 − 单电子) / 2。
+// 没有声明的卡宾 / 氮宾（[C]、[N] 上还剩成对的非键电子）因此按单线态计：SMILES 分不出单线态与三线态，三线态要用对象格式写 radical: 2。
+// 过渡金属没有八隅体可查，另给：group（族数）、dElectrons（还留在金属上的价层电子 = 族数 − 形式电荷 − 键级和，L 型碳配体的 M=C 已还原）、
+// maxOxidation（已知最高氧化态）。镧系、锕系没有这三项（null）。
 export function atomElectrons(mol, i) {
   const a = mol.atoms[i], e = ELEMENTS[a.el], ve = valenceElectrons(a.el);
   const nbs = neighbors(mol, i);
   const bo = nbs.reduce((t, n) => t + n.order, 0) + (a.h || 0);
   const coordination = nbs.length + (a.h || 0);
-  if (ve == null) return { el: a.el, metal: true, bondOrder: bo, charge: a.charge, coordination };
+  if (ve == null) {
+    const [group = null, maxOxidation = null] = METALS[a.el] || [];
+    return { el: a.el, metal: true, bondOrder: bo, charge: a.charge, coordination, group, maxOxidation, dElectrons: group == null ? null : group - a.charge - bo + 2 * donorCarbons(mol, i) };
+  }
   const nb = ve - a.charge - bo; // 非键电子
   const total = 2 * bo + nb;
   const r = a.radical;
@@ -45,13 +69,17 @@ export function atomElectrons(mol, i) {
   };
 }
 
+// 卡宾 / 氮宾 / 硅宾一类：C、N、O 或 Si、Ge，价层不满 8 个电子，却还有成对的非键电子（二价 Sn、Pb 是稳定氧化态，不算）
+export const isCarbenoid = (a, e) => ['C', 'N', 'O', 'Si', 'Ge'].includes(a.el) && e.lonePairs > 0 && e.shellElectrons < 8;
+
 const ATOM_NAME = (mol, i) => {
   const a = mol.atoms[i];
   return `${a.el}${a.map != null ? ':' + a.map : ''}#${i}`;
 };
 
-// 逐原子检查：error = 化学上不可能（负的非键电子、超出价层上限或最大配位数）；
-// warning = 需要确认（未声明的自由基、与电子账不符的 radical 声明、没收录精确质量的同位素）；info = 说明（缺电子中心）
+// 逐原子检查：error = 化学上不可能（负的非键电子、超出价层上限或最大配位数、金属的形式电荷高过已知最高氧化态）；
+// warning = 需要确认（未声明的自由基、与电子账不符的 radical 声明、没收录精确质量的同位素、成键用掉的电子比金属有的还多）；
+// info = 说明（缺电子中心、按单线态计的卡宾 / 氮宾）
 export function checkAtoms(mol) {
   const issues = [], atoms = [];
   mol.atoms.forEach((a, i) => {
@@ -59,7 +87,12 @@ export function checkAtoms(mol) {
     atoms.push(r);
     const name = ATOM_NAME(mol, i);
     if (a.isotope != null && isotopeMass(a.el, a.isotope) == null) issues.push({ level: 'warning', atom: i, msg: `${name}：没有收录同位素 ${a.isotope}${a.el} 的精确质量，分子量按质量数 ${a.isotope} 近似` });
-    if (r.metal) return;
+    if (r.metal) {
+      if (r.group == null) return;
+      if (a.charge > r.maxOxidation) issues.push({ level: 'error', atom: i, msg: `${name}：形式电荷 ${fmtQ(a.charge)} 超过了 ${a.el} 已知的最高氧化态 +${r.maxOxidation}` });
+      else if (r.dElectrons < 0) issues.push({ level: 'warning', atom: i, msg: `${name}：键级和 ${r.bondOrder} 加形式电荷 ${fmtQ(a.charge)} 超过了 ${a.el} 的 ${r.group} 个价层电子；配体给出一对电子的键（L 型）请写成 [M−]–[L+]，或检查电荷与键级` });
+      return;
+    }
     const p = ELEMENTS[a.el].period;
     if (r.nonbonding < 0) issues.push({ level: 'error', atom: i, msg: `${name}：键级和 ${r.bondOrder} 加形式电荷 ${fmtQ(a.charge)} 超过了它的价电子数（${valenceElectrons(a.el)}）` });
     else if (r.shellElectrons > r.shell) issues.push({ level: 'error', atom: i, msg: `${name}：价层 ${r.shellElectrons} 个电子，超过 ${r.shell}（${SHELL_WHY(p)}）` });
@@ -68,8 +101,8 @@ export function checkAtoms(mol) {
       if (r.nonbonding >= 0 && r.unpaired !== a.radical) issues.push({ level: 'warning', atom: i, msg: `${name}：声明 ${a.radical} 个单电子，但电子账只有 ${r.nonbonding} 个非键电子（单电子数要与它同奇偶且不超过它），按 ${r.unpaired} 个计` });
     } else if (r.unpaired) issues.push({ level: 'warning', atom: i, msg: `${name}：有 ${r.unpaired} 个单电子，但没有声明自由基；确是自由基就在原子上写 radical: ${r.unpaired}（对象格式），否则检查氢数与电荷` });
     const g = ELEMENTS[a.el].group;
-    if (ELEMENTS[a.el].period === 2 && g >= 14 && g <= 16 && r.nonbonding >= 0 && r.shellElectrons < 8 && !r.unpaired)
-      issues.push({ level: 'info', atom: i, msg: `${name}：缺电子中心，价层只有 ${r.shellElectrons} 个电子（如碳正离子 / 氮宾 / 卡宾）` });
+    if ((ELEMENTS[a.el].period === 2 && g >= 14 && g <= 16 && r.nonbonding >= 0 && r.shellElectrons < 8 && !r.unpaired) || isCarbenoid(a, r) && !r.unpaired)
+      issues.push({ level: 'info', atom: i, msg: `${name}：缺电子中心，价层只有 ${r.shellElectrons} 个电子（如碳正离子 / 氮宾 / 卡宾）${a.radical == null && isCarbenoid(a, r) ? `；按单线态计：${r.lonePairs} 对孤对、没有单电子。三线态请用对象格式在这个原子上写 radical: 2` : ''}` });
   });
   return { atoms, issues };
 }
@@ -268,6 +301,7 @@ export function analyze(input) {
     atoms: mol.atoms.map((a, i) => ({
       index: i, el: a.el, map: a.map, charge: a.charge, h: a.h, ...(a.isotope != null ? { isotope: a.isotope } : {}),
       lonePairs: atoms[i].lonePairs, unpaired: atoms[i].unpaired, shellElectrons: atoms[i].shellElectrons,
+      ...(atoms[i].dElectrons != null ? { dElectrons: atoms[i].dElectrons } : {}),
     })),
   };
 }
@@ -336,6 +370,7 @@ export function checkBalance(left, right) {
 
 export function checkReaction(rxn) {
   const r = parseReaction(rxn);
+  if (!/[^\s.]/.test(r.left + r.right)) throw new ChemError('反应两侧都是空的：>> 两边要写反应物与产物，如 "CC(=O)O.OCC>>CC(=O)OCC.O"');
   const split = s => (s ? s.split('.').filter(Boolean) : []);
   // 组分里可能有环闭合跨点号的情况极少，这里按整串解析后再拆
   const L = r.left ? [r.left] : [], R = r.right ? [r.right] : [];

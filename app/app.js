@@ -548,7 +548,7 @@
     const s = rep.summary;
     const can = rep.ok && rep.frames.length > 0;
     v.innerHTML = ring(rep.ok, s.total ? s.passed / s.total : 0) +
-      '<div><b>' + (rep.ok ? T('核验通过') : T('核验未通过')) + '</b><span>' + esc((spec.title || spec.id || T('未命名机理')) + ' · ' + T('{passed}/{total} 项 · {errors} 错误 · {warnings} 提醒', s)) + '</span></div>' +
+      '<div><b>' + (rep.ok ? T('核验通过') : T('核验未通过')) + '</b><span>' + esc((spec.title || spec.id || T('未命名机理')) + ' · ' + T('{passed}/{total} 项 · {errors} 错误 · {warnings} 提醒', s) + (s.skipped ? ' · ' + T('{skipped} 项没有核对', s) : '')) + '</span></div>' +
       '<div class="acts"><button class="btn" type="button" id="s-dl-html"' + (can ? '' : ' disabled') + '>' + I.down + T('离线页面') + '</button><button class="btn" type="button" id="s-dl-cdx"' + (can ? '' : ' disabled') + '>' + I.down + 'CDXML</button><button class="btn" type="button" id="s-dl-svg"' + (rep.frames.length ? '' : ' disabled') + '>' + I.down + T('本帧 SVG') + '</button></div>';
     $('#s-dl-html').onclick = exportHtml;
     $('#s-dl-cdx').onclick = exportCdxml;

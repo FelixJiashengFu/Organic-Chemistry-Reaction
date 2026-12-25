@@ -251,6 +251,7 @@
     '核验未通过': 'Verification failed',
     '未命名机理': 'Untitled mechanism',
     '{passed}/{total} 项 · {errors} 错误 · {warnings} 提醒': '{passed}/{total} checks · errors: {errors} · warnings: {warnings}',
+    '{skipped} 项没有核对': 'not checked: {skipped}',
     '离线页面': 'Offline page',
     '本帧 SVG': 'Frame SVG',
     '没有可显示的帧。': 'No frames to show.',

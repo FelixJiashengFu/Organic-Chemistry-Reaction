@@ -706,7 +706,7 @@ function writeOut(p, data, overwrite) {
 }
 
 const slimReport = r => ({
-  ok: r.ok, summary: r.summary,
+  ok: r.ok, summary: r.summary, coverage: r.coverage,
   errors: r.checks.filter(c => !c.ok && c.level === 'error'),
   warnings: r.checks.filter(c => !c.ok && c.level === 'warning'),
   frames: r.frames.map((f, i) => ({ frame: i + 1, title: f.title, species: f.species.map(s => `${s.id}: ${s.display}`), error: f.error || undefined })),

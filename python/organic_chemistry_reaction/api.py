@@ -146,9 +146,15 @@ class _Process:
     def ask(self, line: bytes, timeout: Optional[float]) -> Optional[bytes]:
         """Send one request; return the reply line, or None if the process has ended."""
         deadline = None if timeout is None else time.monotonic() + timeout
+        late = threading.Event()  # set by whoever notices first; comparing clocks alone misses a few ms on Windows
+
+        def expire() -> None:
+            late.set()
+            self.popen.kill()
+
         guard = None
         if timeout is not None and len(line) > 4096:  # more than a pipe surely holds: writing may block
-            guard = threading.Timer(timeout, self.popen.kill)
+            guard = threading.Timer(timeout, expire)
             guard.daemon = True
             guard.start()
         try:
@@ -164,7 +170,8 @@ class _Process:
             reply = self._replies.get(timeout=None if deadline is None else max(0.0, deadline - time.monotonic()))
         except queue.Empty:
             reply = None
-        if reply is None and deadline is not None and time.monotonic() >= deadline:
+            late.set()
+        if reply is None and (late.is_set() or (deadline is not None and time.monotonic() >= deadline)):
             raise EngineTimeoutError(f"no answer from the engine within {timeout:g} s")
         return reply
 

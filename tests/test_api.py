@@ -428,7 +428,7 @@ class Processes(unittest.TestCase):
         code = (
             "import organic_chemistry_reaction as o\n"
             "try: o.analyze('C(')\nexcept ValueError as e: print(ascii(str(e)))\n"
-            "print(ascii(o.draft('[CH3:1][Br:2]>>[CH3+:1].[Br-:2]', title='\\u2028取代\\ud83d').spec['title']))"
+            "print(ascii(o.draft('[CH3:1][Br:2]>>[CH3+:1].[Br-:2]', title='\\u2028\\u53d6\\u4ee3\\ud83d').spec['title']))"
         )
         done = python(code, "-X", "utf8=0", env={**os.environ, "LC_ALL": "C", "PYTHONCOERCECLOCALE": "0", "PYTHONIOENCODING": "cp1252"})
         self.assertEqual(done.returncode, 0, done.stderr)
@@ -436,10 +436,11 @@ class Processes(unittest.TestCase):
 
     def test_working_directory_is_not_held(self):
         with TemporaryDirectory() as tmp:
+            # chdir inside: on Windows python.exe of a venv is a launcher that holds the folder it was started in
             done = python(
                 "import organic_chemistry_reaction as o, os\n"
-                "o.analyze('C'); d = os.getcwd(); os.chdir(os.sep); os.rmdir(d); print(o.analyze('C').formula)",
-                cwd=tmp if WINDOWS else os.path.realpath(tmp),
+                "d = os.environ['HELD']; os.chdir(d); o.analyze('C'); os.chdir(os.sep); os.rmdir(d); print(o.analyze('C').formula)",
+                env={**os.environ, "HELD": tmp if WINDOWS else os.path.realpath(tmp)},
             )
             os.makedirs(tmp, exist_ok=True)
         self.assertEqual(done.stdout.strip(), "CH4", done.stderr)

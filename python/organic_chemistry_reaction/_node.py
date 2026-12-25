@@ -50,30 +50,33 @@ _cache: Optional[str] = None
 
 
 def find_node() -> str:
-    """Return a Node.js executable (major version >= 18).
+    """Return the absolute path of a Node.js executable (major version >= 18).
 
-    Order: ``OCG_NODE`` → ``node`` on PATH → ``nodejs-wheel-binaries`` (the ``[node]`` extra).
+    Order: ``OCG_NODE`` (a path or a command name) → ``node`` on PATH → ``nodejs-wheel-binaries`` (the ``[node]`` extra).
     """
     global _cache
     if _cache:
         return _cache
     explicit = os.environ.get("OCG_NODE")
     if explicit:
-        major = _major(explicit)
+        # A bare command name is fine for subprocess, but os.execve needs the path. Absolute paths
+        # also stay right when the caller changes directory later.
+        node = os.path.abspath(shutil.which(explicit) or explicit)
+        major = _major(node)
         if major is None:
             raise NodeNotFoundError(f"OCG_NODE={explicit!r} does not run. " + HINT)
         if major < MIN_NODE:
             raise NodeNotFoundError(f"OCG_NODE={explicit!r} is Node {major}. " + HINT)
-        _cache = explicit
-        return explicit
+        _cache = node
+        return node
     tried = []
     for candidate in (shutil.which("node"), _bundled_node()):
         if not candidate:
             continue
         major = _major(candidate)
         if major is not None and major >= MIN_NODE:
-            _cache = candidate
-            return candidate
+            _cache = os.path.abspath(candidate)
+            return _cache
         tried.append(f"{candidate} (Node {major})" if major else candidate)
     found = f" Found only: {', '.join(tried)}." if tried else ""
     raise NodeNotFoundError(HINT + found)

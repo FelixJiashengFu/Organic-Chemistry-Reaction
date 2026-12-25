@@ -35,8 +35,8 @@ def mcp_server_script() -> Path:
 def skill_dir() -> Path:
     """Directory of the ``organic-chemistry-graph`` Agent Skill (contains ``SKILL.md``).
 
-    Copy or link this directory into ``~/.claude/skills/`` (or another agent's
-    skills folder) to install the skill.
+    ``python -m organic_chemistry_reaction --install-skill`` copies it into
+    ``~/.claude/skills/``, or into the skills folder of another agent.
     """
     return _bundled("skill", "SKILL.md")
 

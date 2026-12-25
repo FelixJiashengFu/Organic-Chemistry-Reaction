@@ -155,6 +155,12 @@ def main() -> None:
             fail("Python API: " + r.stdout + r.stderr[-1500:])
         ok("Python API: ochem() returns JSON / SVG, raises OchemError on bad input")
 
+        tests = Path(__file__).resolve().parents[1] / "tests" / "test_api.py"
+        r = run([python, str(tests)], cwd=work, env=env)
+        if r.returncode:
+            fail(f"{tests.name}: {r.stderr[-6000:]}")
+        ok(f"{tests.name} passes with the installed wheel: {r.stderr.strip().splitlines()[-1]}")
+
         for name in ("organic-chemistry-reaction-mcp", "organic-chemistry-graph-mcp"):
             init, tools, prompts, analyzed = mcp_session([exe(name)], env)
             if analyzed.get("isError"):

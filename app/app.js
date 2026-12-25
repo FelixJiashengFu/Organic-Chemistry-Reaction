@@ -389,10 +389,10 @@
   function balanceHint(raw) {
     let b;
     try { b = L.balanceReaction(raw); } catch { return ''; }
-    const list = (b.solutions || []).slice(0, 3);
+    const list = (b.solutions || []).slice(0, b.detail ? 3 : 1); // 没有附带说明的第一个答案把握较大，其余的只会添乱
     if (!list.length) return '';
     return '<div class="rx-fix" style="margin-top:14px"><p class="tiny" style="margin:0 0 6px">' + T('配平建议（点按填入，带 * 的是提议补上的物种）') + '</p><div class="chips">' +
-      list.map(s => '<button type="button" class="chip" data-fix="' + esc(s.reactionSmiles) + '">' + esc(s.equation) + '</button>').join('') + '</div></div>';
+      list.map(s => '<button type="button" class="chip" data-fix="' + esc(s.reactionSmiles) + '">' + esc(s.equation) + '</button>').join('') + '</div>' + (b.detail ? '<p class="tiny" style="margin:8px 0 0">' + esc(b.detail) + '</p>' : '') + '</div>';
   }
   $('#r-out').addEventListener('click', e => {
     const b = e.target.closest('[data-fix]');

@@ -173,7 +173,7 @@ class Results(unittest.TestCase):
 
     def test_checks_that_were_not_made(self):
         spec = json.loads(FISCHER.read_text("utf-8"))
-        spec["checkArrows"] = False
+        spec["frames"][0]["checkArrows"] = False
         report = ocr.verify(spec)
         self.assertTrue(report.ok)
         self.assertEqual(report.total, report.passed + len(report.errors) + len(report.warnings) + len(report.skipped))
@@ -473,10 +473,11 @@ class Commands(unittest.TestCase):
         with self.assertRaises(subprocess.TimeoutExpired):
             ochem("analyze", "CCO", timeout=0.001)
 
-    def install(self, *args):
+    def install(self, *args, encoding="utf-8"):
         return subprocess.run(
             [sys.executable, "-m", "organic_chemistry_reaction", "--install-skill", *map(str, args)],
-            capture_output=True, encoding="utf-8", cwd=self.work, env={**os.environ, "HOME": str(self.work), "USERPROFILE": str(self.work)},
+            capture_output=True, encoding=encoding, cwd=self.work,
+            env={**os.environ, "HOME": str(self.work), "USERPROFILE": str(self.work), "PYTHONIOENCODING": encoding},
         )
 
     def test_install_skill(self):
@@ -496,6 +497,10 @@ class Commands(unittest.TestCase):
         self.assertEqual(ran.returncode, 0, ran.stderr)
         self.assertEqual(self.install("a folder/中文").returncode, 0)
         self.assertTrue((self.work / "a folder" / "中文" / "organic-chemistry-graph" / "SKILL.md").is_file())
+        # An English Windows gives a pipe cp1252: the path cannot be written there, but the skill is installed.
+        western = self.install("a folder/中文", encoding="cp1252")
+        self.assertEqual((western.returncode, western.stderr), (0, ""))
+        self.assertIn(r"\u4e2d\u6587", western.stdout)
 
     def test_install_skill_spares_everything_else(self):
         other = self.work / "organic-chemistry-graph"

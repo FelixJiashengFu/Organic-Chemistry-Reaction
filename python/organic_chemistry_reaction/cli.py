@@ -109,10 +109,13 @@ def info_main(argv: Optional[List[str]] = None) -> int:
             print("usage: python -m organic_chemistry_reaction --install-skill [FOLDER]", file=sys.stderr)
             return 1
         try:
-            print(install_skill(Path(args[1]) if args[1:] else None))
+            target = install_skill(Path(args[1]) if args[1:] else None)
         except (OSError, ValueError, shutil.Error) as exc:
             print(f"The skill was not installed: {exc}", file=sys.stderr)
             return 1
+        # A pipe on Windows may not have all characters of the path (cp1252, 化学); the skill is installed all the same.
+        encoding = getattr(sys.stdout, "encoding", None) or "utf-8"
+        print(str(target).encode(encoding, "backslashreplace").decode(encoding))
         return 0
     try:
         node: Optional[str] = find_node()

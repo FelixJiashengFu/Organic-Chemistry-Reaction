@@ -1,6 +1,6 @@
 # E1 脱水：1-甲基环己醇 → 1-甲基环己烯
 
-1-甲基环己醇在酸中失水生成 1-甲基环己烯的 **E1** 机理：羟基质子化、失水得到三级 **碳正离子**（决速步）、失去 β-氢形成双键，4 帧、5 根弯箭头。紫圈追踪带过 –OH 的 C1，青圈追踪失去质子的 C3，琥珀圈追踪离去的氧 O2；H₃O⁺ 最后再生。
+1-甲基环己醇在酸中失水生成 1-甲基环己烯的 **E1** 机理：羟基质子化、失水得到三级 **碳正离子**（教材里的决速步）、失去 β-氢形成双键，4 帧、5 根弯箭头。紫圈追踪带过 –OH 的 C1，青圈追踪失去质子的 C3，琥珀圈追踪离去的氧 O2；H₃O⁺ 最后再生。
 
 在线阅读：<https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/topics/e1-dehydration/>
 
@@ -18,7 +18,7 @@
 | 层 | 内容 |
 |---|---|
 | 精确（脚本核验） | 每个物种的分子式与电子账；4 帧总组成恒为 C₇H₁₇O₂⁺（74 个电子）；3 步键级增减与每对电子的去向全部由弯箭头推出，与下一帧对上 |
-| 文献 | E1 机理与 Zaitsev 选择性，见 Saytzeff (1875) 与 Clayden 第 17 章 |
+| 文献 | E1 机理与 Zaitsev 选择性，见 Saytzeff (1875) 与 Clayden 第 17 章；稀酸里的决速步见 Boyd 等 (1960) |
 | 教学示意 | 用 H₃O⁺ 代表浓硫酸或磷酸；次要产物亚甲基环己烷只在说明里提到 |
 
 ## 核验（21 / 21）
@@ -31,4 +31,5 @@
 ## 参考文献
 
 1. A. Saytzeff, Zur Kenntniss der Reihenfolge der Anlagerung und Ausscheidung der Jodwasserstoffelemente in organischen Verbindungen. *Justus Liebigs Ann. Chem.* **1875**, 179, 296–301. <https://doi.org/10.1002/jlac.18751790304>
-2. J. Clayden, N. Greeves, S. Warren, *Organic Chemistry*, 2nd ed., Oxford University Press, 2012, Ch. 17 (Elimination reactions). <https://doi.org/10.1093/hesc/9780199270293.003.0017>
+2. R. H. Boyd, R. W. Taft, A. P. Wolf, D. R. Christman, Studies on the Mechanism of Olefin-Alcohol Interconversion. The Effect of Acidity on the O¹⁸ Exchange and Dehydration Rates of t-Alcohols. *J. Am. Chem. Soc.* **1960**, 82, 4729–4736. <https://doi.org/10.1021/ja01502a068>
+3. J. Clayden, N. Greeves, S. Warren, *Organic Chemistry*, 2nd ed., Oxford University Press, 2012, Ch. 17 (Elimination reactions). <https://doi.org/10.1093/hesc/9780199270293.003.0017>

@@ -128,7 +128,7 @@
       ]
     }
   ],
-  "notes": "**条件**：常用浓硫酸或磷酸加热；这里用 H₃O⁺ 代表酸。\n**醇的反应性**：三级 > 二级 > 一级，与碳正离子的稳定性一致；一级醇脱水通常不经过游离的一级碳正离子。\n**重排**：二级碳正离子可能先发生 1,2-氢迁移或烷基迁移再失去质子；这里已是三级碳正离子，没有画重排。",
+  "notes": "**条件**：常用浓硫酸或磷酸加热；这里用 H₃O⁺ 代表酸。\n**醇的反应性**：三级 > 二级 > 一级，与碳正离子的稳定性一致；一级醇脱水通常不经过游离的一级碳正离子。\n**决速步要看条件**：教材通常把第 2 帧的失水记作决速步。在稀酸水溶液里，碳正离子重新结合水、退回醇，比失去质子快，所以第 3 帧的失去质子才是脱水的决速步；它的逆反应（烯烃水合）同样以质子与碳之间的转移为决速步。Boyd 等（1960）发现，叔醇的 ¹⁸O 交换与脱水前几步相同，决速步不同。\n**重排**：二级碳正离子可能先发生 1,2-氢迁移或烷基迁移再失去质子；这里已是三级碳正离子，没有画重排。",
   "glossary": [
     {
       "zh": "单分子消除",
@@ -153,6 +153,10 @@
     {
       "text": "A. Saytzeff, Zur Kenntniss der Reihenfolge der Anlagerung und Ausscheidung der Jodwasserstoffelemente in organischen Verbindungen. Justus Liebigs Ann. Chem. 1875, 179, 296–301.",
       "url": "https://doi.org/10.1002/jlac.18751790304"
+    },
+    {
+      "text": "R. H. Boyd, R. W. Taft, A. P. Wolf, D. R. Christman, Studies on the Mechanism of Olefin-Alcohol Interconversion. The Effect of Acidity on the O¹⁸ Exchange and Dehydration Rates of t-Alcohols. J. Am. Chem. Soc. 1960, 82, 4729–4736.",
+      "url": "https://doi.org/10.1021/ja01502a068"
     },
     {
       "text": "J. Clayden, N. Greeves, S. Warren, Organic Chemistry, 2nd ed., Oxford University Press, 2012, Ch. 17 (Elimination reactions).",

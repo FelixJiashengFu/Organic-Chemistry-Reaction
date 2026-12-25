@@ -31,7 +31,7 @@
 ## 核对构型翻转
 
 ```bash
-node skills/organic-chemistry-graph/scripts/ochem.mjs stereo "C[C@@H:1]([Br:2])CC>>C[C@H:1]([N]=[N+]=[N-])CC" --expect inversion
+node skills/organic-chemistry-graph/scripts/ochem.mjs stereo "[N-:5]=[N+:6]=[N-:7].C[C@@H:1]([Br:2])CC>>C[C@H:1]([N:5]=[N+:6]=[N-:7])CC.[Br-:2]" --expect inversion
 ```
 
 需要装有 RDKit 的 Python。

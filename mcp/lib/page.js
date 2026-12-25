@@ -53,7 +53,7 @@ details.chk summary{cursor:pointer;color:var(--ink-soft)}
 ul.cl{list-style:none;padding:0;margin:8px 0 0}
 ul.cl li{padding:3px 0 3px 24px;position:relative;border-bottom:1px dashed var(--rule)}
 ul.cl li::before{position:absolute;left:4px;font-weight:700}
-ul.cl li.pass::before{content:"✓";color:var(--ok)}ul.cl li.error::before{content:"✗";color:var(--bad)}ul.cl li.warning::before{content:"!";color:var(--warn)}
+ul.cl li.pass::before{content:"✓";color:var(--ok)}ul.cl li.error::before{content:"✗";color:var(--bad)}ul.cl li.warning::before{content:"!";color:var(--warn)}ul.cl li.skipped::before{content:"–";color:var(--ink-soft)}
 ul.cl b{font-weight:600}
 table{border-collapse:collapse;width:100%;font-size:13.5px;background:var(--surface)}
 th,td{border:1px solid var(--rule);padding:6px 10px;text-align:left;vertical-align:top}
@@ -63,6 +63,7 @@ th{background:var(--surface-2);font-weight:600}
 .legend li{display:inline-flex;gap:6px;align-items:center}
 .sw{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--p-fill);border:1px solid var(--p-line)}
 .sa{display:inline-block;width:20px;border-top:2px solid var(--arrow)}
+.legend svg{display:block}
 code{font-family:var(--mono);font-size:.9em;background:var(--surface-2);padding:0 4px;border-radius:3px}
 ol.refs{padding-left:22px;font-size:13.5px}
 a{color:var(--link)}
@@ -147,6 +148,17 @@ function nvkFigure(svg, id, i, title, warning) {
 <a hidden download="${name}-detail-${i + 1}.svg">下载本帧 SVG</a>${warning ? `<p>${escHtml(String(warning).replace(/NVKChem/gi, '精绘'))}</p>` : ''}</div>`;
 }
 
+// 图例：画了单电子箭头的机理才列出鱼钩；画法与 svg.js 一致（半边倒钩，单电子转移是虚线）
+const fishhook = dash => `<svg width="24" height="10" viewBox="0 0 24 10" aria-hidden="true"><path d="M1 8 Q12 1 22 6"${dash ? ' stroke-dasharray="4 3"' : ''} style="fill:none;stroke:var(--arrow);stroke-width:1.6"/><polygon points="22,6 15.2,0.2 16.6,3.4" style="fill:var(--arrow)"/></svg>`;
+function arrowLegend(spec) {
+  const arrows = (Array.isArray(spec.frames) ? spec.frames : []).flatMap(f => (f && Array.isArray(f.arrows) ? f.arrows : [])).filter(Boolean);
+  const single = arrows.filter(a => a.kind === 'single');
+  const item = (icon, text) => `<li>${icon}${text}</li>`;
+  return (single.length < arrows.length || !arrows.length ? item('<span class="sa"></span>', '弯箭头：一对电子的流向') : '')
+    + (single.some(a => a.transfer !== true) ? item(fishhook(false), '半边箭头（鱼钩）：一个电子的流向') : '')
+    + (single.some(a => a.transfer === true) ? item(fishhook(true), '虚线鱼钩：单电子转移，不成键') : '');
+}
+
 // 页面自己再查一遍要嵌进去的图：报告可能是外部传进来的（opts.report），不能只信 report.ok
 function pageProblems(spec, report) {
   const out = [];
@@ -190,7 +202,7 @@ export function buildPage(spec, opts = {}) {
 <div class="fig">${fr.svg && !fr.error && !svgHasBadNumbers(fr.svg) ? fr.svg : `<p>绘制失败：${escHtml(fr.error || '图形坐标无效')}</p>`}${nvkchem ? nvkFigure(nvkchem[i], spec.id, i, fr.title, nvkchemWarnings[i]) : ''}</div>
 ${f.caption ? `<p class="cap">${rich(f.caption)}</p>` : ''}
 <ul class="chips">${chips}</ul>
-${cl ? `<details class="chk"><summary>本帧核验（${byFrame(i).filter(c => c.ok).length} / ${byFrame(i).length}）</summary><ul class="cl">${cl}</ul></details>` : ''}
+${cl ? `<details class="chk"><summary>本帧核验（${byFrame(i).filter(c => c.ok).length} / ${byFrame(i).length}${byFrame(i).some(c => c.level === 'skipped') ? `，跳过 ${byFrame(i).filter(c => c.level === 'skipped').length} 项` : ''}）</summary><ul class="cl">${cl}</ul></details>` : ''}
 </section>`;
   }).join('\n');
   const pills = report.frames.map((fr, i) => `<button type="button" title="${escHtml(fr.title)}">${i + 1}</button>`).join('');
@@ -201,9 +213,9 @@ ${cl ? `<details class="chk"><summary>本帧核验（${byFrame(i).filter(c => c.
   }).join('')}</ol>` : '';
   const allChecks = report.checks;
   const pageBad = problems.length ? `<p><b style="color:var(--bad)">页面检查未通过：</b>${problems.map(escHtml).join('；')}</p>` : '';
-  const table = `<h2>核验汇总</h2><p>${s.passed} / ${s.total} 项通过${s.errors ? `，<b style="color:var(--bad)">${s.errors} 项错误</b>` : ''}${s.warnings ? `，${s.warnings} 项提醒` : ''}。每个结构都由脚本从同一份数据重新读取：逐原子算非键电子与价层、补齐隐含氢算分子式、核对相邻两帧的元素 / 电荷 / 电子守恒，并按弯箭头推算下一帧键级的增减和每对电子落在哪个原子上（只读分子图，不受版面翻转 / 旋转影响）。</p>${pageBad}
-<div class="tw"><table><thead><tr><th>帧</th><th>项目</th><th>结果</th></tr></thead><tbody>${allChecks.map(c => `<tr><td>${c.frame == null ? '—' : c.frame + 1}</td><td>${escHtml(c.name)}</td><td style="color:var(${c.ok ? '--ok' : c.level === 'warning' ? '--warn' : '--bad'})">${c.ok ? '✓' : c.level === 'warning' ? '!' : '✗'} ${escHtml(c.detail)}</td></tr>`).join('')}</tbody></table></div>`;
-  const data = JSON.stringify({ spec, ok: passed, summary: s, checks: report.checks, pageProblems: problems }).replace(/</g, '\\u003c');
+  const table = `<h2>核验汇总</h2><p>${s.passed} / ${s.total} 项通过${s.errors ? `，<b style="color:var(--bad)">${s.errors} 项错误</b>` : ''}${s.warnings ? `，${s.warnings} 项提醒` : ''}${s.skipped ? `，<b style="color:var(--warn)">${s.skipped} 项没有核对</b>（见表中标 – 的条目）` : ''}。每个结构都由脚本从同一份数据重新读取：逐原子算非键电子与价层、补齐隐含氢算分子式、核对相邻两帧的元素 / 电荷 / 电子守恒，并按弯箭头推算下一帧键级的增减和电子落在哪个原子上，没有编号的部分也逐块比对（只读分子图，不受版面翻转 / 旋转影响）。${report.coverage?.stereo === 'not_checked' ? '构型（SMILES 里的 @ 与 / \\ 标记）不在核验范围内。' : ''}</p>${pageBad}
+<div class="tw"><table><thead><tr><th>帧</th><th>项目</th><th>结果</th></tr></thead><tbody>${allChecks.map(c => `<tr><td>${c.frame == null ? '—' : c.frame + 1}</td><td>${escHtml(c.name)}</td><td style="color:var(${c.ok ? '--ok' : c.level === 'warning' ? '--warn' : c.level === 'skipped' ? '--ink-soft' : '--bad'})">${c.ok ? '✓' : c.level === 'warning' ? '!' : c.level === 'skipped' ? '–' : '✗'} ${escHtml(c.detail)}</td></tr>`).join('')}</tbody></table></div>`;
+  const data = JSON.stringify({ spec, ok: passed, summary: s, checks: report.checks, ...(report.coverage && { coverage: report.coverage }), pageProblems: problems }).replace(/</g, '\\u003c');
   const home = opts.homeUrl ? `<a href="${escHtml(opts.homeUrl)}">ORGANIC CHEMISTRY GRAPH</a>` : 'ORGANIC CHEMISTRY GRAPH';
   return `<!doctype html>
 <html lang="zh-CN">
@@ -222,8 +234,8 @@ ${cl ? `<details class="chk"><summary>本帧核验（${byFrame(i).filter(c => c.
 <h1>${escHtml(spec.title)}</h1>
 ${spec.title_en ? `<p class="en">${escHtml(spec.title_en)}</p>` : ''}
 ${spec.summary ? `<p class="sum">${rich(spec.summary)}</p>` : ''}
-<span class="badge ${passed ? 'ok' : 'bad'}">${passed ? '✓ 核验通过' : '✗ 核验未通过'} · ${s.passed}/${s.total}</span>${typeof opts.cdxml === 'string' && passed ? `<a class="cdx" download="${escHtml(String(spec.id || 'mechanism').replace(/[^\w.-]+/g, '-'))}.cdxml" href="data:chemical/x-cdxml;base64,${b64(opts.cdxml)}" title="全部帧的结构、弯箭头、孤对与电荷，可在结构画布中继续编辑">⬇ CDXML</a>` : ''}
-<ul class="legend"><li><span class="sa"></span>弯箭头：一对电子的流向</li><li><span class="sw"></span>彩色圈：被追踪的原子（原子映射号）</li><li>⊕ ⊖ 形式电荷 · 成对小点 = 孤对电子 · 单点 = 单电子</li></ul>
+<span class="badge ${passed ? 'ok' : 'bad'}">${passed ? '✓ 核验通过' : '✗ 核验未通过'} · ${s.passed}/${s.total}${s.skipped ? ` · 跳过 ${s.skipped} 项` : ''}</span>${typeof opts.cdxml === 'string' && passed ? `<a class="cdx" download="${escHtml(String(spec.id || 'mechanism').replace(/[^\w.-]+/g, '-'))}.cdxml" href="data:chemical/x-cdxml;base64,${b64(opts.cdxml)}" title="全部帧的结构、弯箭头、孤对与电荷，可在结构画布中继续编辑">⬇ CDXML</a>` : ''}
+<ul class="legend">${arrowLegend(spec)}<li><span class="sw"></span>彩色圈：被追踪的原子（原子映射号）</li><li>⊕ ⊖ 形式电荷 · 成对小点 = 孤对电子 · 单点 = 单电子</li></ul>
 </div></header>
 <main class="wrap">
 <div class="viewer">

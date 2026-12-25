@@ -101,7 +101,7 @@ MCP 的 `classify_reaction` 可用于 stdio、HTTP 与 SSE。`research_reaction`
 python -m pip install build ".[mapping,reshiki,train]"
 python -m build --outdir dist/packages
 python tests/test_research.py -v
-python tools/build-research-kit.py dist/packages/organic_chemistry_reaction-2.4.0-py3-none-any.whl
+python tools/build-research-kit.py dist/packages/organic_chemistry_reaction-2.5.0-py3-none-any.whl
 ```
 
 开发参考还包括 Kassis, T., Agarwal, V., He, Y., Patel, D., & Brueckner, A. M. (2026). [Scientific Agent Skills](https://doi.org/10.48550/arXiv.2609.00065) 中的 RDKit 操作指南。

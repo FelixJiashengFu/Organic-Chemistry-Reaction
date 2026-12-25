@@ -4,6 +4,7 @@ export { parseSmiles, normalizeMol, toMol, components, ChemError } from './smile
 export { analyze, checkAtoms, atomElectrons, checkBalance, checkReaction, parseReaction, hill, elementCounts, isotopeCounts } from './chem.js';
 export { layout, smallRings, sssr } from './layout.js';
 export { renderMolecule, scene, standaloneSVG, prepare } from './svg.js';
+export { parseHighlight, HIGHLIGHT_COLORS } from './highlight.js';
 export { verifyMechanism, validateSpec, LAYERS } from './mechanism.js';
 export { buildPage, externalResources } from './page.js';
 export { scenesToCDXML, moleculeToCDXML, mechanismToCDXML, writeSmiles } from './cdxml.js';
@@ -12,7 +13,7 @@ export {
   stereocenters, descriptors, morganFingerprint, compareMolecules,
 } from './descriptors.js';
 export { reactionFeatures, classifyReaction, REACTION_ENCODING } from './reaction.js';
-export const VERSION = '2.4.0';
-export { balanceReaction } from './balance.js';
-export { frameDelta, suggestArrows, draftMechanism } from './suggest.js';
-export { parseMolfile, parseSDF, parseRXN } from './molfile.js';
+export const VERSION = '2.5.0';
+export { balanceReaction, formatEquation, toReactionSmiles, SMALL_SPECIES } from './balance.js';
+export { frameDelta, suggestArrows, suggestSteps, draftMechanism, forbiddenLoops } from './suggest.js';
+export { parseMolfile, parseSDF, parseRXN, readStructure, tidySmiles } from './molfile.js';

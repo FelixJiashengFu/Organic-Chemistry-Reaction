@@ -382,7 +382,9 @@ function loops(arrows, species) {
     const order = ([x, y]) => ta.get(x).bonds.get(y) || 0, sigma = [...broken.filter(b => order(b) === 1), ...made.filter(b => order(b) === 0)];
     if (sigma.length < 2) continue;
     if (g.length >= 4 && sigma.length === 2 && sigma[0].some(x => sigma[1].includes(x))) continue;
-    if (g.length >= 4 && sigma.every(b => b.some(x => ta.get(x).el === 'H') && b.some(x => HETERO.has(ta.get(x).el)))) continue;
+    // 质子接力（如羧酸二聚体、水簇）：同一个 H 离开一个杂原子、接上另一个。与 mechanism.js 的规则一致
+    const relayed = list => list.flatMap(b => (b.some(x => HETERO.has(ta.get(x).el)) ? b.filter(x => ta.get(x).el === 'H') : []));
+    if (g.length >= 4 && relayed(broken).some(x => relayed(made).includes(x))) continue;
     out.push({ pairs: g.length, atoms: maps.map(x => ta.get(x).el + x), maps });
   }
   return out;

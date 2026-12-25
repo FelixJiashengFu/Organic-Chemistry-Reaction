@@ -210,6 +210,7 @@
     '产物': 'Products',
     '守恒': 'Balanced',
     '不守恒': 'Not balanced',
+    '配平建议（点按填入，带 * 的是提议补上的物种）': 'Balancing suggestions (select one to use it; species marked * are proposed additions)',
     '元素 · 同位素 · 电荷 · 电子 · 映射号': 'Elements · isotopes · charge · electrons · atom maps',
     '阿司匹林 vs 水杨酸': 'Aspirin vs salicylic acid',
     '乙醇 vs 甲醚': 'Ethanol vs dimethyl ether',

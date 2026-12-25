@@ -6,7 +6,7 @@
 // 所以孤对电子、⊕/⊖ 与箭头端点相对原子标签的位置和网页上一致。
 import { ELEMENTS } from './elements.js';
 import { ChemError, toMol } from './smiles.js';
-import { analyze } from './chem.js';
+import { analyze, isCarbenoid } from './chem.js';
 import { scene } from './svg.js';
 import { verifyMechanism } from './mechanism.js';
 
@@ -153,6 +153,7 @@ function drawScene(doc, sc, ox, oy, opts) {
       const unpaired = A.radAngles?.length || 0;
       if (unpaired === 1) attrs += ' Radical="Doublet"';
       else if (unpaired === 2) attrs += ' Radical="Triplet"';
+      else if (isCarbenoid(A, A.e)) attrs += ' Radical="Singlet"'; // 单线态卡宾 / 氮宾；不标出来，读回去会被补成 CH₂ / NH₂
       if (A.map != null && opts.maps) attrs += ` AtomNumber="${A.map}" ShowAtomNumber="yes"`;
       if (A.showLabel) {
         const hs = A.h ? 'H' + (A.h > 1 ? SUB[A.h] ?? '' + A.h : '') : '';
@@ -196,7 +197,8 @@ function drawScene(doc, sc, ox, oy, opts) {
     doc.grow(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys));
     doc.items.push(`<curve id="${doc.nid()}" BoundingBox="${f2(Math.min(...xs))} ${f2(Math.min(...ys))} ${f2(Math.max(...xs))} ${f2(Math.max(...ys))}" Z="${doc.zz()}" color="${arrowColor}"` +
       ` CurvePoints="${pts.map(p => `${f2(p.x)} ${f2(p.y)}`).join(' ')}" FillType="None" LineWidth="1"` +
-      ` ArrowheadHead="${c.kind === 'single' ? 'HalfLeft' : 'Full'}" ArrowheadType="Solid" HeadSize="1000" ArrowheadCenterSize="875" ArrowheadWidth="250"/>`);
+      (c.transfer ? ' CurveType="2" LineType="Dashed"' : '') + // 单电子转移画成虚线
+      ` ArrowheadHead="${c.kind === 'single' ? (c.half === 'right' ? 'HalfRight' : 'HalfLeft') : 'Full'}" ArrowheadType="Solid" HeadSize="1000" ArrowheadCenterSize="875" ArrowheadWidth="250"/>`);
   }
 }
 
@@ -277,7 +279,7 @@ export function moleculeToCDXML(input, opts = {}) {
 export function mechanismToCDXML(spec, opts = {}) {
   const report = opts.report?.frames?.[0]?.scene ? opts.report : verifyMechanism(spec, { includeScene: true });
   if (!report.ok && !opts.force) {
-    const bad = report.checks.filter(c => !c.ok).slice(0, 3).map(c => c.msg || c.name).join('；');
+    const bad = report.checks.filter(c => c.level === 'error').slice(0, 3).map(c => c.msg || c.name).join('；');
     throw new ChemError('机理核验未通过，未导出 CDXML' + (bad ? '：' + bad : ''));
   }
   const n = report.frames.length;

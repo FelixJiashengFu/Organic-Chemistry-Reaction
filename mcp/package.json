@@ -1,6 +1,6 @@
 {
   "name": "organic-chemistry-graph-mcp",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "description": "MCP server for verified organic reaction mechanisms: SMILES analysis, cheminformatics descriptors (functional groups, Ertl TPSA, IR/pKa, Morgan Tanimoto), OPSIN/PubChem lookups, skeletal-formula SVG, curved-arrow electron bookkeeping, conservation checks and offline single-file mechanism pages. 有机化学机理图解与核验。",
   "type": "module",
   "license": "AGPL-3.0-only AND CC-BY-SA-4.0",

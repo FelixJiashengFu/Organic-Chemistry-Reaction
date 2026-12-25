@@ -17,7 +17,7 @@ const lf = s => s.replace(/^﻿/, '').replace(/\r\n?/g, '\n');
 const read = p => lf(fs.readFileSync(path.join(root, p), 'utf8'));
 
 // ── 引擎打包：每个 core 模块包成一个函数作用域，import 换成从注册表取，export 收集成返回值 ──
-export const CORE_ORDER = ['elements', 'smiles', 'chem', 'layout', 'svg', 'descriptors', 'reaction', 'mechanism', 'page', 'cdxml'];
+export const CORE_ORDER = ['elements', 'smiles', 'chem', 'layout', 'svg', 'descriptors', 'reaction', 'mechanism', 'page', 'cdxml', 'molfile', 'balance'];
 export function bundleCore(order = CORE_ORDER) {
   const parts = order.map(name => {
     let src = read(`core/${name}.js`);

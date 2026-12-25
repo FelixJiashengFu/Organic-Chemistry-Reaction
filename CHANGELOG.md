@@ -1,0 +1,69 @@
+# Changelog · 更新说明
+
+## 2.5.0 · 2026-12-25
+
+### 中文
+
+**新增**
+
+- **14 个机理专题，共 22 个**：SN1、SN2、E1、E2、环氧化物酸性开环、Grignard、Wittig、Claisen、Michael、Cannizzaro、Friedel–Crafts 酰基化、硼氢化–氧化、自由基溴代、Beckmann。共 64 帧、106 根弯箭头，370 / 370 项核验通过。每个专题都有离线页面、ChemDraw 文件和核验报告。
+- **自动配平**：`ochem balance` 求化学计量数，补出漏写的小分子（标 `*`），并可按酸性或碱性介质配平氧化还原。仓库里 80 个有两种以上产物的反应，藏掉最小的产物后全部补回。独立 App 在反应不守恒时也会给出建议。
+- **弯箭头建议**：`ochem arrows` 和 `ochem draft` 由相邻两帧的键与电子变化推出弯箭头，列出备选并自动核验。19 份专题规格的 68 步里，67 步有答案且通过核验。
+- **不装 ChemDraw 也能读 MOL、SDF 和 RXN**（V2000 与 V3000）。RDKit 写出的 2836 个结构，读回后全部与 RDKit 一致。
+- **带类型的 Python 接口**：`analyze`、`check`、`balance`、`verify`、`draft`、`render` 等函数共用一个引擎进程，简单的调用每次约 0.2 毫秒（原来约 65 毫秒）。Jupyter 里直接显示结构图。`ochem()` 用法不变。
+- **`ochem batch`**：一个进程处理整张 CSV 或 SDF，某一行出错不影响其他行。
+- **MCP 服务器**增至 24 个工具（远程 23 个），新增 `balance_reaction`、`suggest_arrows`、`draft_mechanism`，参数逐项检查，可以取消，慢查询不再堵住其他调用。
+- 反应分类由 12 类增至 20 类，把握不足时拒绝回答。
+
+**修正**
+
+- **自由基步骤真正得到核验。** 2.4.0 遇到单电子箭头就跳过整步，却算作通过。现在每根鱼钩箭头按一个电子记账，审查用的 7 个错误自由基步骤全部被拦下，5 个正确步骤照常通过。
+- **比较整帧，不只比较带编号的原子。** 以前正丙基变成异丙基不会被发现。
+- **报告写明哪些项目没有核验**，不再把跳过的项目算作通过。
+- **立体化学检查改为比较空间排列**，不再比较 R/S 标签。没有可判断的中心时，`--expect inversion` 不再返回“通过”。
+- 稠环芳烃（芘、苝、晕苯等）、砜和磺酰胺的杂化、多种 N/O 环境的 TPSA、酮与硫酯等官能团，以及碳烯和氮烯的未成对电子都已改正。元素表补上了镧系、Hf、Ta、Re 等元素。
+- 核验结果不再随芳环 SMILES 的书写顺序变化。
+- 规格文件的 `id` 不能再把文件写到输出目录之外。
+
+**升级时请注意**
+
+- 以前能通过的规格现在可能报错：自由基步骤少画了鱼钩箭头、没有编号的原子未画箭头就换了连接、最后一帧的箭头推出不可能的结构。`checkArrows: false` 仍可关闭某一帧的箭头核对，但报告会写明。
+- `ochem` 不再忽略不认识的选项，会返回退出码 1。
+- `ochem stereo` 在预期无法判断时返回退出码 2。
+- MCP 工具不再把字符串 `"true"` 当作布尔值。
+
+**局限**：引擎仍不保存 R/S 和 E/Z，图中没有楔形键，遇到带构型标记的 SMILES 会明确提示。配平和箭头建议只说明账目对得上，不能证明反应或机理成立。专题页面本身仍是中文。
+
+### English
+
+**Added**
+
+- **14 mechanism topics, 22 in all**: SN1, SN2, E1, E2, acidic epoxide opening, Grignard, Wittig, Claisen, Michael, Cannizzaro, Friedel–Crafts acylation, hydroboration–oxidation, radical bromination and Beckmann. 64 frames, 106 curved arrows, 370 of 370 checks passed. Each has an offline page, a ChemDraw file and a report.
+- **Automatic balancing**: `ochem balance` finds the coefficients, proposes missing small molecules (marked `*`) and balances redox reactions in acid or base. With the smallest product hidden in each of the repository's 80 reactions that have two or more, it restored all 80. The offline app also shows suggestions for an unbalanced reaction.
+- **Curved-arrow suggestions**: `ochem arrows` and `ochem draft` derive arrows from the bond and electron changes between frames, list the alternatives and verify the result. 67 of the 68 steps in the 19 topic specifications get an answer that verifies.
+- **MOL, SDF and RXN files without ChemDraw** (V2000 and V3000). All 2,836 structures written by RDKit are read back as the same structures.
+- **Typed Python API**: `analyze`, `check`, `balance`, `verify`, `draft`, `render` and more share one engine process, so a simple call takes about 0.2 ms instead of about 65 ms. Structures display in Jupyter. `ochem()` works as before.
+- **`ochem batch`**: one process for a whole CSV or SDF file; a bad row fails alone.
+- **MCP server** with 24 tools (23 remotely). New: `balance_reaction`, `suggest_arrows`, `draft_mechanism`. Arguments are checked, calls can be cancelled, and a slow lookup no longer blocks the others.
+- Reaction classification covers 20 families instead of 12 and abstains when unsure.
+
+**Fixed**
+
+- **Radical steps are really verified.** 2.4.0 skipped every step with a single-electron arrow and counted it as passed. Each fishhook now moves one electron in the ledger. All 7 wrong radical steps from the audit are rejected, and the 5 correct ones still pass.
+- **The whole frame is compared, not only numbered atoms.** Before, n-propyl could turn into isopropyl unnoticed.
+- **The report says what was not checked** and no longer counts skipped checks as passed.
+- **The stereochemistry check compares geometry**, not R/S labels. `--expect inversion` no longer passes when there is no centre to judge.
+- Corrected: fused aromatics such as pyrene, perylene and coronene; hybridisation of sulfones and sulfonamides; TPSA of many N and O environments; functional groups such as ketone and thioester; unpaired electrons of carbenes and nitrenes. The element table now has the lanthanides, Hf, Ta, Re and others.
+- Verification no longer depends on the order in which an aromatic ring is written.
+- The `id` of a specification can no longer place files outside the output folder.
+
+**When you upgrade**
+
+- Specifications that passed before may fail now: radical steps with missing fishhooks, unnumbered atoms that change their connections without an arrow, and arrows on the last frame that lead to an impossible structure. `checkArrows: false` still turns the arrow check off for a frame, but the report says so.
+- `ochem` returns exit code 1 for unknown options instead of ignoring them.
+- `ochem stereo` returns exit code 2 when the expectation cannot be tested.
+- MCP tools no longer accept the string `"true"` as a boolean.
+
+**Limits**: the engine still does not store R/S or E/Z and draws no wedge bonds; it says so when a SMILES has stereo marks. Balanced equations and suggested arrows show that the bookkeeping works, not that a reaction or mechanism is real. The topic pages are in Chinese.
+
+Earlier versions: see the [releases](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases). · 更早的版本见 [Releases](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases)。

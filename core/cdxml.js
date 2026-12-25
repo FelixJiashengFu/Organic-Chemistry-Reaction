@@ -279,7 +279,7 @@ export function moleculeToCDXML(input, opts = {}) {
 export function mechanismToCDXML(spec, opts = {}) {
   const report = opts.report?.frames?.[0]?.scene ? opts.report : verifyMechanism(spec, { includeScene: true });
   if (!report.ok && !opts.force) {
-    const bad = report.checks.filter(c => !c.ok).slice(0, 3).map(c => c.msg || c.name).join('；');
+    const bad = report.checks.filter(c => c.level === 'error').slice(0, 3).map(c => c.msg || c.name).join('；');
     throw new ChemError('机理核验未通过，未导出 CDXML' + (bad ? '：' + bad : ''));
   }
   const n = report.frames.length;

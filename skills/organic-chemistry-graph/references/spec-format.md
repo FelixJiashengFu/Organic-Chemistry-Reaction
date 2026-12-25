@@ -85,8 +85,10 @@ warning 不阻止生成页面，但要么修掉，要么在 caption 里解释。
   `reason` 还可能是 `parse_error`、`hidden_error`、`conserve_false`、`duplicate_maps`、`arrow_error`、`unmapped_arrow_atoms`、`not_conserved`、`uncounted_metal`、`last_frame`。`checked` 只表示比过，对不对看 `checks`。
 
 ## 写规格的步骤
-1. 先用 `analyze` 逐个核对每个结构的 SMILES 与分子式；用 `check` 核对总反应 `反应物>>产物`。
+1. 先用 `analyze` 逐个核对每个结构的 SMILES 与分子式；用 `check` 核对总反应 `反应物>>产物`，不守恒时用 `balance` 找漏掉的物种。
 2. 给所有会成键 / 断键的原子编映射号，包括转移的 H（显式 `[H:n]`）。映射号在整条机理里保持不变。
+   - 各帧都写得出来时，`ochem draft "帧1>>帧2>>帧3" -o spec.json` 直接生成规格：每帧是点号隔开的映射 SMILES，弯箭头由相邻两帧推出并核验。草稿的标题、讲解是占位内容，`layer` 一律是 `schematic`，写完再改。
+   - 已有规格、只差箭头时，`ochem arrows spec.json --frame N` 给出第 N 帧的 `arrows`，可直接粘进规格。推算只看两帧的键和电子，规格里已画的箭头不参与；推不出时 `reason` 说明原因：`unmapped` 有变化的原子没编号（见 `unmapped`），`no_single_step` 中间缺一帧，`not_conserved` 两帧的电子数对不上。结果带 `rewrite` 时，先把列出的物种换成给出的凯库勒式，箭头才对得上。
 3. 每帧写全体系（催化剂、水、抗衡离子），让守恒能逐帧算平。
 4. `verify` → 按报错改 → 全部通过后 `page` 生成单文件 HTML。
 5. 版面不好看时调 `flipX` / `flipY` / `rotate` / `at` / 物种顺序 / 箭头 `bend`——这些只改画面，不改核验结论。

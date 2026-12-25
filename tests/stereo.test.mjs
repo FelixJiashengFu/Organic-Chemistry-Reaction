@@ -103,18 +103,20 @@ test('双键的 E/Z 变化会报出来，没标构型的中心只给 warning', o
   assert.deepEqual(ez.doubleBonds, [{ maps: [2, 3], before: 'E', after: 'Z', changed: true }]);
   assert.equal(ez.summary.doubleBondsChanged, 1);
 
-  // 产物没写构型：判不了，给 warning 而不是错判
+  // 产物没写构型：判不了，给 warning 而不是错判；写明的预期没得到检验，所以整体不算通过
   const half = checkStereochemistry(
     '[CH3:1][C@H:2]([Br:3])[CH2:4][CH3:5].[OH-:6]>>[CH3:1][CH:2]([OH:6])[CH2:4][CH3:5].[Br-:3]', 'inversion');
   assert.equal(half.centers.find(c => c.map === 2)?.verdict, 'unknown');
   assert.ok(half.issues.some(i => i.level === 'warning' && /没写构型/.test(i.msg)));
-  assert.equal(half.ok, true);
+  assert.equal(half.ok, false);
+  assert.equal(half.undetermined, true);
 });
 
 test('没有立体中心的反应与守恒结论一起回传；映射号元素不一致直接报错', optional, () => {
   const none = cli(['stereo', '[CH3:1][CH2:2][Br:3].[OH-:4]>>[CH3:1][CH2:2][OH:4].[Br-:3]', '--expect', 'inversion']);
-  assert.equal(none.status, 0, none.stderr);
+  assert.equal(none.status, 2, none.stderr); // 预期了翻转却没有中心可判：不能算通过
   const parsed = JSON.parse(none.stdout);
+  assert.equal(parsed.undetermined, true);
   assert.equal(parsed.summary.centers, 0);
   assert.equal(parsed.balance.balanced, true);
 

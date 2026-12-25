@@ -277,9 +277,12 @@ export function analyze(input) {
   if (Object.keys(iso).length) notes.push('分子式里的 [13C]、[2H] 等表示同位素标记的原子（排在同种元素的天然丰度部分之后）；分子量与单同位素质量按标记同位素的精确质量计算；elementalFormula 是不区分同位素的元素组成。');
   if (unsaturation < 0 && some('expanded')) notes.push('不饱和度为负：氢 / 卤素比标准化合价能容纳的还多，说明含扩展价层的高价原子（如 PF₆⁻、SF₆、IF₇）。');
   if (omegas.some(o => o.approx)) notes.push('含过渡金属的组分：金属没有标准化合价，不做校正，不饱和度按图上的环 + π 键计（主族原子照常校正），只是近似。');
+  // SMILES 里写了 @ / @@ 或 / \：分子图不保存立体化学，画出来与核验都不区分对映体 / 顺反异构（smiles.js 的 stereoIgnored）
+  if (mol.stereoIgnored) notes.push('SMILES 里的立体标记（@ / @@ 或 / \\）只读不存：分子图、结构式与核验都不区分对映体与顺反异构（stereoIgnored）。要画出构型，请用带 x / y 坐标的分子对象，或用 ochem stereo / check_stereochemistry 另行核对。');
   const formula = hill(el, iso);
   return {
     formula,
+    ...(mol.stereoIgnored ? { stereoIgnored: true, stereoMarks: mol.stereoMarks } : {}),
     elementalFormula: hill(el),
     charge,
     display: withCharge(formula, charge),

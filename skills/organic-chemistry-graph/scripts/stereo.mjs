@@ -29,8 +29,8 @@ export function rdkitPython() {
 export function checkStereochemistry(reaction, expect = 'any', deadline) {
   if (typeof reaction !== 'string' || !reaction.trim()) throw new Error('stereo 需要反应 SMILES');
   if (!EXPECTATIONS.includes(expect)) throw new Error('expect 只能是 ' + EXPECTATIONS.join(' / '));
-  // 与 NVKChem 一致：时限包含子进程启动，CLI 下给 30 秒
-  const timeout = deadline == null ? 30000 : deadline - Date.now();
+  // 时限包含子进程启动。CLI 下给 120 秒：从外接盘或在很忙的机器上第一次载入 RDKit 就可能超过 30 秒
+  const timeout = deadline == null ? 120000 : deadline - Date.now();
   if (timeout <= 0) throw new Error('立体化学检查超时');
   const result = spawnSync(rdkitPython(), ['-I', '-X', 'utf8', script], {
     input: JSON.stringify({ reaction, expect }),

@@ -475,7 +475,7 @@ if __name__ == "__main__":
     if "verify" in req:
         try:
             result = verify(req["verify"])
-        except (BadZipFile, ValueError, TypeError, KeyError, RuntimeError, EOFError, zlib.error) as exc:
+        except (BadZipFile, OSError, ValueError, TypeError, KeyError, RuntimeError, EOFError, zlib.error) as exc:
             result = {"ok": False, "error": str(exc)}
     else:
         result = create(req)

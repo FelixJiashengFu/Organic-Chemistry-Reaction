@@ -1,11 +1,13 @@
 // SMILES → 分子图。支持：有机子集原子、方括号原子（同位素 / 氢数 / 电荷 / 原子映射号）、
-// 分支、环闭合（含 %nn）、点号分隔的多组分、芳香小写原子（自动凯库勒化）。立体标记 @ / \ 只读不存。
+// 分支、环闭合（含 %nn）、点号分隔的多组分、芳香小写原子（自动凯库勒化）。
+// 立体标记 @ / @@ / / / \ 只读不进分子图：写了标记的分子带 stereoIgnored: true 与 stereoMarks（原子序号、键），
+// analyze / render / cdxml 据此提示“图里没有画出立体化学”（OCF-B1 的短期措施；真正画出手性要等 OCF-07）。
 // 也接受对象格式 { atoms: [...], bonds: [...] }（见 normalizeMol）。纯函数，不碰 DOM。
 // 写法不合法时一律抛 ChemError，不猜：电荷混写（[C+-]）、连续两个键符号（C==C、C=#C）、悬空的键符号（=C、C=、C=(O)）、不存在的同位素（[1C]）。
 import { ELEMENTS, isElement, isotopePossible } from './elements.js';
 
 const ORGANIC = { B: [3], C: [4], N: [3, 5], O: [2], P: [3, 5], S: [2, 4, 6], F: [1], Cl: [1], Br: [1], I: [1] };
-const AROM_SYM = { b: 'B', c: 'C', n: 'N', o: 'O', p: 'P', s: 'S', se: 'Se', as: 'As' };
+const AROM_SYM = { b: 'B', c: 'C', n: 'N', o: 'O', p: 'P', s: 'S', se: 'Se', as: 'As', te: 'Te' };
 
 export class ChemError extends Error {
   constructor(msg, detail) { super(msg); this.name = 'ChemError'; this.detail = detail; }
@@ -20,9 +22,9 @@ function checkIsotope(el, A, where) {
 
 function parseBracket(body, where) {
   // 电荷部分先宽松地取下来（[+-][+-数字]*），再单独校验，好给出明确的错误
-  const m = body.match(/^(\d+)?(se|as|[A-Z][a-z]?|[a-z]|\*)(@{1,2}(?:TH[12]|AL[12]|SP[123]|TB\d+|OH\d+)?)?(H\d*)?([+-][+\-\d]*)?(?::(\d+))?$/);
+  const m = body.match(/^(\d+)?(se|as|te|[A-Z][a-z]?|[a-z]|\*)(@{1,2}(?:TH[12]|AL[12]|SP[123]|TB\d+|OH\d+)?)?(H\d*)?([+-][+\-\d]*)?(?::(\d+))?$/);
   if (!m) throw new ChemError(`无法解析方括号原子 [${body}]（位置 ${where}）`);
-  let [, iso, sym, , hs, chs, map] = m;
+  let [, iso, sym, chiral, hs, chs, map] = m;
   let el = sym, aromatic = false;
   if (AROM_SYM[sym]) { el = AROM_SYM[sym]; aromatic = true; }
   if (sym === '*') el = '*';
@@ -39,6 +41,8 @@ function parseBracket(body, where) {
   }
   return {
     el, aromatic, bracket: true, charge,
+    // 立体标记只记录、不参与成图（见 finish 里的 stereoIgnored）
+    ...(chiral ? { stereoMark: chiral } : {}),
     h: hs ? (hs.length > 1 ? +hs.slice(1) : 1) : 0,
     isotope: iso ? (el === '*' ? +iso : checkIsotope(el, +iso, `方括号原子 [${body}]，位置 ${where}`)) : undefined,
     map: map ? +map : undefined,
@@ -56,13 +60,14 @@ export function parseSmiles(smiles, opts) {
   const noPend = what => { if (pend != null) throw new ChemError(`键符号 “${pendRaw}” 后面紧跟着${what}（位置 ${i}）；键符号后面要直接写原子或环闭合数字`); };
   const bondOf = sym => (sym === '=' ? 2 : sym === '#' ? 3 : sym === '$' ? 4 : 1);
   const bondKeys = new Set();
-  const addBond = (a, b, sym) => {
+  const addBond = (a, b, sym, raw) => {
     if (a === b) throw new ChemError('原子不能和自己成键');
     const key = a < b ? `${a}-${b}` : `${b}-${a}`;
     if (bondKeys.has(key)) throw new ChemError(`原子 ${a} 与 ${b} 之间重复成键`);
     bondKeys.add(key);
     const aromatic = sym === ':' || (sym == null && atoms[a].aromatic && atoms[b].aromatic);
-    bonds.push({ a, b, order: aromatic ? 1 : bondOf(sym), aromatic });
+    // / 与 \ 只记录方向、仍按单键成图（见 finish 里的 stereoIgnored）
+    bonds.push({ a, b, order: aromatic ? 1 : bondOf(sym), aromatic, ...(raw === '/' || raw === '\\' ? { stereoMark: raw } : {}) });
   };
   while (i < s.length) {
     const c = s[i];
@@ -82,9 +87,9 @@ export function parseSmiles(smiles, opts) {
       if (rings[n]) {
         const r = rings[n];
         if (r.bond && pend && r.bond !== pend) throw new ChemError(`环闭合 ${n} 两端的键型不一致`);
-        addBond(r.atom, prev, pend || r.bond);
+        addBond(r.atom, prev, pend || r.bond, pend != null ? pendRaw : r.raw);
         delete rings[n];
-      } else rings[n] = { atom: prev, bond: pend };
+      } else rings[n] = { atom: prev, bond: pend, raw: pend != null ? pendRaw : null };
       pend = null;
       continue;
     }
@@ -104,7 +109,7 @@ export function parseSmiles(smiles, opts) {
       atom.bracket = false; atom.charge = 0; atom.h = null;
     }
     const idx = atoms.push(atom) - 1;
-    if (prev != null) addBond(prev, idx, pend);
+    if (prev != null) addBond(prev, idx, pend, pend != null ? pendRaw : null);
     pend = null;
     prev = idx;
   }
@@ -349,6 +354,16 @@ function fillHydrogens(atoms, bonds) {
   });
 }
 
+// stereoIgnored：SMILES 里写了 @ / @@ 或 / \，但分子图不保存立体化学（见文件头与 OCF-07）。
+// 下游（analyze、render、cdxml）据此提示“图里没有画出立体化学”，而不是默默丢掉。
+// stereoMarks.atoms / .bonds 是写了标记的原子序号与键（[a, b] 原子对），供提示文字点名。
+function stereoSummary(mol) {
+  const atoms = [], bonds = [];
+  mol.atoms.forEach((a, i) => { if (a.stereoMark) atoms.push(i); });
+  for (const b of mol.bonds) if (b.stereoMark) bonds.push([b.a, b.b]);
+  return atoms.length || bonds.length ? { atoms, bonds } : null;
+}
+
 function finish(mol, source) {
   mol.atoms.forEach((a, i) => {
     a.idx = i;
@@ -358,6 +373,8 @@ function finish(mol, source) {
     delete a.bracket;
   });
   mol.bonds.forEach(b => { b.aromatic = !!b.aromatic; });
+  const stereo = stereoSummary(mol);
+  if (stereo) { mol.stereoIgnored = true; mol.stereoMarks = stereo; }
   mol.source = source;
   return mol;
 }
@@ -433,10 +450,13 @@ export function components(mol) {
 
 export function subMol(mol, idxs) {
   const remap = new Map(idxs.map((v, k) => [v, k]));
-  return {
+  const sub = {
     atoms: idxs.map((i, k) => ({ ...mol.atoms[i], idx: k })),
     bonds: mol.bonds.filter(b => remap.has(b.a) && remap.has(b.b)).map(b => ({ ...b, a: remap.get(b.a), b: remap.get(b.b) })),
     coords: mol.coords,
     source: mol.source,
   };
+  const stereo = stereoSummary(sub);
+  if (stereo) { sub.stereoIgnored = true; sub.stereoMarks = stereo; }
+  return sub;
 }

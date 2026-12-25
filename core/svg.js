@@ -557,13 +557,15 @@ export function scene(items, arrows = [], opts = {}) {
   const pad = 8, bb = pn.bb;
   const minX = bb.x0 - pad, minY = bb.y0 - pad, w = bb.x1 - bb.x0 + 2 * pad, h = bb.y1 - bb.y0 + 2 * pad;
   const title = opts.title ? `<title>${esc(opts.title)}</title>` : '';
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${R(minX)} ${R(minY)} ${R(w)} ${R(h)}" width="${R(w * scale)}" height="${R(h * scale)}" role="img" style="font-family:var(--body,'Helvetica Neue',Arial,'PingFang SC','Microsoft YaHei',sans-serif);max-width:100%;height:auto">${title}${pn.s}</svg>`;
+  // 画里没有立体化学：输入 SMILES 写了 @ / @@ 或 / \ 时标在根元素上（smiles.js 的 stereoIgnored、OCF-B1）
+  const stereoIgnored = prepared.some(p => p.it.mol?.stereoIgnored || p.m.stereoIgnored || p.m.mol?.stereoIgnored);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${R(minX)} ${R(minY)} ${R(w)} ${R(h)}" width="${R(w * scale)}" height="${R(h * scale)}" role="img"${stereoIgnored ? ' data-stereo-ignored="true"' : ''} style="font-family:var(--body,'Helvetica Neue',Arial,'PingFang SC','Microsoft YaHei',sans-serif);max-width:100%;height:auto">${title}${pn.s}</svg>`;
   if (geometry) for (const a of allAtoms) {
     if (a.showLabel && a.h) a.hBox = hBox(a);
     if (a.isotope) a.isoBox = isoBox(a);
     if (a.mapAngle != null) a.mapPoint = pol(a, a.mapAngle, a.mapR);
   }
-  return { svg, width: w, height: h, species: lookup, resolve, ...(geometry && { geometry }) };
+  return { svg, width: w, height: h, species: lookup, resolve, ...(stereoIgnored && { stereoIgnored: true }), ...(geometry && { geometry }) };
 }
 
 // ───────── 弯箭头的几何：起点、终点、鼓出量；箭头不压在电荷圈 / 孤对 / “+” 上，默认鼓出方向尽量不穿过键与标签 ─────────

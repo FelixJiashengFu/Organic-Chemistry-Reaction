@@ -1,9 +1,221 @@
-// prototype of `ochem batch`: one JSON request per line on stdin, one JSON reply per line on stdout, same order.
-import readline from 'node:readline';
-import { analyze, checkReaction, renderMolecule, verifyMechanism, descriptors, standaloneSVG } from './lib/index.js';
-import { balanceReaction } from './lib/balance.js'; import { draftMechanism, suggestArrows } from './lib/suggest.js';
-const OPS = { analyze: a => analyze(a.smiles), check: a => checkReaction(a.reaction), render: a => ({ svg: standaloneSVG(renderMolecule(a.smiles, a.options || {})) }), groups: a => descriptors(a.smiles), balance: a => balanceReaction(a.reaction, a.options), draft: a => draftMechanism(a.reaction, a.options), arrows: a => suggestArrows(a.before, a.after), verify: a => { const r = verifyMechanism(a.spec); return { ok: r.ok, summary: r.summary, checks: r.checks, frames: r.frames.map(f => ({ title: f.title, svg: f.svg, error: f.error })) }; } };
-for await (const line of readline.createInterface({ input: process.stdin, crlfDelay: Infinity })) {
-  if (!line.trim()) continue; let q = {}; try { q = JSON.parse(line); if (!Object.hasOwn(OPS, q.op)) throw new Error('unknown op: ' + q.op); process.stdout.write(JSON.stringify({ id: q.id ?? null, ok: true, result: OPS[q.op](q) }) + '\n'); }
-  catch (e) { process.stdout.write(JSON.stringify({ id: q.id ?? null, ok: false, error: { type: e.name, message: e.message } }) + '\n'); }
+// ochem batch：一个进程处理许多分子 / 反应 / 机理。输入一行一个 JSON 请求，输出一行一个 JSON 回复，顺序不变：
+//   {"id":1,"op":"analyze","smiles":"CCO"}   →  {"id":1,"ok":true,"result":{…}}
+//   {"id":2,"op":"analyze","smiles":"C("}    →  {"id":2,"ok":false,"error":{"type":"ChemError","message":"…"}}
+// 坏行只让自己那一行失败；空行跳过。Python 包的 Engine 常驻的就是这个进程，所以每条回复都立刻写出。
+// 也能直接运行：node batch.mjs …，参数与 ochem batch 相同。
+import fs from 'node:fs';
+import path from 'node:path';
+import { once } from 'node:events';
+import { fileURLToPath } from 'node:url';
+import {
+  analyze, balanceReaction, buildPage, checkReaction, compareMolecules, descriptors, draftMechanism, externalResources,
+  mechanismToCDXML, moleculeToCDXML, renderMolecule, standaloneSVG, suggestArrows, verifyMechanism,
+} from './lib/index.js';
+
+const HELP = `ochem batch — 一个进程处理许多分子、反应或机理，一行一个结果
+
+用法:
+  ochem batch < 请求.jsonl > 回复.jsonl
+      每行一个请求：{"id":1,"op":"analyze","smiles":"CCO"}
+      每行一个回复：{"id":1,"ok":true,"result":{…}} 或 {"id":1,"ok":false,"error":{"type":"…","message":"…"}}
+  ochem batch --op analyze --input molecules.csv --column smiles -o out.jsonl
+      对表格的每一行做同一件事
+
+选项:
+  --op 操作       analyze、groups、render、cdxml（smiles）；compare（smiles_a、smiles_b）；
+                  check、classify、balance、draft（reaction）；arrows（before、after）；verify、page（spec）
+  --input 文件    .csv / .tsv（第一行是列名）；.jsonl；其他文件每行一个 SMILES，空白后面可写名称。不写则读标准输入
+  --column 列名   SMILES 或反应所在的列，默认就是上面括号里的字段名；compare 和 arrows 写两个，用逗号隔开
+  --id 列名       用这一列作回复的 id，默认是行号（从 1 开始）
+  -o 文件         把回复写进文件，屏幕只报告总行数和失败行数
+
+一行出错不影响其他行。退出码：0 全部成功；1 用法错误或文件读不了；2 有的行失败。`;
+
+class UsageError extends Error { constructor(msg) { super(msg); this.name = 'UsageError'; } }
+
+// 每个操作必填的字段；表格的列、纯文本的行也按这个顺序填
+const FIELDS = {
+  analyze: ['smiles'], groups: ['smiles'], render: ['smiles'], cdxml: ['smiles'], compare: ['smiles_a', 'smiles_b'],
+  check: ['reaction'], classify: ['reaction'], balance: ['reaction'], draft: ['reaction'],
+  arrows: ['before', 'after'], verify: ['spec'], page: ['spec'],
+};
+
+const errorsOf = r => r.checks.filter(c => !c.ok && c.level === 'error');
+// 一帧的物种：可以写成点号分隔的 SMILES，也可以是规格里那样的数组；没有 id 的按次序编 s1、s2…
+const speciesOf = x => (typeof x === 'string' ? x.split('.') : Array.isArray(x) ? x : [x])
+  .map((s, i) => (typeof s === 'string' ? { id: 's' + (i + 1), smiles: s } : { ...s, id: s?.id ?? 's' + (i + 1) }));
+
+const OPS = {
+  analyze: q => analyze(q.smiles),
+  groups: q => descriptors(q.smiles),
+  compare: q => compareMolecules(q.smiles_a, q.smiles_b),
+  check: q => checkReaction(q.reaction),
+  classify: async q => (await import('./research.mjs')).classify(q.reaction), // 模型文件用到才读
+  balance: q => balanceReaction(q.reaction, q.options),
+  draft: q => draftMechanism(q.reaction, q.options),
+  arrows: q => suggestArrows(speciesOf(q.before), speciesOf(q.after), q.options),
+  // 与 ochem verify 的报告相同；svg: true 时每帧另带图
+  verify: q => {
+    const r = verifyMechanism(q.spec);
+    return { ok: r.ok, summary: r.summary, checks: r.checks, frames: r.frames.map(f => ({ title: f.title, species: f.species.map(s => ({ id: s.id, display: s.display })), error: f.error, ...(q.svg ? { svg: f.svg } : {}) })) };
+  },
+  render: q => { const svg = renderMolecule(q.smiles, q.options); return { svg: q.standalone ? standaloneSVG(svg) : svg }; },
+  // 核验没通过就不给页面，与 ochem page 一致；options.force 可跳过
+  page: q => {
+    const { force = false, homeUrl } = q.options, report = verifyMechanism(q.spec, { includeScene: true });
+    if (!report.ok && force !== true) return { ok: false, summary: report.summary, errors: errorsOf(report) };
+    const html = buildPage(q.spec, { report, cdxml: report.ok ? mechanismToCDXML(q.spec, { report }).cdxml : undefined, homeUrl });
+    const ext = externalResources(html);
+    if (ext.length) throw new Error('页面引用了在线资源：' + ext.join(', '));
+    return { ok: report.ok, summary: report.summary, html };
+  },
+  cdxml: q => {
+    if (q.spec === undefined) return { ok: true, cdxml: moleculeToCDXML(q.smiles, q.options) };
+    const report = verifyMechanism(q.spec, { includeScene: true });
+    if (!report.ok) return { ok: false, summary: report.summary, errors: errorsOf(report) };
+    const { cdxml, frames } = mechanismToCDXML(q.spec, { ...q.options, report });
+    return { ok: true, summary: report.summary, frames, cdxml };
+  },
+};
+
+async function perform(q) {
+  if (!q || typeof q !== 'object' || Array.isArray(q)) throw new UsageError('一行应是一个 JSON 对象，如 {"id":1,"op":"analyze","smiles":"CCO"}');
+  if (typeof q.op !== 'string' || !Object.hasOwn(OPS, q.op)) throw new UsageError(`op 应是 ${Object.keys(OPS).join(' / ')} 之一，收到 ${JSON.stringify(q.op)}`);
+  for (const f of q.op === 'cdxml' && q.spec !== undefined ? ['spec'] : FIELDS[q.op]) {
+    const v = q[f], text = typeof v === 'string' && v.trim() !== '', object = !!v && typeof v === 'object';
+    if (!(f === 'spec' ? object : f === 'before' || f === 'after' ? text || object : text)) throw new UsageError(`${q.op} 需要 ${f}`);
+  }
+  const { options = {} } = q;
+  if (!options || typeof options !== 'object' || Array.isArray(options)) throw new UsageError('options 应是 JSON 对象');
+  return OPS[q.op]({ ...q, options });
+}
+
+// 只按 \n 分行：readline 会把 JSON 字符串里合法的 U+2028 / U+2029 也当成换行
+async function* linesOf(chunks) {
+  let rest = '';
+  for await (const chunk of chunks) {
+    let from = 0;
+    for (let at; (at = chunk.indexOf('\n', from)) >= 0; from = at + 1) { yield rest + chunk.slice(from, at); rest = ''; }
+    rest += chunk.slice(from);
+  }
+  if (rest) yield rest;
+}
+
+// CSV / TSV（RFC 4180）：引号里可以有分隔符、换行和 ""
+async function* rowsOf(chunks, sep) {
+  let row = [], cell = '', open = false, quote = false;
+  for await (const chunk of chunks) for (const c of chunk) {
+    if (open) {
+      if (quote) { quote = false; if (c === '"') { cell += c; continue; } open = false; }
+      else { if (c === '"') quote = true; else cell += c; continue; }
+    }
+    if (c === '"' && cell === '') open = true;
+    else if (c === sep) { row.push(cell); cell = ''; }
+    else if (c === '\n') { row.push(cell); yield row; row = []; cell = ''; }
+    else if (c !== '\r') cell += c;
+  }
+  if (open && !quote) throw new Error('表格里有一个引号没有闭合，它后面的行都没有处理');
+  if (cell || row.length) { row.push(cell); yield row; }
+}
+
+async function* textOf(stream) {
+  stream.setEncoding('utf8');
+  let first = true;
+  for await (const chunk of stream) { yield first ? chunk.replace(/^\uFEFF/, '') : chunk; first = false; }
+}
+
+// 逐条给出 { q }；整行不是 JSON 时给出 { id, error }
+async function* requestsOf(stream, { op, input, column, id }) {
+  const chunks = textOf(stream), ext = path.extname(input || '').toLowerCase();
+  const fields = op ? FIELDS[op] : [], columns = column ? column.split(',').map(s => s.trim()) : fields;
+  if (op && columns.length !== fields.length) throw new UsageError(`${op} 需要 ${fields.length} 列（${fields.join('、')}），--column 写了 ${columns.length} 列`);
+  const table = ext === '.csv' || ext === '.tsv', json = !op || ext === '.jsonl' || ext === '.ndjson';
+  if (table && !op) throw new UsageError('表格输入要用 --op 写明做什么，如 --op analyze');
+  if (!json && fields[0] === 'spec') throw new UsageError(`${op} 的规格是 JSON，请用 .jsonl 输入，每行 {"spec":{…}}`);
+  let n = 0;
+  if (table) {
+    let find;
+    for await (const row of rowsOf(chunks, ext === '.csv' ? ',' : '\t')) {
+      if (row.length === 1 && !row[0].trim()) continue;
+      if (find) { n++; yield { q: { op, id: find.id < 0 ? n : row[find.id] ?? null, ...Object.fromEntries(fields.map((f, i) => [f, (row[find.columns[i]] ?? '').trim()])) } }; continue; }
+      const names = row.map(s => s.trim()), lower = names.map(s => s.toLowerCase());
+      const at = name => {
+        const i = names.includes(name) ? names.indexOf(name) : lower.indexOf(name.toLowerCase());
+        if (i < 0) throw new UsageError(`表格没有 ${name} 列，只有：${names.join('、')}`);
+        return i;
+      };
+      find = { columns: columns.map(at), id: id ? at(id) : -1 };
+    }
+    if (!find) throw new UsageError('表格是空的，第一行应是列名');
+    return;
+  }
+  if (!json && fields.length > 1) throw new UsageError(`${op} 每行需要 ${fields.join(' 和 ')}，请用 .csv 或 .jsonl 输入`);
+  if (!json && (column || id)) throw new UsageError('--column 和 --id 只用于 .csv、.tsv 和 .jsonl 输入');
+  for await (const line of linesOf(chunks)) {
+    if (!line.trim()) continue;
+    n++;
+    if (!json) { const [value, ...name] = line.trim().split(/\s+/); yield { q: { op, id: name.join(' ') || n, [fields[0]]: value } }; continue; }
+    let q;
+    try { q = JSON.parse(line); } catch (error) { yield { id: op ? n : null, error }; continue; }
+    if (op) {
+      if (typeof q === 'string') q = { [columns[0]]: q };
+      if (q && typeof q === 'object' && !Array.isArray(q)) q = { ...q, op, id: q[id || 'id'] ?? n, ...Object.fromEntries(fields.map((f, i) => [f, q[columns[i]]])) };
+    }
+    yield { q };
+  }
+}
+
+function parseOptions(argv) {
+  const names = { '--op': 'op', '--input': 'input', '--column': 'column', '--id': 'id', '-o': 'output' }, o = {};
+  for (let i = 0; i < argv.length; i += 2) {
+    const key = Object.hasOwn(names, argv[i]) ? names[argv[i]] : null, value = argv[i + 1];
+    if (!key || key in o) throw new UsageError(`batch 的参数无效或重复：${argv[i]}`);
+    if (!value || value.startsWith('-')) throw new UsageError(`${argv[i]} 后面要写一个值`);
+    o[key] = value;
+  }
+  if (o.op && !Object.hasOwn(OPS, o.op)) throw new UsageError(`--op 应是 ${Object.keys(OPS).join(' / ')} 之一，收到 ${o.op}`);
+  if (!o.op && (o.column || o.id)) throw new UsageError('--column 和 --id 要与 --op 一起用');
+  return o;
+}
+
+/**
+ * `ochem batch` 的入口。
+ * @param {string[]} argv “batch” 之后的参数
+ * @param {{ stdin?: import('node:stream').Readable, stdout?: import('node:stream').Writable }} [io] 测试时可换掉
+ * @returns {Promise<number>} 退出码：0 全部成功，2 有的行失败。用法错误、文件读不了时抛出 Error，由调用者报告并以 1 退出
+ */
+export async function runBatch(argv, { stdin = process.stdin, stdout = process.stdout } = {}) {
+  if (argv.length === 1 && ['-h', '--help'].includes(argv[0])) { stdout.write(HELP + '\n'); return 0; }
+  const o = parseOptions(argv), file = o.output && path.resolve(o.output);
+  let source = stdin, sink = null, broken = null, total = 0, failed = 0, bytes = 0;
+  if (o.input) { source = fs.createReadStream(o.input); await once(source, 'open'); }
+  if (file && o.input && fs.existsSync(file) && fs.realpathSync(file) === fs.realpathSync(o.input)) throw new UsageError('-o 不能和 --input 是同一个文件');
+  const open = () => {
+    if (file) fs.mkdirSync(path.dirname(file), { recursive: true });
+    sink = file ? fs.createWriteStream(file) : stdout;
+    sink.on('error', e => { broken = e; });
+  };
+  for await (const { q, id = null, error } of requestsOf(source, o)) {
+    if (!sink) open(); // 第一条请求读出来才建文件：列名写错时不会清空已有的文件
+    let reply;
+    try { if (error) throw error; reply = { id: q?.id ?? null, ok: true, result: await perform(q) }; }
+    catch (e) { failed++; reply = { id: q?.id ?? id, ok: false, error: { type: e?.name || 'Error', message: e?.message ?? String(e) } }; }
+    const text = JSON.stringify(reply) + '\n';
+    total++;
+    bytes += Buffer.byteLength(text);
+    if (!sink.write(text) && !broken) await once(sink, 'drain').catch(e => { broken = e; });
+    if (broken) break;
+  }
+  if (file) {
+    if (!sink) open();
+    if (!broken) { sink.end(); await once(sink, 'finish').catch(e => { broken = e; }); }
+    if (!broken) stdout.write(JSON.stringify({ written: file, bytes, total, failed }, null, 2) + '\n');
+  }
+  if (broken && broken.code !== 'EPIPE') throw broken; // EPIPE：下游（如 head）不再读了，正常结束
+  return failed ? 2 : 0;
+}
+
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try { process.exitCode = await runBatch(process.argv.slice(2)); }
+  catch (e) { process.stderr.write((e.name === 'UsageError' ? '用法错误：' : '错误：') + e.message + '\n'); process.exitCode = 1; }
 }

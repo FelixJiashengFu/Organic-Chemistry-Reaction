@@ -68,7 +68,7 @@ Windows PowerShell 里把 `--` 写成带引号的 `'--'`：npm 装的 `claude.ps
 
 ## 可选的立体化学检查
 
-`check_reaction` 和 `verify_mechanism` 只读分子图的连接方式，不读 SMILES 里的 `@` / `@@` 与 `/` `\`，所以构型翻转和构型保持在它们眼里完全一样。要判构型就用 `check_stereochemistry`：它按原子映射号把两侧的立体中心对上，交给 RDKit 的 CIP 规则实现判定。
+`check_reaction` 和 `verify_mechanism` 只读分子图的连接方式，不读 SMILES 里的 `@` / `@@` 与 `/` `\`，所以构型翻转和构型保持在它们眼里完全一样。要判构型就用 `check_stereochemistry`：它按原子映射号把两侧的立体中心对上，用 RDKit 读出的手性比较几何。
 
 使用 Python ≥ 3.10 安装 [RDKit](https://www.rdkit.org/)（`python -m pip install rdkit`，BSD-3-Clause），或 `pip install "organic-chemistry-reaction[rdkit]"`。客户端可用 `OCG_RDKIT_PYTHON` 指定解释器。未安装时，研究分析和立体检查会提示安装。
 
@@ -78,7 +78,7 @@ Windows PowerShell 里把 `--` 写成带引号的 `'--'`：npm 装的 `claude.ps
 
 返回三类结论：参与成键或断键的中心有没有按 `expect` 翻转 / 保持；没参与反应的中心有没有悄悄变（这类一律报 `error`，与 `expect` 无关）；两侧都标了的顺反双键 `E`/`Z` 有没有动。结果里还带一份 `check_reaction` 的守恒结论，映射号对不上时构型本来也无从比起。
 
-判定不是简单比两侧的 `R`/`S`：取代基换掉以后优先级顺序可能跟着变，几何没动标签却变了（反之亦然）。只有一个取代基变动时，工具会先把它在两边都换成同一个哑原子再比 CIP（`method` 为 `dummy-aligned`）；变动不止一处时退回直接比标签，并在 `issues` 里注明这条结论可能被优先级变化干扰。
+判定比的是几何，不是两侧的 `R`/`S` 或 `E`/`Z`：取代基换掉以后优先级顺序可能跟着变，几何没动标签却变了（反之亦然）。工具把中心的四个取代基一一对上再比手性；换掉的那一个在两边都当成同一个占位原子（`method` 为 `dummy-aligned`）。没编映射号的取代基按结构对应（`matchedBy` 为 `structure`），对不上时 `verdict` 是 `unknown`，`reason` 说明原因，不猜。写了 `inversion` 或 `retention` 却没有东西可判时，`ok` 为 `false`、`undetermined` 为 `true`。`before` / `after` 里的标签只供显示。
 
 命令行同样可用：`ochem stereo "<反应 SMILES>" --expect inversion`，退出码 0 通过、2 未通过。
 

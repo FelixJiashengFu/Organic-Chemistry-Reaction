@@ -1,0 +1,133 @@
+{
+  "ok": true,
+  "summary": {
+    "total": 10,
+    "passed": 10,
+    "errors": 0,
+    "warnings": 0,
+    "skipped": 0
+  },
+  "coverage": {
+    "complete": true,
+    "steps": [
+      {
+        "from": 1,
+        "to": 2,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      }
+    ],
+    "skipped": [],
+    "stereo": "not_checked"
+  },
+  "checks": [
+    {
+      "name": "物种 oh 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "HO−，价层与电荷无误",
+      "frame": 0
+    },
+    {
+      "name": "物种 sub 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C14H12Br2，价层与电荷无误",
+      "frame": 0
+    },
+    {
+      "name": "箭头 1 出发的电子",
+      "ok": true,
+      "level": "pass",
+      "detail": "oh:6（O）有 6 个非键电子",
+      "frame": 0
+    },
+    {
+      "name": "箭头 2 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "sub:4–sub:3 键存在",
+      "frame": 0
+    },
+    {
+      "name": "箭头 3 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "sub:2–sub:1 键存在",
+      "frame": 0
+    },
+    {
+      "name": "物种 ene 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C14H11Br，价层与电荷无误",
+      "frame": 1
+    },
+    {
+      "name": "物种 w 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "H2O，价层与电荷无误",
+      "frame": 1
+    },
+    {
+      "name": "物种 br 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "Br−，价层与电荷无误",
+      "frame": 1
+    },
+    {
+      "name": "第 1 → 2 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C14H13Br2O，电荷 -1，电子 176",
+      "frame": 1
+    },
+    {
+      "name": "第 1 → 2 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "键级变化与箭头一致：H4–O6 +1，C3–H4 -1，C2–C3 +1，Br1–C2 -1；电子对去向一致：Br1 +2，O6 -2；没有编号的部分也对得上",
+      "frame": 0
+    }
+  ],
+  "frames": [
+    {
+      "title": "反式共平面的协同消除",
+      "species": [
+        {
+          "id": "oh",
+          "display": "HO−"
+        },
+        {
+          "id": "sub",
+          "display": "C14H12Br2"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "产物：(E)-1-溴-1,2-二苯乙烯",
+      "species": [
+        {
+          "id": "ene",
+          "display": "C14H11Br"
+        },
+        {
+          "id": "w",
+          "display": "H2O"
+        },
+        {
+          "id": "br",
+          "display": "Br−"
+        }
+      ],
+      "error": null
+    }
+  ]
+}

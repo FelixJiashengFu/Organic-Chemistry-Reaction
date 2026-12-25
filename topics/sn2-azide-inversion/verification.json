@@ -1,0 +1,115 @@
+{
+  "ok": true,
+  "summary": {
+    "total": 8,
+    "passed": 8,
+    "errors": 0,
+    "warnings": 0,
+    "skipped": 0
+  },
+  "coverage": {
+    "complete": true,
+    "steps": [
+      {
+        "from": 1,
+        "to": 2,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      }
+    ],
+    "skipped": [],
+    "stereo": "not_checked"
+  },
+  "checks": [
+    {
+      "name": "物种 az 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "N3−，价层与电荷无误",
+      "frame": 0
+    },
+    {
+      "name": "物种 rbr 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C4H9Br，价层与电荷无误",
+      "frame": 0
+    },
+    {
+      "name": "箭头 1 出发的电子",
+      "ok": true,
+      "level": "pass",
+      "detail": "az:5（N）有 4 个非键电子",
+      "frame": 0
+    },
+    {
+      "name": "箭头 2 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "rbr:1–rbr:2 键存在",
+      "frame": 0
+    },
+    {
+      "name": "物种 raz 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C4H9N3，价层与电荷无误",
+      "frame": 1
+    },
+    {
+      "name": "物种 br 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "Br−，价层与电荷无误",
+      "frame": 1
+    },
+    {
+      "name": "第 1 → 2 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C4H9BrN3，电荷 -1，电子 90",
+      "frame": 1
+    },
+    {
+      "name": "第 1 → 2 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "键级变化与箭头一致：C1–N5 +1，C1–Br2 -1；电子对去向一致：Br2 +2，N5 -2；没有编号的部分也对得上",
+      "frame": 0
+    }
+  ],
+  "frames": [
+    {
+      "title": "背面进攻，协同离去",
+      "species": [
+        {
+          "id": "az",
+          "display": "N3−"
+        },
+        {
+          "id": "rbr",
+          "display": "C4H9Br"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "产物：(S)-2-叠氮丁烷 + Br⁻",
+      "species": [
+        {
+          "id": "raz",
+          "display": "C4H9N3"
+        },
+        {
+          "id": "br",
+          "display": "Br−"
+        }
+      ],
+      "error": null
+    }
+  ]
+}

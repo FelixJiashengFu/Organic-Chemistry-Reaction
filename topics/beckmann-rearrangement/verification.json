@@ -1,0 +1,470 @@
+{
+  "ok": true,
+  "summary": {
+    "total": 41,
+    "passed": 41,
+    "errors": 0,
+    "warnings": 0,
+    "skipped": 0
+  },
+  "coverage": {
+    "complete": true,
+    "steps": [
+      {
+        "from": 1,
+        "to": 2,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      },
+      {
+        "from": 2,
+        "to": 3,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      },
+      {
+        "from": 3,
+        "to": 4,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      },
+      {
+        "from": 4,
+        "to": 5,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      },
+      {
+        "from": 5,
+        "to": 6,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      },
+      {
+        "from": 6,
+        "to": 7,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      }
+    ],
+    "skipped": [],
+    "stereo": "not_checked"
+  },
+  "checks": [
+    {
+      "name": "物种 h3o 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "H3O+，价层与电荷无误",
+      "frame": 0
+    },
+    {
+      "name": "物种 oxm 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C8H9NO，价层与电荷无误",
+      "frame": 0
+    },
+    {
+      "name": "箭头 1 出发的电子",
+      "ok": true,
+      "level": "pass",
+      "detail": "oxm:3（O）有 4 个非键电子",
+      "frame": 0
+    },
+    {
+      "name": "箭头 2 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "h3o:5–h3o:6 键存在",
+      "frame": 0
+    },
+    {
+      "name": "物种 oxH 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C8H10NO+，价层与电荷无误",
+      "frame": 1
+    },
+    {
+      "name": "物种 w6 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "H2O，价层与电荷无误",
+      "frame": 1
+    },
+    {
+      "name": "箭头 1 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "oxH:1–oxH:4 键存在",
+      "frame": 1
+    },
+    {
+      "name": "箭头 2 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "oxH:2–oxH:3 键存在",
+      "frame": 1
+    },
+    {
+      "name": "箭头 3 出发的电子",
+      "ok": true,
+      "level": "pass",
+      "detail": "oxH:2（N）有 2 个非键电子",
+      "frame": 1
+    },
+    {
+      "name": "物种 w6 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "H2O，价层与电荷无误",
+      "frame": 2
+    },
+    {
+      "name": "物种 nit 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C8H8N+，价层与电荷无误",
+      "frame": 2
+    },
+    {
+      "name": "物种 w3 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "H2O，价层与电荷无误",
+      "frame": 2
+    },
+    {
+      "name": "箭头 1 出发的电子",
+      "ok": true,
+      "level": "pass",
+      "detail": "w6:6（O）有 4 个非键电子",
+      "frame": 2
+    },
+    {
+      "name": "箭头 2 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "nit:1–nit:2 键存在",
+      "frame": 2
+    },
+    {
+      "name": "物种 w3 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "H2O，价层与电荷无误",
+      "frame": 3
+    },
+    {
+      "name": "物种 ad 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C8H10NO+，价层与电荷无误",
+      "frame": 3
+    },
+    {
+      "name": "箭头 1 出发的电子",
+      "ok": true,
+      "level": "pass",
+      "detail": "w3:3（O）有 4 个非键电子",
+      "frame": 3
+    },
+    {
+      "name": "箭头 2 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "ad:8–ad:6 键存在",
+      "frame": 3
+    },
+    {
+      "name": "物种 imi 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C8H9NO，价层与电荷无误",
+      "frame": 4
+    },
+    {
+      "name": "物种 h3o 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "H3O+，价层与电荷无误",
+      "frame": 4
+    },
+    {
+      "name": "箭头 1 出发的电子",
+      "ok": true,
+      "level": "pass",
+      "detail": "imi:2（N）有 2 个非键电子",
+      "frame": 4
+    },
+    {
+      "name": "箭头 2 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "h3o:8–h3o:3 键存在",
+      "frame": 4
+    },
+    {
+      "name": "物种 w3 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "H2O，价层与电荷无误",
+      "frame": 5
+    },
+    {
+      "name": "物种 amH 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C8H10NO+，价层与电荷无误",
+      "frame": 5
+    },
+    {
+      "name": "箭头 1 出发的电子",
+      "ok": true,
+      "level": "pass",
+      "detail": "w3:3（O）有 4 个非键电子",
+      "frame": 5
+    },
+    {
+      "name": "箭头 2 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "amH:9–amH:6 键存在",
+      "frame": 5
+    },
+    {
+      "name": "箭头 3 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "amH:1–amH:2 键存在",
+      "frame": 5
+    },
+    {
+      "name": "物种 amide 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C8H9NO，价层与电荷无误",
+      "frame": 6
+    },
+    {
+      "name": "物种 h3o 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "H3O+，价层与电荷无误",
+      "frame": 6
+    },
+    {
+      "name": "第 1 → 2 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C8H12NO2，电荷 1，电子 82",
+      "frame": 1
+    },
+    {
+      "name": "第 1 → 2 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "键级变化与箭头一致：O3–H5 +1，H5–O6 -1；电子对去向一致：O3 -2，O6 +2；没有编号的部分也对得上",
+      "frame": 0
+    },
+    {
+      "name": "第 2 → 3 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C8H12NO2，电荷 1，电子 82",
+      "frame": 2
+    },
+    {
+      "name": "第 2 → 3 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "键级变化与箭头一致：C1–C4 -1，N2–C4 +1，N2–O3 -1，C1–N2 +1；电子对去向一致：N2 -2，O3 +2；没有编号的部分也对得上",
+      "frame": 1
+    },
+    {
+      "name": "第 3 → 4 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C8H12NO2，电荷 1，电子 82",
+      "frame": 3
+    },
+    {
+      "name": "第 3 → 4 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "键级变化与箭头一致：C1–O6 +1，C1–N2 -1；电子对去向一致：N2 +2，O6 -2；没有编号的部分也对得上",
+      "frame": 2
+    },
+    {
+      "name": "第 4 → 5 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C8H12NO2，电荷 1，电子 82",
+      "frame": 4
+    },
+    {
+      "name": "第 4 → 5 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "键级变化与箭头一致：O3–H8 +1，O6–H8 -1；电子对去向一致：O3 -2，O6 +2；没有编号的部分也对得上",
+      "frame": 3
+    },
+    {
+      "name": "第 5 → 6 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C8H12NO2，电荷 1，电子 82",
+      "frame": 5
+    },
+    {
+      "name": "第 5 → 6 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "键级变化与箭头一致：N2–H8 +1，O3–H8 -1；电子对去向一致：N2 -2，O3 +2；没有编号的部分也对得上",
+      "frame": 4
+    },
+    {
+      "name": "第 6 → 7 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C8H12NO2，电荷 1，电子 82",
+      "frame": 6
+    },
+    {
+      "name": "第 6 → 7 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "键级变化与箭头一致：O3–H9 +1，O6–H9 -1，C1–O6 +1，C1–N2 -1；电子对去向一致：N2 +2，O3 -2；没有编号的部分也对得上",
+      "frame": 5
+    }
+  ],
+  "frames": [
+    {
+      "title": "羟基质子化",
+      "species": [
+        {
+          "id": "h3o",
+          "display": "H3O+"
+        },
+        {
+          "id": "oxm",
+          "display": "C8H9NO"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "反位迁移，同时失水",
+      "species": [
+        {
+          "id": "oxH",
+          "display": "C8H10NO+"
+        },
+        {
+          "id": "w6",
+          "display": "H2O"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "水进攻腈鎓离子",
+      "species": [
+        {
+          "id": "w6",
+          "display": "H2O"
+        },
+        {
+          "id": "nit",
+          "display": "C8H8N+"
+        },
+        {
+          "id": "w3",
+          "display": "H2O"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "去质子，得到亚胺酸",
+      "species": [
+        {
+          "id": "w3",
+          "display": "H2O"
+        },
+        {
+          "id": "ad",
+          "display": "C8H10NO+"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "互变异构第一步：氮质子化",
+      "species": [
+        {
+          "id": "imi",
+          "display": "C8H9NO"
+        },
+        {
+          "id": "h3o",
+          "display": "H3O+"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "互变异构第二步：氧去质子",
+      "species": [
+        {
+          "id": "w3",
+          "display": "H2O"
+        },
+        {
+          "id": "amH",
+          "display": "C8H10NO+"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "产物：乙酰苯胺",
+      "species": [
+        {
+          "id": "amide",
+          "display": "C8H9NO"
+        },
+        {
+          "id": "h3o",
+          "display": "H3O+"
+        }
+      ],
+      "error": null
+    }
+  ]
+}

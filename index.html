@@ -128,7 +128,7 @@ a.card p{color:var(--ink-soft);font-size:14px;margin:0 0 20px}
   <div class="hero">
     <div>
       <h1>看清结构，<br>读懂电子的流向。</h1>
-      <p>沿弯箭头学习 8 个反应专题，逐帧追踪原子、核对价键与电荷守恒。每个专题都能离线打开。</p>
+      <p>沿弯箭头学习 <span data-count="topics">22</span> 个反应专题，逐帧追踪原子、核对价键与电荷守恒。每个专题都能离线打开。</p>
       <ul class="legend">
         <li><span class="sw sw-a" aria-hidden="true">↷</span>一对电子的流向</li>
         <li><span class="sw sw-p"></span><span class="sw sw-t"></span>追踪的原子</li>
@@ -165,9 +165,11 @@ a.card p{color:var(--ink-soft);font-size:14px;margin:0 0 20px}
     <div class="filters" id="filters">
       <button type="button" data-cat="all" class="on">全部</button>
       <button type="button" data-cat="synth">合成与氧化</button>
+      <button type="button" data-cat="subst">取代与消除</button>
       <button type="button" data-cat="carbonyl">羰基化学</button>
       <button type="button" data-cat="arom">芳香与周环</button>
       <button type="button" data-cat="alkene">烯烃加成</button>
+      <button type="button" data-cat="rad">自由基与重排</button>
       <button type="button" data-cat="tools">工具与课程</button>
     </div>
   </div>
@@ -202,8 +204,44 @@ a.card p{color:var(--ink-soft);font-size:14px;margin:0 0 20px}
     </div>
   </section>
 
+  <section class="section" data-cat="subst">
+    <p class="group">03 / 饱和碳上的取代与消除</p>
+    <div class="cards">
+      <a class="card" data-cat="subst" data-kw="sn2 双分子亲核取代 叠氮 背面进攻 构型翻转 walden 2-溴丁烷 立体化学 速率方程" href="./topics/sn2-azide-inversion/index.html">
+        <span class="tag">分步机理 · 2 帧 · 核验 8/8</span>
+        <h2>SN2 与构型翻转：(R)-2-溴丁烷 → (S)-2-叠氮丁烷</h2>
+        <p>N₃⁻ 从 C–Br 键的背面进攻，成键与断键一步完成，没有中间体，构型由 R 变成 S。附速率方程、底物顺序，以及“R/S 标记”与“几何翻转”的区别。</p>
+        <span class="open">打开专题 →</span>
+      </a>
+      <a class="card" data-cat="subst" data-kw="sn1 单分子亲核取代 溶剂解 叔丁基溴 叔丁醇 碳正离子 消旋 决速步" href="./topics/sn1-tert-butyl-bromide/index.html">
+        <span class="tag">分步机理 · 4 帧 · 核验 23/23</span>
+        <h2>SN1 溶剂解：叔丁基溴 + 水 → 叔丁醇</h2>
+        <p>C–Br 键先慢速异裂，水再捕获平面的碳正离子，最后去质子。说明速率为什么与亲核试剂无关，以及 E1 副反应从哪里来。</p>
+        <span class="open">打开专题 →</span>
+      </a>
+      <a class="card" data-cat="subst" data-kw="e2 双分子消除 反式共平面 立体专一 meso 内消旋 zaitsev hofmann 二苯乙烯 碱" href="./topics/e2-anti-elimination/index.html">
+        <span class="tag">分步机理 · 2 帧 · 核验 10/10</span>
+        <h2>E2 的反式共平面要求：meso-二溴化物 → (E)-烯烃</h2>
+        <p>碱夺 H、π 键生成、Br⁻ 离去，三根弯箭头同时走。H 与 Br 必须反式共平面，所以内消旋底物专一地给 E 型，外消旋底物给 Z 型。</p>
+        <span class="open">打开专题 →</span>
+      </a>
+      <a class="card" data-cat="subst" data-kw="e1 单分子消除 脱水 醇 1-甲基环己醇 1-甲基环己烯 zaitsev 碳正离子 酸催化" href="./topics/e1-dehydration/index.html">
+        <span class="tag">分步机理 · 4 帧 · 核验 21/21</span>
+        <h2>E1 脱水：1-甲基环己醇 → 1-甲基环己烯</h2>
+        <p>羟基质子化后变成好的离去基团，失水得到三级碳正离子，再失去 β-氢形成取代较多的双键（Zaitsev）。酸在最后再生。</p>
+        <span class="open">打开专题 →</span>
+      </a>
+      <a class="card" data-cat="subst" data-kw="环氧化物 环氧乙烷 开环 酸性 区域选择 甲醇 环张力 epoxide oxirane" href="./topics/epoxide-opening-acid/index.html">
+        <span class="tag">分步机理 · 4 帧 · 核验 22/22</span>
+        <h2>环氧化物的酸性开环：甲醇进攻取代较多的碳</h2>
+        <p>环氧质子化后，甲醇从离去氧的背面进攻三级碳：断键走在前面，机理介于 SN1 与 SN2 之间。对照碱性条件下相反的区域选择。</p>
+        <span class="open">打开专题 →</span>
+      </a>
+    </div>
+  </section>
+
   <section class="section" data-cat="carbonyl">
-    <p class="group">03 / 羰基化学：酯化与羟醛缩合</p>
+    <p class="group">04 / 羰基化学：酯化、缩合与加成</p>
     <div class="cards">
       <a class="card" data-cat="carbonyl" data-kw="fischer 酯化 padped 乙酸 乙醇 乙酸乙酯 四面体中间体 酸催化 18o" href="./topics/fischer-esterification/index.html">
         <span class="tag">分步机理 · 7 帧 · 双视图 · 核验 42/42</span>
@@ -217,11 +255,41 @@ a.card p{color:var(--ink-soft);font-size:14px;margin:0 0 20px}
         <p>碱催化下 α-去质子、C–C 亲核加成得 β-羟基醛，再经 E1cb 消除生成共轭 α,β-不饱和醛。6 帧 14 根弯箭头全部核对电子去向，紫 / 青 / 琥珀圈全程追踪 α-碳、羰基碳与离去羟基氧。</p>
         <span class="open">打开专题 →</span>
       </a>
+      <a class="card" data-cat="carbonyl" data-kw="claisen 缩合 乙酸乙酯 乙酰乙酸乙酯 β-酮酯 烯醇负离子 乙醇钠 dieckmann pka" href="./topics/claisen-condensation/index.html">
+        <span class="tag">分步机理 · 6 帧 · 核验 43/43</span>
+        <h2>Claisen 缩合：2 乙酸乙酯 → 乙酰乙酸乙酯</h2>
+        <p>烯醇负离子进攻另一分子酯，四面体中间体排出乙氧基，得到 β-酮酯。最后一步去质子拉动不利的平衡，所以乙醇钠要用足一当量。</p>
+        <span class="open">打开专题 →</span>
+      </a>
+      <a class="card" data-cat="carbonyl" data-kw="michael 共轭加成 1,4-加成 丙二酸二乙酯 甲基乙烯基酮 mvk robinson 烯醇负离子" href="./topics/michael-addition/index.html">
+        <span class="tag">分步机理 · 4 帧 · 核验 26/26</span>
+        <h2>Michael 加成：丙二酸二乙酯 + 甲基乙烯基酮</h2>
+        <p>稳定的碳负离子加到 β 碳而不是羰基碳，得到 1,5-二羰基化合物。电子一路推到羰基氧，乙氧负离子最后再生，只需催化量。</p>
+        <span class="open">打开专题 →</span>
+      </a>
+      <a class="card" data-cat="carbonyl" data-kw="grignard 格氏试剂 甲基溴化镁 苯甲醛 1-苯基乙醇 亲核加成 有机金属 后处理" href="./topics/grignard-addition/index.html">
+        <span class="tag">分步机理 · 4 帧 · 核验 21/21</span>
+        <h2>Grignard 加成：CH₃MgBr + 苯甲醛 → 1-苯基乙醇</h2>
+        <p>C–Mg 键的电子对进攻羰基碳，形成 C–C 键，得到烷氧基镁，加酸水才放出醇。说明为什么必须无水，酸水又为什么要后加。</p>
+        <span class="open">打开专题 →</span>
+      </a>
+      <a class="card" data-cat="carbonyl" data-kw="wittig 叶立德 鏻盐 三苯基膦 氧磷杂环丁烷 苯乙烯 烯基化 甜菜碱 正丁基锂" href="./topics/wittig-olefination/index.html">
+        <span class="tag">分步机理 · 5 帧 · 核验 25/25</span>
+        <h2>Wittig 反应：叶立德 + 苯甲醛 → 苯乙烯</h2>
+        <p>从三苯基膦做出叶立德，与醛 [2+2] 成氧磷杂四元环，再逆 [2+2] 放出烯烃和 Ph₃P=O。按现代看法不画游离的甜菜碱，并说明旧画法从何而来。</p>
+        <span class="open">打开专题 →</span>
+      </a>
+      <a class="card" data-cat="carbonyl" data-kw="cannizzaro 歧化 苯甲醛 苯甲酸 苯甲醇 负氢转移 浓碱 氧化还原" href="./topics/cannizzaro-reaction/index.html">
+        <span class="tag">分步机理 · 4 帧 · 核验 22/22</span>
+        <h2>Cannizzaro 歧化：2 苯甲醛 → 苯甲酸根 + 苯甲醇</h2>
+        <p>没有 α-H 的醛在浓碱中一半被氧化、一半被还原。琥珀圈追踪负氢，看它带着一对电子直接从一个醛转到另一个醛，附重水实验证据。</p>
+        <span class="open">打开专题 →</span>
+      </a>
     </div>
   </section>
 
   <section class="section" data-cat="arom">
-    <p class="group">04 / 芳香取代与周环反应</p>
+    <p class="group">05 / 芳香取代与周环反应</p>
     <div class="cards">
       <a class="card" data-cat="arom" data-kw="eas 亲电芳香取代 苯 溴代 febr3 br2 wheland 芳鎓离子 凯库勒" href="./topics/eas-bromination/index.html">
         <span class="tag">分步机理 · 4 帧 · 双视图 · 核验 21/21</span>
@@ -235,11 +303,17 @@ a.card p{color:var(--ink-soft);font-size:14px;margin:0 0 20px}
         <p>展示二烯体从优势 s-trans 转向活性 s-cis 构象，再经三根闭环弯箭头协同完成 [4πs + 2πs] 环加成生成环己-3-烯甲醛，重点示范成键端点写法 <code>to: [端, X]</code>。</p>
         <span class="open">打开专题 →</span>
       </a>
+      <a class="card" data-cat="arom" data-kw="friedel crafts 傅克 酰基化 苯 乙酰氯 苯乙酮 alcl3 酰基正离子 芳鎓离子 eas 亲电芳香取代" href="./topics/friedel-crafts-acylation/index.html">
+        <span class="tag">分步机理 · 6 帧 · 核验 33/33</span>
+        <h2>Friedel–Crafts 酰基化：苯 + 乙酰氯 → 苯乙酮</h2>
+        <p>AlCl₃ 拉走氯得到酰基正离子，苯环进攻后去质子恢复芳香性。说明它为什么不重排、停在一取代，AlCl₃ 又为什么要超过一当量。</p>
+        <span class="open">打开专题 →</span>
+      </a>
     </div>
   </section>
 
   <section class="section" data-cat="alkene">
-    <p class="group">05 / 烯烃亲电加成</p>
+    <p class="group">06 / 烯烃加成</p>
     <div class="cards">
       <a class="card" data-cat="alkene" data-kw="烯烃 亲电加成 丙烯 hbr 2-溴丙烷 马氏规则 markovnikov 超共轭 碳正离子" href="./topics/alkene-hbr-addition/index.html">
         <span class="tag">分步机理 · 3 帧 · 双视图 · 核验 12/12</span>
@@ -247,11 +321,35 @@ a.card p{color:var(--ink-soft);font-size:14px;margin:0 0 20px}
         <p>对比标准教学示例：π 键质子化必须指明 C1 端成键（<code>to: ["ene:1", "hbr:3"]</code>）形成更稳定的仲碳正离子，再由 Br⁻ 捕获。3 帧 3 根弯箭头 100% 核验通过。</p>
         <span class="open">打开专题 →</span>
       </a>
+      <a class="card" data-cat="alkene" data-kw="硼氢化 氧化 丙烯 1-丙醇 反马氏 同面加成 硼烷 过氧化氢 1,2-迁移 brown" href="./topics/hydroboration-oxidation/index.html">
+        <span class="tag">分步机理 · 7 帧 · 核验 39/39</span>
+        <h2>硼氢化–氧化：丙烯 → 1-丙醇（反马氏）</h2>
+        <p>B–H 从双键同一面协同加成，硼落在取代较少的碳；碳再带着电子对从硼迁移到氧，构型保持。醇里的氧来自过氧化氢，不是水。</p>
+        <span class="open">打开专题 →</span>
+      </a>
+    </div>
+  </section>
+
+  <section class="section" data-cat="rad">
+    <p class="group">07 / 自由基与重排</p>
+    <div class="cards">
+      <a class="card" data-cat="rad" data-kw="自由基 溴代 链式反应 引发 链增长 终止 均裂 异丁烷 叔丁基溴 单电子箭头 fishhook nbs hammond" href="./topics/radical-bromination/index.html">
+        <span class="tag">分步机理 · 5 帧 · 核验 36/36</span>
+        <h2>自由基溴代：异丁烷 + Br₂（光照）→ 叔丁基溴</h2>
+        <p>引发、两步链增长与终止，全部用单电子箭头画出，并同样逐键核对。说明溴代为什么偏爱三级氢，而氯代不挑剔。</p>
+        <span class="open">打开专题 →</span>
+      </a>
+      <a class="card" data-cat="rad" data-kw="beckmann 重排 肟 苯乙酮肟 乙酰苯胺 腈鎓离子 己内酰胺 尼龙 1,2-迁移 反位" href="./topics/beckmann-rearrangement/index.html">
+        <span class="tag">分步机理 · 7 帧 · 核验 41/41</span>
+        <h2>Beckmann 重排：(E)-苯乙酮肟 → 乙酰苯胺</h2>
+        <p>与 –OH 反位的苯基带着电子对迁移到氮上，同时失水生成腈鎓离子，水加上去再互变异构成酰胺。迁移的是反位基团，不看迁移能力。</p>
+        <span class="open">打开专题 →</span>
+      </a>
     </div>
   </section>
 
   <section class="section" data-cat="tools">
-    <p class="group">06 / 工具：工作台、开源化学描述符与 MCP 服务器</p>
+    <p class="group">08 / 工具：工作台、开源化学描述符与 MCP 服务器</p>
     <div class="cards">
       <a class="card" data-cat="tools" data-kw="app 桌面 独立 下载 macos mac dmg 离线 单文件 release 联网 模型 api claude openai deepseek pubchem" href="https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/latest">
         <span class="tag">独立 App · macOS · 单文件 HTML · v2.4.0</span>
@@ -275,7 +373,7 @@ a.card p{color:var(--ink-soft);font-size:14px;margin:0 0 20px}
   </section>
 
   <section class="section" data-cat="tools">
-    <p class="group">07 / 课程资料：CHMB42 有机化学 II</p>
+    <p class="group">09 / 课程资料：CHMB42 有机化学 II</p>
     <div class="cards">
       <a class="card" data-cat="tools" data-kw="chmb42 课程 大纲 讲义 红外 ir 期末 试卷 实验 4" href="./courses/chmb42/index.html">
         <span class="tag">课程文件 · 18 份 PDF / Word</span>
@@ -286,14 +384,14 @@ a.card p{color:var(--ink-soft);font-size:14px;margin:0 0 20px}
     </div>
   </section>
 
-  <p class="count" id="count" role="status">当前收录 8 个已核验专题 · 3 项工具 · 1 门课程</p>
+  <p class="count" id="count" role="status">当前收录 <span data-count="topics">22</span> 个已核验专题 · <span data-count="tools">3</span> 项工具 · <span data-count="courses">1</span> 门课程</p>
   <div class="note">专题与工作台可离线打开。公共数据库查询与外部参考链接需要网络。</div>
 </main>
 
 <footer><div class="wrap">Organic Chemistry Graph · 持续添加独立专题 · 机理引擎同时提供 Agent Skill 与 MCP 服务器</div></footer>
 <script>
 (function(){
-  var q=document.getElementById('q'),btns=document.querySelectorAll('#filters button'),secs=document.querySelectorAll('.section'),cnt=document.getElementById('count'),cat='all';
+  var q=document.getElementById('q'),btns=document.querySelectorAll('#filters button'),secs=document.querySelectorAll('.section'),cnt=document.getElementById('count'),total=cnt?cnt.textContent:'',cat='all';
   function apply(){
     var kw=(q&&q.value||'').trim().toLowerCase().split(/\s+/).filter(Boolean),shownCards=0;
     secs.forEach(function(sec){
@@ -309,7 +407,7 @@ a.card p{color:var(--ink-soft);font-size:14px;margin:0 0 20px}
       });
       sec.classList.toggle('hide',secMatch===0);
     });
-    if(cnt)cnt.textContent=cat==='all'&&!kw.length?'当前收录 8 个已核验专题 · 3 项工具 · 1 门课程':'筛选命中 '+shownCards+' 项';
+    if(cnt)cnt.textContent=cat==='all'&&!kw.length?total:'筛选命中 '+shownCards+' 项';
   }
   btns.forEach(function(b){b.setAttribute("aria-pressed",String(b.classList.contains("on")));b.onclick=function(){cat=b.getAttribute('data-cat')||'all';btns.forEach(function(x){x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',String(x===b))});apply()}});
   if(q)q.addEventListener('input',apply);

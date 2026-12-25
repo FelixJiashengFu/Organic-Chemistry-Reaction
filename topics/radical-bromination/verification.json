@@ -1,0 +1,415 @@
+{
+  "ok": true,
+  "summary": {
+    "total": 36,
+    "passed": 36,
+    "errors": 0,
+    "warnings": 0,
+    "skipped": 0
+  },
+  "coverage": {
+    "complete": true,
+    "steps": [
+      {
+        "from": 1,
+        "to": 2,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      },
+      {
+        "from": 2,
+        "to": 3,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      },
+      {
+        "from": 3,
+        "to": 4,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      },
+      {
+        "from": 4,
+        "to": 5,
+        "parse": "checked",
+        "atoms": "checked",
+        "conservation": "checked",
+        "arrowBonds": "checked",
+        "arrowElectrons": "checked",
+        "unmapped": "checked"
+      }
+    ],
+    "skipped": [],
+    "stereo": "none"
+  },
+  "checks": [
+    {
+      "name": "物种 br2a 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "Br2，价层与电荷无误",
+      "frame": 0
+    },
+    {
+      "name": "物种 rh 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C4H10，价层与电荷无误",
+      "frame": 0
+    },
+    {
+      "name": "物种 br2b 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "Br2，价层与电荷无误",
+      "frame": 0
+    },
+    {
+      "name": "箭头 1 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "br2a:3–br2a:4 键存在",
+      "frame": 0
+    },
+    {
+      "name": "箭头 2 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "br2a:3–br2a:4 键存在",
+      "frame": 0
+    },
+    {
+      "name": "物种 bra 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "Br，价层与电荷无误",
+      "frame": 1
+    },
+    {
+      "name": "物种 rh 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C4H10，价层与电荷无误",
+      "frame": 1
+    },
+    {
+      "name": "物种 br2b 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "Br2，价层与电荷无误",
+      "frame": 1
+    },
+    {
+      "name": "物种 brb 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "Br，价层与电荷无误",
+      "frame": 1
+    },
+    {
+      "name": "箭头 1 出发的电子",
+      "ok": true,
+      "level": "pass",
+      "detail": "bra:3（Br）有 7 个非键电子",
+      "frame": 1
+    },
+    {
+      "name": "箭头 2 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "rh:1–rh:2 键存在",
+      "frame": 1
+    },
+    {
+      "name": "箭头 3 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "rh:1–rh:2 键存在",
+      "frame": 1
+    },
+    {
+      "name": "物种 r 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C4H9，价层与电荷无误",
+      "frame": 2
+    },
+    {
+      "name": "物种 br2b 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "Br2，价层与电荷无误",
+      "frame": 2
+    },
+    {
+      "name": "物种 hbr 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "BrH，价层与电荷无误",
+      "frame": 2
+    },
+    {
+      "name": "物种 brb 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "Br，价层与电荷无误",
+      "frame": 2
+    },
+    {
+      "name": "箭头 1 出发的电子",
+      "ok": true,
+      "level": "pass",
+      "detail": "r:1（C）有 1 个非键电子",
+      "frame": 2
+    },
+    {
+      "name": "箭头 2 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "br2b:5–br2b:6 键存在",
+      "frame": 2
+    },
+    {
+      "name": "箭头 3 出发的键",
+      "ok": true,
+      "level": "pass",
+      "detail": "br2b:5–br2b:6 键存在",
+      "frame": 2
+    },
+    {
+      "name": "物种 rbr 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C4H9Br，价层与电荷无误",
+      "frame": 3
+    },
+    {
+      "name": "物种 hbr 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "BrH，价层与电荷无误",
+      "frame": 3
+    },
+    {
+      "name": "物种 brb 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "Br，价层与电荷无误",
+      "frame": 3
+    },
+    {
+      "name": "物种 brc 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "Br，价层与电荷无误",
+      "frame": 3
+    },
+    {
+      "name": "箭头 1 出发的电子",
+      "ok": true,
+      "level": "pass",
+      "detail": "brb:4（Br）有 7 个非键电子",
+      "frame": 3
+    },
+    {
+      "name": "箭头 2 出发的电子",
+      "ok": true,
+      "level": "pass",
+      "detail": "brc:6（Br）有 7 个非键电子",
+      "frame": 3
+    },
+    {
+      "name": "物种 rbr 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "C4H9Br，价层与电荷无误",
+      "frame": 4
+    },
+    {
+      "name": "物种 hbr 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "BrH，价层与电荷无误",
+      "frame": 4
+    },
+    {
+      "name": "物种 br2c 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "Br2，价层与电荷无误",
+      "frame": 4
+    },
+    {
+      "name": "第 1 → 2 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C4H10Br4，电荷 0，电子 174",
+      "frame": 1
+    },
+    {
+      "name": "第 1 → 2 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "单电子箭头已逐个电子推算；键级变化与箭头一致：Br3–Br4 -1；电子去向一致：Br3 +1，Br4 +1；没有编号的部分也对得上",
+      "frame": 0
+    },
+    {
+      "name": "第 2 → 3 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C4H10Br4，电荷 0，电子 174",
+      "frame": 2
+    },
+    {
+      "name": "第 2 → 3 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "单电子箭头已逐个电子推算；键级变化与箭头一致：H2–Br3 +1，C1–H2 -1；电子去向一致：C1 +1，Br3 -1；没有编号的部分也对得上",
+      "frame": 1
+    },
+    {
+      "name": "第 3 → 4 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C4H10Br4，电荷 0，电子 174",
+      "frame": 3
+    },
+    {
+      "name": "第 3 → 4 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "单电子箭头已逐个电子推算；键级变化与箭头一致：C1–Br5 +1，Br5–Br6 -1；电子去向一致：C1 -1，Br6 +1；没有编号的部分也对得上",
+      "frame": 2
+    },
+    {
+      "name": "第 4 → 5 帧守恒",
+      "ok": true,
+      "level": "pass",
+      "detail": "C4H10Br4，电荷 0，电子 174",
+      "frame": 4
+    },
+    {
+      "name": "第 4 → 5 帧弯箭头电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "单电子箭头已逐个电子推算；键级变化与箭头一致：Br4–Br6 +1；电子去向一致：Br4 -1，Br6 -1；没有编号的部分也对得上",
+      "frame": 3
+    }
+  ],
+  "frames": [
+    {
+      "title": "引发：Br–Br 键均裂",
+      "species": [
+        {
+          "id": "br2a",
+          "display": "Br2"
+        },
+        {
+          "id": "rh",
+          "display": "C4H10"
+        },
+        {
+          "id": "br2b",
+          "display": "Br2"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "链增长 1：夺取三级氢",
+      "species": [
+        {
+          "id": "bra",
+          "display": "Br"
+        },
+        {
+          "id": "rh",
+          "display": "C4H10"
+        },
+        {
+          "id": "br2b",
+          "display": "Br2"
+        },
+        {
+          "id": "brb",
+          "display": "Br"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "链增长 2：叔丁基自由基夺取溴",
+      "species": [
+        {
+          "id": "r",
+          "display": "C4H9"
+        },
+        {
+          "id": "br2b",
+          "display": "Br2"
+        },
+        {
+          "id": "hbr",
+          "display": "BrH"
+        },
+        {
+          "id": "brb",
+          "display": "Br"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "终止：两个自由基结合",
+      "species": [
+        {
+          "id": "rbr",
+          "display": "C4H9Br"
+        },
+        {
+          "id": "hbr",
+          "display": "BrH"
+        },
+        {
+          "id": "brb",
+          "display": "Br"
+        },
+        {
+          "id": "brc",
+          "display": "Br"
+        }
+      ],
+      "error": null
+    },
+    {
+      "title": "产物：叔丁基溴 + HBr",
+      "species": [
+        {
+          "id": "rbr",
+          "display": "C4H9Br"
+        },
+        {
+          "id": "hbr",
+          "display": "BrH"
+        },
+        {
+          "id": "br2c",
+          "display": "Br2"
+        }
+      ],
+      "error": null
+    }
+  ]
+}

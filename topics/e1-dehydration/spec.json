@@ -1,0 +1,162 @@
+{
+  "id": "e1-dehydration",
+  "title": "E1 脱水：1-甲基环己醇 → 1-甲基环己烯",
+  "title_en": "E1 dehydration: 1-methylcyclohexanol → 1-methylcyclohexene",
+  "summary": "三级醇在酸中脱水：质子化把 –OH 变成好的离去基团，失水生成三级碳正离子，再从相邻的 **C3**（青圈）失去质子形成双键。**C1**（紫圈）是带过 –OH 的碳。H₃O⁺ 在第 1 帧消耗、第 4 帧再生，是催化剂。",
+  "highlight": {
+    "1": "purple",
+    "2": "amber",
+    "3": "teal"
+  },
+  "frames": [
+    {
+      "title": "羟基质子化",
+      "layer": "literature",
+      "caption": "O2 用孤对电子夺取 H₃O⁺ 的 H5。HO⁻ 是很差的离去基团，质子化后离去的是中性的水。",
+      "species": [
+        {
+          "id": "h3o",
+          "smiles": "[H:5][OH2+:4]",
+          "label": "H₃O⁺",
+          "flipX": true
+        },
+        {
+          "id": "roh",
+          "smiles": "C[C:1]1([OH:2])[CH:3]([H:6])CCCC1",
+          "label": "1-甲基环己醇"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "roh:2",
+          "to": "h3o:5"
+        },
+        {
+          "from": [
+            "h3o:5",
+            "h3o:4"
+          ],
+          "to": "h3o:4"
+        }
+      ]
+    },
+    {
+      "title": "失水，生成三级碳正离子（决速步）",
+      "layer": "literature",
+      "caption": "C1–O2 键的电子对随 O2 离开，留下平面的三级碳正离子。",
+      "species": [
+        {
+          "id": "ox",
+          "smiles": "C[C:1]1([OH+:2][H:5])[CH:3]([H:6])CCCC1",
+          "label": "质子化的醇"
+        },
+        {
+          "id": "w4",
+          "smiles": "[OH2:4]",
+          "label": "水"
+        }
+      ],
+      "arrows": [
+        {
+          "from": [
+            "ox:1",
+            "ox:2"
+          ],
+          "to": "ox:2"
+        }
+      ]
+    },
+    {
+      "title": "失去 β-氢，形成双键",
+      "layer": "literature",
+      "caption": "水夺走 C3 上的 H6，C3–H6 键的电子流入 C1 的空 p 轨道成为 π 键。甲基上的氢也能失去，给出环外双键的亚甲基环己烷；环内双键取代较多、更稳定，是主要产物（Zaitsev）。",
+      "species": [
+        {
+          "id": "w4",
+          "smiles": "[OH2:4]",
+          "label": "水（碱）",
+          "flipX": true
+        },
+        {
+          "id": "cat",
+          "smiles": "C[C+:1]1[CH:3]([H:6])CCCC1",
+          "label": "1-甲基环己基正离子"
+        },
+        {
+          "id": "w2",
+          "smiles": "[H:5][OH:2]",
+          "label": "离去的水"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "w4:4",
+          "to": "cat:6"
+        },
+        {
+          "from": [
+            "cat:6",
+            "cat:3"
+          ],
+          "to": [
+            "cat:3",
+            "cat:1"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "产物：1-甲基环己烯",
+      "layer": "exact",
+      "caption": "净反应 C₇H₁₄O → C₇H₁₂ + H₂O。每一步都可逆：边反应边蒸出沸点较低的烯烃，平衡就向脱水方向移动；反过来在大量稀酸水溶液里，烯烃会水合成醇。",
+      "species": [
+        {
+          "id": "ene",
+          "smiles": "C[C:1]1=[CH:3]CCCC1",
+          "label": "1-甲基环己烯"
+        },
+        {
+          "id": "w2",
+          "smiles": "[H:5][OH:2]",
+          "label": "水"
+        },
+        {
+          "id": "h3o",
+          "smiles": "[H:6][OH2+:4]",
+          "label": "H₃O⁺（再生）"
+        }
+      ]
+    }
+  ],
+  "notes": "**条件**：常用浓硫酸或磷酸加热；这里用 H₃O⁺ 代表酸。\n**醇的反应性**：三级 > 二级 > 一级，与碳正离子的稳定性一致；一级醇脱水通常不经过游离的一级碳正离子。\n**重排**：二级碳正离子可能先发生 1,2-氢迁移或烷基迁移再失去质子；这里已是三级碳正离子，没有画重排。",
+  "glossary": [
+    {
+      "zh": "单分子消除",
+      "en": "E1, unimolecular elimination"
+    },
+    {
+      "zh": "脱水",
+      "en": "dehydration",
+      "note": "动词 dehydrate"
+    },
+    {
+      "zh": "Zaitsev 规则",
+      "en": "Zaitsev's rule",
+      "note": "取代较多的烯烃为主"
+    },
+    {
+      "zh": "碳正离子",
+      "en": "carbocation"
+    }
+  ],
+  "references": [
+    {
+      "text": "A. Saytzeff, Zur Kenntniss der Reihenfolge der Anlagerung und Ausscheidung der Jodwasserstoffelemente in organischen Verbindungen. Justus Liebigs Ann. Chem. 1875, 179, 296–301.",
+      "url": "https://doi.org/10.1002/jlac.18751790304"
+    },
+    {
+      "text": "J. Clayden, N. Greeves, S. Warren, Organic Chemistry, 2nd ed., Oxford University Press, 2012, Ch. 17 (Elimination reactions).",
+      "url": "https://doi.org/10.1093/hesc/9780199270293.003.0017"
+    }
+  ]
+}

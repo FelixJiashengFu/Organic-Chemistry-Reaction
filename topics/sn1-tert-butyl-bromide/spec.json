@@ -1,0 +1,171 @@
+{
+  "id": "sn1-tert-butyl-bromide",
+  "title": "SN1 溶剂解：叔丁基溴 + 水 → 叔丁醇",
+  "title_en": "SN1 solvolysis: tert-butyl bromide + water → tert-butanol",
+  "summary": "三级卤代烷先自行电离，再被溶剂捕获。**C1**（紫圈）依次是四面体碳、平面碳正离子、四面体碳；水的 O3（青圈）进来，Br2（琥珀圈）离开。决速步只涉及底物，所以速率与亲核试剂浓度无关。",
+  "highlight": {
+    "1": "purple",
+    "2": "amber",
+    "3": "teal"
+  },
+  "frames": [
+    {
+      "title": "C–Br 键异裂（决速步）",
+      "layer": "literature",
+      "caption": "C1–Br2 键的电子对全部归 Br2，生成叔丁基正离子与 Br⁻。这一步慢而吸热；极性溶剂同时溶剂化两种离子，三个甲基的超共轭稳定正离子。",
+      "species": [
+        {
+          "id": "rbr",
+          "smiles": "C[C:1](C)(C)[Br:2]",
+          "label": "叔丁基溴 tert-butyl bromide"
+        },
+        {
+          "id": "w1",
+          "smiles": "[H:4][OH:3]",
+          "label": "水（亲核试剂）",
+          "flipX": true
+        },
+        {
+          "id": "w2",
+          "smiles": "[OH2:5]",
+          "label": "水（碱）"
+        }
+      ],
+      "arrows": [
+        {
+          "from": [
+            "rbr:1",
+            "rbr:2"
+          ],
+          "to": "rbr:2"
+        }
+      ]
+    },
+    {
+      "title": "水捕获碳正离子",
+      "layer": "literature",
+      "caption": "快步：水的 O3 用孤对电子与平面的 C1 成键，O3 带上正电荷。C1 只有六个价电子，两面都可以被进攻；若 C1 连着三个不同的基团，产物会大部分消旋。",
+      "species": [
+        {
+          "id": "cat",
+          "smiles": "C[C+:1](C)C",
+          "label": "叔丁基正离子"
+        },
+        {
+          "id": "w1",
+          "smiles": "[H:4][OH:3]",
+          "label": "水",
+          "flipX": true
+        },
+        {
+          "id": "w2",
+          "smiles": "[OH2:5]",
+          "label": "水"
+        },
+        {
+          "id": "br",
+          "smiles": "[Br-:2]",
+          "label": "Br⁻"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "w1:3",
+          "to": "cat:1"
+        }
+      ]
+    },
+    {
+      "title": "去质子",
+      "layer": "literature",
+      "caption": "快步：另一分子水夺走 H4，O3–H4 键的电子留给 O3。",
+      "species": [
+        {
+          "id": "ox",
+          "smiles": "C[C:1](C)(C)[OH+:3][H:4]",
+          "label": "质子化的叔丁醇"
+        },
+        {
+          "id": "w2",
+          "smiles": "[OH2:5]",
+          "label": "水"
+        },
+        {
+          "id": "br",
+          "smiles": "[Br-:2]",
+          "label": "Br⁻"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "w2:5",
+          "to": "ox:4"
+        },
+        {
+          "from": [
+            "ox:4",
+            "ox:3"
+          ],
+          "to": "ox:3"
+        }
+      ]
+    },
+    {
+      "title": "产物：叔丁醇",
+      "layer": "exact",
+      "caption": "净反应 (CH₃)₃CBr + 2 H₂O → (CH₃)₃COH + H₃O⁺ + Br⁻。同一个碳正离子也会失去 β-H 生成 2-甲基丙烯（E1），所以实际得到的是取代与消除的混合物，升温有利于消除。",
+      "species": [
+        {
+          "id": "roh",
+          "smiles": "C[C:1](C)(C)[OH:3]",
+          "label": "叔丁醇 tert-butanol"
+        },
+        {
+          "id": "h3o",
+          "smiles": "[H:4][OH2+:5]",
+          "label": "H₃O⁺"
+        },
+        {
+          "id": "br",
+          "smiles": "[Br-:2]",
+          "label": "Br⁻"
+        }
+      ]
+    }
+  ],
+  "notes": "**速率方程**：rate = k[RBr]。加大水以外亲核试剂的浓度不加快反应，但会改变产物比例。\n**与 SN2 对照**：SN1 有中间体、底物顺序是三级 > 二级 ≫ 一级；SN2 没有中间体，顺序相反。\n**条件**：叔丁基溴难溶于水，实验多用含水乙醇或含水丙酮；用含水乙醇时，乙醇也会捕获碳正离子，生成叔丁基乙基醚。\n**简化之处**：真实溶液里先形成紧密离子对，这里把离子画成分开的。",
+  "glossary": [
+    {
+      "zh": "单分子亲核取代",
+      "en": "SN1, unimolecular nucleophilic substitution"
+    },
+    {
+      "zh": "溶剂解",
+      "en": "solvolysis",
+      "note": "溶剂本身作亲核试剂"
+    },
+    {
+      "zh": "碳正离子",
+      "en": "carbocation"
+    },
+    {
+      "zh": "决速步",
+      "en": "rate-determining step"
+    },
+    {
+      "zh": "消旋",
+      "en": "racemisation",
+      "note": "动词 racemise"
+    }
+  ],
+  "references": [
+    {
+      "text": "E. D. Hughes, C. K. Ingold, Mechanism of substitution at a saturated carbon atom. Part IV. A discussion of constitutional and solvent effects on the mechanism, kinetics, velocity, and orientation of substitution. J. Chem. Soc. 1935, 244.",
+      "url": "https://doi.org/10.1039/jr9350000244"
+    },
+    {
+      "text": "J. Clayden, N. Greeves, S. Warren, Organic Chemistry, 2nd ed., Oxford University Press, 2012, Ch. 15 (Nucleophilic substitution at saturated carbon).",
+      "url": "https://doi.org/10.1093/hesc/9780199270293.003.0015"
+    }
+  ]
+}

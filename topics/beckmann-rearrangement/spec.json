@@ -1,0 +1,283 @@
+{
+  "id": "beckmann-rearrangement",
+  "title": "Beckmann 重排：(E)-苯乙酮肟 → 乙酰苯胺",
+  "title_en": "Beckmann rearrangement: (E)-acetophenone oxime → acetanilide",
+  "summary": "与 –OH 处于反位的基团带着电子对从碳迁移到氮。(E)-苯乙酮肟里反位的是苯基，**C4**（琥珀圈）从 **C1**（紫圈）移到 **N2**（青圈），所以得到 N-苯基乙酰胺（乙酰苯胺），而不是 N-甲基苯甲酰胺。酸在最后再生。",
+  "highlight": {
+    "1": "purple",
+    "2": "teal",
+    "4": "amber"
+  },
+  "frames": [
+    {
+      "title": "羟基质子化",
+      "layer": "literature",
+      "caption": "O3 从 H₃O⁺ 夺取 H5，变成好的离去基团。氮更容易质子化，但那是通不向产物的平衡；通向重排的是氧上质子化的这一小部分。实际常用浓硫酸、PCl₅ 或磺酰氯来活化羟基。",
+      "species": [
+        {
+          "id": "h3o",
+          "smiles": "[H:5][O+:6]([H:8])[H:9]",
+          "label": "H₃O⁺",
+          "flipX": true
+        },
+        {
+          "id": "oxm",
+          "smiles": "C[C:1](=[N:2]\\[OH:3])/[c:4]1ccccc1",
+          "label": "(E)-苯乙酮肟"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "oxm:3",
+          "to": "h3o:5"
+        },
+        {
+          "from": [
+            "h3o:5",
+            "h3o:6"
+          ],
+          "to": "h3o:6"
+        }
+      ]
+    },
+    {
+      "title": "反位迁移，同时失水",
+      "layer": "literature",
+      "caption": "C1–C4 键的电子对由 C4 端与 N2 成键，N2–O3 键的电子随水离开，N2 的孤对电子同时与 C1 形成第三根键，直接得到腈鎓离子。迁移与离去协同进行，所以迁移的一定是反位基团，与基团本身的迁移能力无关。",
+      "species": [
+        {
+          "id": "oxH",
+          "smiles": "C[C:1](=[N:2]\\[OH+:3][H:5])/[c:4]1ccccc1",
+          "label": "O-质子化的肟"
+        },
+        {
+          "id": "w6",
+          "smiles": "[O:6]([H:8])[H:9]",
+          "label": "水"
+        }
+      ],
+      "arrows": [
+        {
+          "from": [
+            "oxH:1",
+            "oxH:4"
+          ],
+          "to": [
+            "oxH:4",
+            "oxH:2"
+          ],
+          "bend": 24
+        },
+        {
+          "from": [
+            "oxH:2",
+            "oxH:3"
+          ],
+          "to": "oxH:3"
+        },
+        {
+          "from": "oxH:2",
+          "to": [
+            "oxH:2",
+            "oxH:1"
+          ],
+          "bend": 8
+        }
+      ]
+    },
+    {
+      "title": "水进攻腈鎓离子",
+      "layer": "literature",
+      "caption": "O6 的孤对电子进攻 C1，C1≡N2 的一对 π 电子回到 N2。",
+      "species": [
+        {
+          "id": "w6",
+          "smiles": "[O:6]([H:8])[H:9]",
+          "label": "水（亲核试剂）"
+        },
+        {
+          "id": "nit",
+          "smiles": "C[C:1]#[N+:2][c:4]1ccccc1",
+          "label": "腈鎓离子 nitrilium"
+        },
+        {
+          "id": "w3",
+          "smiles": "[OH:3][H:5]",
+          "label": "离去的水"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "w6:6",
+          "to": "nit:1"
+        },
+        {
+          "from": [
+            "nit:1",
+            "nit:2"
+          ],
+          "to": "nit:2"
+        }
+      ]
+    },
+    {
+      "title": "去质子，得到亚胺酸",
+      "layer": "literature",
+      "caption": "水 O3 夺走 H8，O6–H8 键的电子留给 O6。",
+      "species": [
+        {
+          "id": "w3",
+          "smiles": "[OH:3][H:5]",
+          "label": "水",
+          "flipX": true
+        },
+        {
+          "id": "ad",
+          "smiles": "C[C:1]([O+:6]([H:8])[H:9])=[N:2][c:4]1ccccc1",
+          "label": "加水后的氧鎓离子"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "w3:3",
+          "to": "ad:8"
+        },
+        {
+          "from": [
+            "ad:8",
+            "ad:6"
+          ],
+          "to": "ad:6"
+        }
+      ]
+    },
+    {
+      "title": "互变异构第一步：氮质子化",
+      "layer": "literature",
+      "caption": "N2 的孤对电子取回质子 H8。",
+      "species": [
+        {
+          "id": "imi",
+          "smiles": "C[C:1]([O:6][H:9])=[N:2][c:4]1ccccc1",
+          "label": "亚胺酸 imidic acid",
+          "flipY": true
+        },
+        {
+          "id": "h3o",
+          "smiles": "[H:8][OH+:3][H:5]",
+          "label": "H₃O⁺"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "imi:2",
+          "to": "h3o:8"
+        },
+        {
+          "from": [
+            "h3o:8",
+            "h3o:3"
+          ],
+          "to": "h3o:3"
+        }
+      ]
+    },
+    {
+      "title": "互变异构第二步：氧去质子",
+      "layer": "literature",
+      "caption": "水夺走 H9，O6–H9 键的电子成为 C1=O6 的 π 键，C1=N2 的 π 电子回到 N2。",
+      "species": [
+        {
+          "id": "w3",
+          "smiles": "[OH:3][H:5]",
+          "label": "水",
+          "flipX": true
+        },
+        {
+          "id": "amH",
+          "smiles": "C[C:1]([O:6][H:9])=[N+:2]([H:8])[c:4]1ccccc1",
+          "label": "质子化的酰胺"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "w3:3",
+          "to": "amH:9"
+        },
+        {
+          "from": [
+            "amH:9",
+            "amH:6"
+          ],
+          "to": [
+            "amH:6",
+            "amH:1"
+          ]
+        },
+        {
+          "from": [
+            "amH:1",
+            "amH:2"
+          ],
+          "to": "amH:2"
+        }
+      ]
+    },
+    {
+      "title": "产物：乙酰苯胺",
+      "layer": "exact",
+      "caption": "肟与酰胺互为异构体，净变化是 C₈H₉NO → C₈H₉NO，酸前后不变。酰胺氧来自水，不是肟原来的氧。引擎的 `verify` 只核对原子连接与电子，不读 SMILES 里的 @、/、\\ 标记；肟的 E 构型另用 RDKit 核对过。",
+      "species": [
+        {
+          "id": "amide",
+          "smiles": "C[C:1](=[O:6])[N:2]([H:8])[c:4]1ccccc1",
+          "label": "乙酰苯胺 acetanilide"
+        },
+        {
+          "id": "h3o",
+          "smiles": "[H:9][OH+:3][H:5]",
+          "label": "H₃O⁺（再生）"
+        }
+      ]
+    }
+  ],
+  "notes": "**工业例子**：环己酮肟 → ε-己内酰胺，它是尼龙-6 的单体。\n**肟会异构化**：在酸里 E/Z 肟可能先互变，再重排，因此产物不一定严格反映起始肟的几何。\n**竞争反应**：迁移基团能形成很稳定的碳正离子（如叔丁基）时，会断裂成腈和碳正离子（Beckmann 断裂）。",
+  "glossary": [
+    {
+      "zh": "Beckmann 重排",
+      "en": "Beckmann rearrangement"
+    },
+    {
+      "zh": "肟",
+      "en": "oxime"
+    },
+    {
+      "zh": "反位",
+      "en": "anti",
+      "note": "anti to the leaving group"
+    },
+    {
+      "zh": "腈鎓离子",
+      "en": "nitrilium ion"
+    },
+    {
+      "zh": "亚胺酸",
+      "en": "imidic acid"
+    },
+    {
+      "zh": "互变异构",
+      "en": "tautomerism",
+      "note": "动词 tautomerise"
+    }
+  ],
+  "references": [
+    {
+      "text": "E. Beckmann, Zur Kenntniss der Isonitrosoverbindungen. Ber. Dtsch. Chem. Ges. 1886, 19, 988–993.",
+      "url": "https://doi.org/10.1002/cber.188601901222"
+    },
+    {
+      "text": "J. Clayden, N. Greeves, S. Warren, Organic Chemistry, 2nd ed., Oxford University Press, 2012, Ch. 36 (Participation, rearrangement, and fragmentation).",
+      "url": "https://doi.org/10.1093/hesc/9780199270293.003.0036"
+    }
+  ]
+}

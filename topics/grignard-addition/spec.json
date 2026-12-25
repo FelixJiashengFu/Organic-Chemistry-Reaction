@@ -1,0 +1,171 @@
+{
+  "id": "grignard-addition",
+  "title": "Grignard 加成：CH₃MgBr + 苯甲醛 → 1-苯基乙醇",
+  "title_en": "Grignard addition: methylmagnesium bromide + benzaldehyde → 1-phenylethanol",
+  "summary": "C–Mg 键的电子对偏向碳，甲基 **C1**（紫圈）作亲核试剂进攻羰基碳 **C3**（青圈），得到烷氧基溴化镁；反应完成后才加酸水，释放出醇。加酸水是单独的第二步操作，不能与第一步同时加入。",
+  "highlight": {
+    "1": "purple",
+    "3": "teal",
+    "4": "amber"
+  },
+  "frames": [
+    {
+      "title": "碳亲核试剂加到羰基上",
+      "layer": "literature",
+      "caption": "C1–Mg2 键的电子对与 C3 成键，C3=O4 的 π 电子移到 O4。羰基碳由平面三角形变为四面体。",
+      "species": [
+        {
+          "id": "rmg",
+          "smiles": "[CH3:1][Mg:2]Br",
+          "label": "甲基溴化镁",
+          "flipX": true
+        },
+        {
+          "id": "ald",
+          "smiles": "[CH:3](=[O:4])c1ccccc1",
+          "label": "苯甲醛"
+        }
+      ],
+      "arrows": [
+        {
+          "from": [
+            "rmg:1",
+            "rmg:2"
+          ],
+          "to": [
+            "rmg:1",
+            "ald:3"
+          ]
+        },
+        {
+          "from": [
+            "ald:3",
+            "ald:4"
+          ],
+          "to": "ald:4"
+        }
+      ]
+    },
+    {
+      "title": "烷氧基与镁结合",
+      "layer": "schematic",
+      "caption": "O4 的孤对电子与 Mg2 成键。把加成与 O–Mg 成键拆成两帧是为了看清电子去向；实际上 Mg 在加成时就已与羰基氧配位，两件事同时进行。",
+      "species": [
+        {
+          "id": "mg",
+          "smiles": "[Mg+:2]Br",
+          "label": "⁺MgBr",
+          "flipX": true
+        },
+        {
+          "id": "alk",
+          "smiles": "[CH3:1][CH:3]([O-:4])c1ccccc1",
+          "label": "烷氧负离子"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "alk:4",
+          "to": "mg:2"
+        }
+      ]
+    },
+    {
+      "title": "加酸水后处理",
+      "layer": "literature",
+      "caption": "反应完成后加入稀酸。O4 从 H₃O⁺ 夺取 H5，O4–Mg2 键的电子对留给 O4，得到中性的醇。",
+      "species": [
+        {
+          "id": "omg",
+          "smiles": "[CH3:1][CH:3]([O:4][Mg:2]Br)c1ccccc1",
+          "label": "烷氧基溴化镁",
+          "flipX": true
+        },
+        {
+          "id": "h3o",
+          "smiles": "[H:5][OH2+:6]",
+          "label": "H₃O⁺（后加入）"
+        }
+      ],
+      "arrows": [
+        {
+          "from": "omg:4",
+          "to": "h3o:5"
+        },
+        {
+          "from": [
+            "h3o:5",
+            "h3o:6"
+          ],
+          "to": "h3o:6"
+        },
+        {
+          "from": [
+            "omg:4",
+            "omg:2"
+          ],
+          "to": "omg:4"
+        }
+      ],
+      "enter": [
+        "[H][OH2+]"
+      ]
+    },
+    {
+      "title": "产物：1-苯基乙醇（外消旋）",
+      "layer": "exact",
+      "caption": "净反应 CH₃MgBr + C₆H₅CHO + H₃O⁺ → C₆H₅CH(OH)CH₃ + H₂O + MgBr⁺。C3 成为新的立体中心；平面羰基的两面被进攻的机会相等，产物是外消旋体，所以 SMILES 里不标构型。MgBr⁺ 在水中以水合离子存在，这里从简。",
+      "species": [
+        {
+          "id": "roh",
+          "smiles": "[CH3:1][CH:3]([O:4][H:5])c1ccccc1",
+          "label": "1-苯基乙醇 1-phenylethanol"
+        },
+        {
+          "id": "w",
+          "smiles": "[OH2:6]",
+          "label": "水"
+        },
+        {
+          "id": "mg",
+          "smiles": "[Mg+:2]Br",
+          "label": "⁺MgBr"
+        }
+      ]
+    }
+  ],
+  "notes": "**为什么必须无水**：Grignard 试剂是强碱，遇水、醇、羧酸或末端炔的活泼氢立即变成 R–H，不再加成。\n**产物规律**：甲醛 → 一级醇，其他醛 → 二级醇，酮 → 三级醇，CO₂ → 羧酸；酯会加成两次，给三级醇（甲酸酯给二级醇）。\n**后处理**：三级醇和苄位醇遇强酸容易脱水，常改用饱和 NH₄Cl 水溶液。\n**简化之处**：溶液里的 Grignard 试剂是 RMgX、R₂Mg 与 MgX₂ 的平衡混合物（Schlenk 平衡），并与醚配位；这里只画 RMgX。",
+  "glossary": [
+    {
+      "zh": "格氏试剂",
+      "en": "Grignard reagent"
+    },
+    {
+      "zh": "亲核加成",
+      "en": "nucleophilic addition"
+    },
+    {
+      "zh": "烷氧基镁",
+      "en": "magnesium alkoxide"
+    },
+    {
+      "zh": "后处理",
+      "en": "work-up",
+      "note": "也写 aqueous work-up"
+    },
+    {
+      "zh": "外消旋",
+      "en": "racemic"
+    }
+  ],
+  "references": [
+    {
+      "text": "E. C. Ashby, Grignard reagents. Compositions and mechanisms of reaction. Q. Rev. Chem. Soc. 1967, 21, 259.",
+      "url": "https://doi.org/10.1039/qr9672100259"
+    },
+    {
+      "text": "J. Clayden, N. Greeves, S. Warren, Organic Chemistry, 2nd ed., Oxford University Press, 2012, Ch. 9 (Using organometallic reagents to make C–C bonds).",
+      "url": "https://doi.org/10.1093/hesc/9780199270293.003.0009"
+    }
+  ]
+}

@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE CDXML SYSTEM "http://www.cambridgesoft.com/xml/cdxml.dtd" >
+<CDXML CreationProgram="Organic Chemistry Graph" Name="Grignard addition: methylmagnesium bromide + benzaldehyde → 1-phenylethanol" BoundingBox="22.42 25.10 283.61 554.14" WindowPosition="-2147483648 -2147483648" WindowSize="-2147483648 -2147483648" FractionalWidths="yes" InterpretChemically="yes" ShowAtomQuery="yes" ShowAtomStereo="no" ShowAtomEnhancedStereo="yes" ShowAtomNumber="no" ShowBondQuery="yes" ShowBondRxn="yes" ShowBondStereo="no" ShowTerminalCarbonLabels="no" ShowNonTerminalCarbonLabels="no" HideImplicitHydrogens="no" LabelFont="3" LabelSize="10" LabelFace="96" CaptionFont="3" CaptionSize="10" HashSpacing="2.70" MarginWidth="2" LineWidth="1" BoldWidth="4" BondLength="27.14" BondSpacing="18" ChainAngle="120" LabelJustification="Auto" CaptionJustification="Left" color="0" bgcolor="1">
+<colortable><color r="1" g="1" b="1"/><color r="0" g="0" b="0"/><color r="0.933" g="0.929" b="0.996"/><color r="0.325" g="0.29" b="0.718"/><color r="0.882" g="0.961" b="0.933"/><color r="0.059" g="0.431" b="0.337"/><color r="0.992" g="0.945" b="0.847"/><color r="0.647" g="0.392" b="0.043"/><color r="0.11" g="0.118" b="0.133"/><color r="0.886" g="0.294" b="0.29"/></colortable>
+<fonttable><font id="3" charset="iso-8859-1" name="Arial"/><font id="5" charset="Unicode" name="SimSun"/></fonttable>
+<page id="1216" BoundingBox="0 0 308 579" Width="308" Height="579" HeaderPosition="36" FooterPosition="36" PrintTrimMarks="yes" HeightPages="1" WidthPages="1">
+<graphic id="1001" BoundingBox="72.06 62.76 89.97 80.68" Z="1" color="4" GraphicType="Oval" OvalType="Circle Filled" Center3D="81.01 71.72 0" MajorAxisEnd3D="89.97 71.72 0" MinorAxisEnd3D="81.01 80.68 0"/>
+<graphic id="1002" BoundingBox="72.06 62.76 89.97 80.68" Z="2" color="5" GraphicType="Oval" OvalType="Circle" Center3D="81.01 71.72 0" MajorAxisEnd3D="89.97 71.72 0" MinorAxisEnd3D="81.01 80.68 0"/>
+<graphic id="1003" BoundingBox="118.59 69.55 136.51 87.46" Z="3" color="6" GraphicType="Oval" OvalType="Circle Filled" Center3D="127.55 78.51 0" MajorAxisEnd3D="136.51 78.51 0" MinorAxisEnd3D="127.55 87.46 0"/>
+<graphic id="1004" BoundingBox="118.59 69.55 136.51 87.46" Z="4" color="7" GraphicType="Oval" OvalType="Circle" Center3D="127.55 78.51 0" MajorAxisEnd3D="136.51 78.51 0" MinorAxisEnd3D="127.55 87.46 0"/>
+<graphic id="1005" BoundingBox="105.02 93.06 122.93 110.97" Z="5" color="8" GraphicType="Oval" OvalType="Circle Filled" Center3D="113.98 102.01 0" MajorAxisEnd3D="122.93 102.01 0" MinorAxisEnd3D="113.98 110.97 0"/>
+<graphic id="1006" BoundingBox="105.02 93.06 122.93 110.97" Z="6" color="9" GraphicType="Oval" OvalType="Circle" Center3D="113.98 102.01 0" MajorAxisEnd3D="122.93 102.01 0" MinorAxisEnd3D="113.98 110.97 0"/>
+<graphic id="1049" BoundingBox="100.68 181.02 118.59 198.94" Z="7" color="4" GraphicType="Oval" OvalType="Circle Filled" Center3D="109.63 189.98 0" MajorAxisEnd3D="118.59 189.98 0" MinorAxisEnd3D="109.63 198.94 0"/>
+<graphic id="1050" BoundingBox="100.68 181.02 118.59 198.94" Z="8" color="5" GraphicType="Oval" OvalType="Circle" Center3D="109.63 189.98 0" MajorAxisEnd3D="118.59 189.98 0" MinorAxisEnd3D="109.63 198.94 0"/>
+<graphic id="1051" BoundingBox="114.25 204.53 132.16 222.45" Z="9" color="6" GraphicType="Oval" OvalType="Circle Filled" Center3D="123.20 213.49 0" MajorAxisEnd3D="132.16 213.49 0" MinorAxisEnd3D="123.20 222.45 0"/>
+<graphic id="1052" BoundingBox="114.25 204.53 132.16 222.45" Z="10" color="7" GraphicType="Oval" OvalType="Circle" Center3D="123.20 213.49 0" MajorAxisEnd3D="132.16 213.49 0" MinorAxisEnd3D="123.20 222.45 0"/>
+<graphic id="1053" BoundingBox="100.68 228.04 118.59 245.95" Z="11" color="8" GraphicType="Oval" OvalType="Circle Filled" Center3D="109.63 236.99 0" MajorAxisEnd3D="118.59 236.99 0" MinorAxisEnd3D="109.63 245.95 0"/>
+<graphic id="1054" BoundingBox="100.68 228.04 118.59 245.95" Z="12" color="9" GraphicType="Oval" OvalType="Circle" Center3D="109.63 236.99 0" MajorAxisEnd3D="118.59 236.99 0" MinorAxisEnd3D="109.63 245.95 0"/>
+<graphic id="1100" BoundingBox="95.56 316.28 113.48 334.20" Z="13" color="4" GraphicType="Oval" OvalType="Circle Filled" Center3D="104.52 325.24 0" MajorAxisEnd3D="113.48 325.24 0" MinorAxisEnd3D="104.52 334.20 0"/>
+<graphic id="1101" BoundingBox="95.56 316.28 113.48 334.20" Z="14" color="5" GraphicType="Oval" OvalType="Circle" Center3D="104.52 325.24 0" MajorAxisEnd3D="113.48 325.24 0" MinorAxisEnd3D="104.52 334.20 0"/>
+<graphic id="1102" BoundingBox="95.56 343.42 113.48 361.34" Z="15" color="6" GraphicType="Oval" OvalType="Circle Filled" Center3D="104.52 352.38 0" MajorAxisEnd3D="113.48 352.38 0" MinorAxisEnd3D="104.52 361.34 0"/>
+<graphic id="1103" BoundingBox="95.56 343.42 113.48 361.34" Z="16" color="7" GraphicType="Oval" OvalType="Circle" Center3D="104.52 352.38 0" MajorAxisEnd3D="113.48 352.38 0" MinorAxisEnd3D="104.52 361.34 0"/>
+<graphic id="1104" BoundingBox="119.07 357.00 136.98 374.91" Z="17" color="8" GraphicType="Oval" OvalType="Circle Filled" Center3D="128.03 365.95 0" MajorAxisEnd3D="136.98 365.95 0" MinorAxisEnd3D="128.03 374.91 0"/>
+<graphic id="1105" BoundingBox="119.07 357.00 136.98 374.91" Z="18" color="9" GraphicType="Oval" OvalType="Circle" Center3D="128.03 365.95 0" MajorAxisEnd3D="136.98 365.95 0" MinorAxisEnd3D="128.03 374.91 0"/>
+<graphic id="1158" BoundingBox="52.19 477.48 70.10 495.40" Z="19" color="4" GraphicType="Oval" OvalType="Circle Filled" Center3D="61.14 486.44 0" MajorAxisEnd3D="70.10 486.44 0" MinorAxisEnd3D="61.14 495.40 0"/>
+<graphic id="1159" BoundingBox="52.19 477.48 70.10 495.40" Z="20" color="5" GraphicType="Oval" OvalType="Circle" Center3D="61.14 486.44 0" MajorAxisEnd3D="70.10 486.44 0" MinorAxisEnd3D="61.14 495.40 0"/>
+<graphic id="1160" BoundingBox="65.76 500.99 83.67 518.90" Z="21" color="6" GraphicType="Oval" OvalType="Circle Filled" Center3D="74.71 509.94 0" MajorAxisEnd3D="83.67 509.94 0" MinorAxisEnd3D="74.71 518.90 0"/>
+<graphic id="1161" BoundingBox="65.76 500.99 83.67 518.90" Z="22" color="7" GraphicType="Oval" OvalType="Circle" Center3D="74.71 509.94 0" MajorAxisEnd3D="83.67 509.94 0" MinorAxisEnd3D="74.71 518.90 0"/>
+<graphic id="1162" BoundingBox="52.19 524.49 70.10 542.41" Z="23" color="8" GraphicType="Oval" OvalType="Circle Filled" Center3D="61.14 533.45 0" MajorAxisEnd3D="70.10 533.45 0" MinorAxisEnd3D="61.14 542.41 0"/>
+<graphic id="1163" BoundingBox="52.19 524.49 70.10 542.41" Z="24" color="9" GraphicType="Oval" OvalType="Circle" Center3D="61.14 533.45 0" MajorAxisEnd3D="70.10 533.45 0" MinorAxisEnd3D="61.14 542.41 0"/>
+<t id="1000" p="24.00 35.00" BoundingBox="24.00 25.10 149.62 37.75" Z="25" CaptionJustification="Left" Justification="Left" LineHeight="auto"><s font="3" size="11" color="0" face="1">1. </s><s font="5" size="11" color="0" face="1">碳亲核试剂加到羰基上</s></t>
+<fragment id="1007" BoundingBox="34.00 71.72 81.01 85.29" Z="26">
+<n id="1008" p="81.01 71.72" Z="3"/>
+<n id="1009" p="57.51 85.29" Z="4" Element="12" NumHydrogens="0" NeedsClean="yes"><t id="1010" p="51.11 88.79" LabelJustification="Left"><s font="3" size="10" color="0" face="96">Mg</s></t></n>
+<n id="1011" p="34.00 71.72" Z="5" Element="35" NumHydrogens="0" NeedsClean="yes"><t id="1012" p="27.60 75.22" LabelJustification="Left"><s font="3" size="10" color="0" face="96">Br</s></t></n>
+<b id="1013" Z="6" B="1008" E="1009"/>
+<b id="1014" Z="7" B="1009" E="1011"/>
+</fragment>
+<graphic id="1015" BoundingBox="27.46 76.60 29.46 78.60" Z="32" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="28.46 77.60 0" MajorAxisEnd3D="29.46 77.60 0" MinorAxisEnd3D="28.46 78.60 0"/>
+<graphic id="1016" BoundingBox="30.68 78.45 32.68 80.45" Z="33" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="31.68 79.45 0" MajorAxisEnd3D="32.68 79.45 0" MinorAxisEnd3D="31.68 80.45 0"/>
+<graphic id="1017" BoundingBox="24.28 63.54 26.28 65.54" Z="34" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="25.28 64.54 0" MajorAxisEnd3D="26.28 64.54 0" MinorAxisEnd3D="25.28 65.54 0"/>
+<graphic id="1018" BoundingBox="22.42 66.76 24.42 68.76" Z="35" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="23.42 67.76 0" MajorAxisEnd3D="24.42 67.76 0" MinorAxisEnd3D="23.42 68.76 0"/>
+<graphic id="1019" BoundingBox="38.54 64.84 40.54 66.84" Z="36" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="39.54 65.84 0" MajorAxisEnd3D="40.54 65.84 0" MinorAxisEnd3D="39.54 66.84 0"/>
+<graphic id="1020" BoundingBox="35.32 62.99 37.32 64.99" Z="37" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="36.32 63.99 0" MajorAxisEnd3D="37.32 63.99 0" MinorAxisEnd3D="36.32 64.99 0"/>
+<fragment id="1021" BoundingBox="113.98 55.00 208.98 102.01" Z="38">
+<n id="1022" p="127.55 78.51" Z="15"/>
+<n id="1023" p="113.98 102.01" Z="16" Element="8" NumHydrogens="0" NeedsClean="yes"><t id="1024" p="110.38 105.51" LabelJustification="Left"><s font="3" size="10" color="0" face="96">O</s></t></n>
+<n id="1025" p="154.69 78.51" Z="17"/>
+<n id="1026" p="168.26 102.01" Z="18"/>
+<n id="1027" p="195.41 102.01" Z="19"/>
+<n id="1028" p="208.98 78.51" Z="20"/>
+<n id="1029" p="195.41 55.00" Z="21"/>
+<n id="1030" p="168.26 55.00" Z="22"/>
+<b id="1031" Z="23" B="1022" E="1023" Order="2"/>
+<b id="1032" Z="24" B="1022" E="1025"/>
+<b id="1033" Z="25" B="1025" E="1026" Order="2"/>
+<b id="1034" Z="26" B="1026" E="1027"/>
+<b id="1035" Z="27" B="1027" E="1028" Order="2"/>
+<b id="1036" Z="28" B="1028" E="1029"/>
+<b id="1037" Z="29" B="1029" E="1030" Order="2"/>
+<b id="1038" Z="30" B="1025" E="1030"/>
+</fragment>
+<graphic id="1039" BoundingBox="115.30 108.75 117.30 110.75" Z="55" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="116.30 109.75 0" MajorAxisEnd3D="117.30 109.75 0" MinorAxisEnd3D="116.30 110.75 0"/>
+<graphic id="1040" BoundingBox="118.51 106.89 120.51 108.89" Z="56" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="119.51 107.89 0" MajorAxisEnd3D="120.51 107.89 0" MinorAxisEnd3D="119.51 108.89 0"/>
+<graphic id="1041" BoundingBox="105.12 99.16 107.12 101.16" Z="57" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="106.12 100.16 0" MajorAxisEnd3D="107.12 100.16 0" MinorAxisEnd3D="106.12 101.16 0"/>
+<graphic id="1042" BoundingBox="105.12 102.87 107.12 104.87" Z="58" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="106.12 103.87 0" MajorAxisEnd3D="107.12 103.87 0" MinorAxisEnd3D="106.12 104.87 0"/>
+<t id="1043" p="93.33 82.11" BoundingBox="89.97 71.31 96.69 85.11" Z="59" CaptionJustification="Center" Justification="Center" LineHeight="auto"><s font="3" size="12" color="0" face="0">+</s></t>
+<t id="1044" p="57.51 120.12" BoundingBox="35.01 112.02 80.01 122.37" Z="60" CaptionJustification="Center" Justification="Center" LineHeight="auto"><s font="5" size="9" color="0" face="0">甲基溴化镁</s></t>
+<t id="1045" p="161.48 120.12" BoundingBox="147.98 112.02 174.98 122.37" Z="61" CaptionJustification="Center" Justification="Center" LineHeight="auto"><s font="5" size="9" color="0" face="0">苯甲醛</s></t>
+<curve id="1046" BoundingBox="69.26 66.13 123.26 78.51" Z="62" color="11" CurvePoints="69.26 78.51 69.26 78.51 87.26 66.13 105.26 66.13 123.26 78.51 123.26 78.51" FillType="None" LineWidth="1" ArrowheadHead="Full" ArrowheadType="Solid" HeadSize="1000" ArrowheadCenterSize="875" ArrowheadWidth="250"/>
+<curve id="1047" BoundingBox="103.89 89.09 118.91 99.49" Z="63" color="11" CurvePoints="118.91 89.19 118.91 89.19 111.48 89.09 106.47 92.52 103.89 99.49 103.89 99.49" FillType="None" LineWidth="1" ArrowheadHead="Full" ArrowheadType="Solid" HeadSize="1000" ArrowheadCenterSize="875" ArrowheadWidth="250"/>
+<t id="1048" p="24.00 169.98" BoundingBox="24.00 160.08 116.62 172.73" Z="64" CaptionJustification="Left" Justification="Left" LineHeight="auto"><s font="3" size="11" color="0" face="1">2. </s><s font="5" size="11" color="0" face="1">烷氧基与镁结合</s></t>
+<fragment id="1055" BoundingBox="34.00 213.49 61.14 213.49" Z="65">
+<n id="1056" p="61.14 213.49" Z="42" Element="12" NumHydrogens="0" NeedsClean="yes" Charge="1"><t id="1057" p="54.74 216.99" LabelJustification="Left"><s font="3" size="10" color="0" face="96">Mg</s></t></n>
+<n id="1058" p="34.00 213.49" Z="43" Element="35" NumHydrogens="0" NeedsClean="yes"><t id="1059" p="27.60 216.99" LabelJustification="Left"><s font="3" size="10" color="0" face="96">Br</s></t></n>
+<b id="1060" Z="44" B="1056" E="1058"/>
+</fragment>
+<graphic id="1061" BoundingBox="69.70 209.77 77.13 217.20" Z="69" GraphicType="Symbol" SymbolType="CirclePlus"><represent attribute="Charge" object="1056"/></graphic>
+<graphic id="1062" BoundingBox="31.14 220.35 33.14 222.35" Z="70" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="32.14 221.35 0" MajorAxisEnd3D="33.14 221.35 0" MinorAxisEnd3D="32.14 222.35 0"/>
+<graphic id="1063" BoundingBox="34.86 220.35 36.86 222.35" Z="71" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="35.86 221.35 0" MajorAxisEnd3D="36.86 221.35 0" MinorAxisEnd3D="35.86 222.35 0"/>
+<graphic id="1064" BoundingBox="22.73 210.63 24.73 212.63" Z="72" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="23.73 211.63 0" MajorAxisEnd3D="24.73 211.63 0" MinorAxisEnd3D="23.73 212.63 0"/>
+<graphic id="1065" BoundingBox="22.73 214.35 24.73 216.35" Z="73" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="23.73 215.35 0" MajorAxisEnd3D="24.73 215.35 0" MinorAxisEnd3D="23.73 216.35 0"/>
+<graphic id="1066" BoundingBox="34.86 204.63 36.86 206.63" Z="74" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="35.86 205.63 0" MajorAxisEnd3D="36.86 205.63 0" MinorAxisEnd3D="35.86 206.63 0"/>
+<graphic id="1067" BoundingBox="31.14 204.63 33.14 206.63" Z="75" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="32.14 205.63 0" MajorAxisEnd3D="33.14 205.63 0" MinorAxisEnd3D="32.14 206.63 0"/>
+<fragment id="1068" BoundingBox="109.63 189.98 204.63 236.99" Z="76">
+<n id="1069" p="109.63 189.98" Z="53"/>
+<n id="1070" p="123.20 213.49" Z="54"/>
+<n id="1071" p="109.63 236.99" Z="55" Element="8" NumHydrogens="0" NeedsClean="yes" Charge="-1"><t id="1072" p="106.03 240.49" LabelJustification="Left"><s font="3" size="10" color="0" face="96">O</s></t></n>
+<n id="1073" p="150.35 213.49" Z="56"/>
+<n id="1074" p="163.92 189.98" Z="57"/>
+<n id="1075" p="191.06 189.98" Z="58"/>
+<n id="1076" p="204.63 213.49" Z="59"/>
+<n id="1077" p="191.06 236.99" Z="60"/>
+<n id="1078" p="163.92 236.99" Z="61"/>
+<b id="1079" Z="62" B="1069" E="1070"/>
+<b id="1080" Z="63" B="1070" E="1071"/>
+<b id="1081" Z="64" B="1070" E="1073"/>
+<b id="1082" Z="65" B="1073" E="1074" Order="2"/>
+<b id="1083" Z="66" B="1074" E="1075"/>
+<b id="1084" Z="67" B="1075" E="1076" Order="2"/>
+<b id="1085" Z="68" B="1076" E="1077"/>
+<b id="1086" Z="69" B="1077" E="1078" Order="2"/>
+<b id="1087" Z="70" B="1073" E="1078"/>
+</fragment>
+<graphic id="1088" BoundingBox="107.61 244.00 109.61 246.00" Z="95" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="108.61 245.00 0" MajorAxisEnd3D="109.61 245.00 0" MinorAxisEnd3D="108.61 246.00 0"/>
+<graphic id="1089" BoundingBox="111.30 243.61 113.30 245.61" Z="96" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="112.30 244.61 0" MajorAxisEnd3D="113.30 244.61 0" MinorAxisEnd3D="112.30 245.61 0"/>
+<graphic id="1090" BoundingBox="100.70 237.49 102.70 239.49" Z="97" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="101.70 238.49 0" MajorAxisEnd3D="102.70 238.49 0" MinorAxisEnd3D="101.70 239.49 0"/>
+<graphic id="1091" BoundingBox="102.21 240.89 104.21 242.89" Z="98" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="103.21 241.89 0" MajorAxisEnd3D="104.21 241.89 0" MinorAxisEnd3D="103.21 242.89 0"/>
+<graphic id="1092" BoundingBox="104.31 228.42 106.31 230.42" Z="99" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="105.31 229.42 0" MajorAxisEnd3D="106.31 229.42 0" MinorAxisEnd3D="105.31 230.42 0"/>
+<graphic id="1093" BoundingBox="101.55 230.90 103.55 232.90" Z="100" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="102.55 231.90 0" MajorAxisEnd3D="103.55 231.90 0" MinorAxisEnd3D="102.55 232.90 0"/>
+<graphic id="1094" BoundingBox="115.08 235.23 122.51 242.66" Z="101" GraphicType="Symbol" SymbolType="CircleMinus"><represent attribute="Charge" object="1071"/></graphic>
+<t id="1095" p="88.91 217.09" BoundingBox="85.55 206.29 92.27 220.09" Z="102" CaptionJustification="Center" Justification="Center" LineHeight="auto"><s font="3" size="12" color="0" face="0">+</s></t>
+<t id="1096" p="47.57 255.38" BoundingBox="33.53 247.28 61.61 257.63" Z="103" CaptionJustification="Center" Justification="Center" LineHeight="auto"><s font="3" size="9" color="0" face="64">+</s><s font="3" size="9" color="0" face="0">MgBr</s></t>
+<t id="1097" p="157.13 255.38" BoundingBox="134.63 247.28 179.63 257.63" Z="104" CaptionJustification="Center" Justification="Center" LineHeight="auto"><s font="5" size="9" color="0" face="0">烷氧负离子</s></t>
+<curve id="1098" BoundingBox="68.50 216.26 102.49 232.73" Z="105" color="11" CurvePoints="102.49 229.07 102.49 229.07 88.17 232.73 76.84 228.46 68.50 216.26 68.50 216.26" FillType="None" LineWidth="1" ArrowheadHead="Full" ArrowheadType="Solid" HeadSize="1000" ArrowheadCenterSize="875" ArrowheadWidth="250"/>
+<t id="1099" p="24.00 305.24" BoundingBox="24.00 295.34 105.62 307.99" Z="106" CaptionJustification="Left" Justification="Left" LineHeight="auto"><s font="3" size="11" color="0" face="1">3. </s><s font="5" size="11" color="0" face="1">加酸水后处理</s></t>
+<fragment id="1106" BoundingBox="34.00 325.24 175.04 406.67" Z="107">
+<n id="1107" p="104.52 325.24" Z="84"/>
+<n id="1108" p="104.52 352.38" Z="85"/>
+<n id="1109" p="128.03 365.95" Z="86" Element="8" NumHydrogens="0" NeedsClean="yes"><t id="1110" p="124.43 369.45" LabelJustification="Left"><s font="3" size="10" color="0" face="96">O</s></t></n>
+<n id="1111" p="151.53 352.38" Z="87" Element="12" NumHydrogens="0" NeedsClean="yes"><t id="1112" p="145.13 355.88" LabelJustification="Left"><s font="3" size="10" color="0" face="96">Mg</s></t></n>
+<n id="1113" p="175.04 365.95" Z="88" Element="35" NumHydrogens="0" NeedsClean="yes"><t id="1114" p="168.64 369.45" LabelJustification="Left"><s font="3" size="10" color="0" face="96">Br</s></t></n>
+<n id="1115" p="81.01 365.95" Z="89"/>
+<n id="1116" p="81.01 393.10" Z="90"/>
+<n id="1117" p="57.51 406.67" Z="91"/>
+<n id="1118" p="34.00 393.10" Z="92"/>
+<n id="1119" p="34.00 365.95" Z="93"/>
+<n id="1120" p="57.51 352.38" Z="94"/>
+<b id="1121" Z="95" B="1107" E="1108"/>
+<b id="1122" Z="96" B="1108" E="1109"/>
+<b id="1123" Z="97" B="1109" E="1111"/>
+<b id="1124" Z="98" B="1111" E="1113"/>
+<b id="1125" Z="99" B="1108" E="1115"/>
+<b id="1126" Z="100" B="1115" E="1116" Order="2"/>
+<b id="1127" Z="101" B="1116" E="1117"/>
+<b id="1128" Z="102" B="1117" E="1118" Order="2"/>
+<b id="1129" Z="103" B="1118" E="1119"/>
+<b id="1130" Z="104" B="1119" E="1120" Order="2"/>
+<b id="1131" Z="105" B="1115" E="1120"/>
+</fragment>
+<graphic id="1132" BoundingBox="130.98 372.55 132.98 374.55" Z="130" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="131.98 373.55 0" MajorAxisEnd3D="132.98 373.55 0" MinorAxisEnd3D="131.98 374.55 0"/>
+<graphic id="1133" BoundingBox="133.82 370.17 135.82 372.17" Z="131" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="134.82 371.17 0" MajorAxisEnd3D="135.82 371.17 0" MinorAxisEnd3D="134.82 372.17 0"/>
+<graphic id="1134" BoundingBox="120.23 370.17 122.23 372.17" Z="132" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="121.23 371.17 0" MajorAxisEnd3D="122.23 371.17 0" MinorAxisEnd3D="121.23 372.17 0"/>
+<graphic id="1135" BoundingBox="123.07 372.55 125.07 374.55" Z="133" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="124.07 373.55 0" MajorAxisEnd3D="125.07 373.55 0" MinorAxisEnd3D="124.07 374.55 0"/>
+<graphic id="1136" BoundingBox="182.76 372.13 184.76 374.13" Z="134" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="183.76 373.13 0" MajorAxisEnd3D="184.76 373.13 0" MinorAxisEnd3D="183.76 374.13 0"/>
+<graphic id="1137" BoundingBox="184.62 368.92 186.62 370.92" Z="135" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="185.62 369.92 0" MajorAxisEnd3D="186.62 369.92 0" MinorAxisEnd3D="185.62 370.92 0"/>
+<graphic id="1138" BoundingBox="168.50 370.83 170.50 372.83" Z="136" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="169.50 371.83 0" MajorAxisEnd3D="170.50 371.83 0" MinorAxisEnd3D="169.50 372.83 0"/>
+<graphic id="1139" BoundingBox="171.72 372.69 173.72 374.69" Z="137" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="172.72 373.69 0" MajorAxisEnd3D="173.72 373.69 0" MinorAxisEnd3D="172.72 374.69 0"/>
+<graphic id="1140" BoundingBox="179.58 359.08 181.58 361.08" Z="138" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="180.58 360.08 0" MajorAxisEnd3D="181.58 360.08 0" MinorAxisEnd3D="180.58 361.08 0"/>
+<graphic id="1141" BoundingBox="176.36 357.22 178.36 359.22" Z="139" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="177.36 358.22 0" MajorAxisEnd3D="178.36 358.22 0" MinorAxisEnd3D="177.36 359.22 0"/>
+<fragment id="1142" BoundingBox="226.93 365.95 254.07 365.95" Z="140">
+<n id="1143" p="226.93 365.95" Z="117" Element="1" NumHydrogens="0" NeedsClean="yes"><t id="1144" p="223.33 369.45" LabelJustification="Left"><s font="3" size="10" color="0" face="96">H</s></t></n>
+<n id="1145" p="254.07 365.95" Z="118" Element="8" NumHydrogens="2" NeedsClean="yes" Charge="1"><t id="1146" p="250.47 369.45" LabelJustification="Left"><s font="3" size="10" color="0" face="96">OH2</s></t></n>
+<b id="1147" Z="119" B="1143" E="1145"/>
+</fragment>
+<graphic id="1148" BoundingBox="249.00 371.92 251.00 373.92" Z="144" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="250.00 372.92 0" MajorAxisEnd3D="251.00 372.92 0" MinorAxisEnd3D="250.00 373.92 0"/>
+<graphic id="1149" BoundingBox="252.55 373.01 254.55 375.01" Z="145" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="253.55 374.01 0" MajorAxisEnd3D="254.55 374.01 0" MinorAxisEnd3D="253.55 375.01 0"/>
+<graphic id="1150" BoundingBox="247.53 352.98 254.95 360.41" Z="146" GraphicType="Symbol" SymbolType="CirclePlus"><represent attribute="Charge" object="1145"/></graphic>
+<t id="1151" p="198.40 369.55" BoundingBox="195.04 358.75 201.76 372.55" Z="147" CaptionJustification="Center" Justification="Center" LineHeight="auto"><s font="3" size="12" color="0" face="0">+</s></t>
+<t id="1152" p="104.52 416.58" BoundingBox="77.52 408.48 131.52 418.83" Z="148" CaptionJustification="Center" Justification="Center" LineHeight="auto"><s font="5" size="9" color="0" face="0">烷氧基溴化镁</s></t>
+<t id="1153" p="240.50 416.58" BoundingBox="206.48 408.48 274.52 418.83" Z="149" CaptionJustification="Center" Justification="Center" LineHeight="auto"><s font="3" size="9" color="0" face="0">H</s><s font="3" size="9" color="0" face="32">3</s><s font="3" size="9" color="0" face="0">O</s><s font="3" size="9" color="0" face="64">+</s><s font="5" size="9" color="0" face="0">（后加入）</s></t>
+<curve id="1154" BoundingBox="134.78 366.64 219.10 383.88" Z="150" color="11" CurvePoints="134.78 374.00 134.78 374.00 163.96 383.88 192.07 381.43 219.10 366.64 219.10 366.64" FillType="None" LineWidth="1" ArrowheadHead="Full" ArrowheadType="Solid" HeadSize="1000" ArrowheadCenterSize="875" ArrowheadWidth="250"/>
+<curve id="1155" BoundingBox="240.50 368.10 256.93 377.20" Z="151" color="11" CurvePoints="240.50 368.10 240.50 368.10 244.13 374.58 249.60 377.20 256.93 375.95 256.93 375.95" FillType="None" LineWidth="1" ArrowheadHead="Full" ArrowheadType="Solid" HeadSize="1000" ArrowheadCenterSize="875" ArrowheadWidth="250"/>
+<curve id="1156" BoundingBox="120.55 353.51 138.71 358.72" Z="152" color="11" CurvePoints="138.71 357.31 138.71 357.31 132.32 353.51 126.27 353.98 120.55 358.72 120.55 358.72" FillType="None" LineWidth="1" ArrowheadHead="Full" ArrowheadType="Solid" HeadSize="1000" ArrowheadCenterSize="875" ArrowheadWidth="250"/>
+<t id="1157" p="24.00 466.44" BoundingBox="24.00 456.54 183.94 469.19" Z="153" CaptionJustification="Left" Justification="Left" LineHeight="auto"><s font="3" size="11" color="0" face="1">4. </s><s font="5" size="11" color="0" face="1">产物：</s><s font="3" size="11" color="0" face="1">1-</s><s font="5" size="11" color="0" face="1">苯基乙醇（外消旋）</s></t>
+<fragment id="1164" BoundingBox="34.00 486.44 156.14 533.45" Z="154">
+<n id="1165" p="61.14 486.44" Z="131"/>
+<n id="1166" p="74.71 509.94" Z="132"/>
+<n id="1167" p="61.14 533.45" Z="133" Element="8" NumHydrogens="0" NeedsClean="yes"><t id="1168" p="57.54 536.95" LabelJustification="Left"><s font="3" size="10" color="0" face="96">O</s></t></n>
+<n id="1169" p="34.00 533.45" Z="134" Element="1" NumHydrogens="0" NeedsClean="yes"><t id="1170" p="30.40 536.95" LabelJustification="Left"><s font="3" size="10" color="0" face="96">H</s></t></n>
+<n id="1171" p="101.86 509.94" Z="135"/>
+<n id="1172" p="115.43 533.45" Z="136"/>
+<n id="1173" p="142.57 533.45" Z="137"/>
+<n id="1174" p="156.14 509.94" Z="138"/>
+<n id="1175" p="142.57 486.44" Z="139"/>
+<n id="1176" p="115.43 486.44" Z="140"/>
+<b id="1177" Z="141" B="1165" E="1166"/>
+<b id="1178" Z="142" B="1166" E="1167"/>
+<b id="1179" Z="143" B="1167" E="1169"/>
+<b id="1180" Z="144" B="1166" E="1171"/>
+<b id="1181" Z="145" B="1171" E="1172" Order="2"/>
+<b id="1182" Z="146" B="1172" E="1173"/>
+<b id="1183" Z="147" B="1173" E="1174" Order="2"/>
+<b id="1184" Z="148" B="1174" E="1175"/>
+<b id="1185" Z="149" B="1175" E="1176" Order="2"/>
+<b id="1186" Z="150" B="1171" E="1176"/>
+</fragment>
+<graphic id="1187" BoundingBox="66.89 536.88 68.89 538.88" Z="175" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="67.89 537.88 0" MajorAxisEnd3D="68.89 537.88 0" MinorAxisEnd3D="67.89 538.88 0"/>
+<graphic id="1188" BoundingBox="68.16 533.39 70.16 535.39" Z="176" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="69.16 534.39 0" MajorAxisEnd3D="70.16 534.39 0" MinorAxisEnd3D="69.16 535.39 0"/>
+<graphic id="1189" BoundingBox="56.95 539.87 58.95 541.87" Z="177" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="57.95 540.87 0" MajorAxisEnd3D="58.95 540.87 0" MinorAxisEnd3D="57.95 541.87 0"/>
+<graphic id="1190" BoundingBox="60.61 540.51 62.61 542.51" Z="178" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="61.61 541.51 0" MajorAxisEnd3D="62.61 541.51 0" MinorAxisEnd3D="61.61 542.51 0"/>
+<fragment id="1191" BoundingBox="188.24 509.94 188.24 509.94" Z="179">
+<n id="1192" p="188.24 509.94" Z="156" Element="8" NumHydrogens="2" NeedsClean="yes"><t id="1193" p="184.64 513.44" LabelJustification="Left"><s font="3" size="10" color="0" face="96">OH2</s></t></n>
+</fragment>
+<graphic id="1194" BoundingBox="180.25 514.08 182.25 516.08" Z="181" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="181.25 515.08 0" MajorAxisEnd3D="182.25 515.08 0" MinorAxisEnd3D="181.25 516.08 0"/>
+<graphic id="1195" BoundingBox="183.04 516.53 185.04 518.53" Z="182" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="184.04 517.53 0" MajorAxisEnd3D="185.04 517.53 0" MinorAxisEnd3D="184.04 518.53 0"/>
+<graphic id="1196" BoundingBox="183.04 501.36 185.04 503.36" Z="183" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="184.04 502.36 0" MajorAxisEnd3D="185.04 502.36 0" MinorAxisEnd3D="184.04 503.36 0"/>
+<graphic id="1197" BoundingBox="180.25 503.81 182.25 505.81" Z="184" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="181.25 504.81 0" MajorAxisEnd3D="182.25 504.81 0" MinorAxisEnd3D="181.25 505.81 0"/>
+<fragment id="1198" BoundingBox="245.20 509.94 272.34 509.94" Z="185">
+<n id="1199" p="245.20 509.94" Z="162" Element="12" NumHydrogens="0" NeedsClean="yes" Charge="1"><t id="1200" p="238.80 513.44" LabelJustification="Left"><s font="3" size="10" color="0" face="96">Mg</s></t></n>
+<n id="1201" p="272.34 509.94" Z="163" Element="35" NumHydrogens="0" NeedsClean="yes"><t id="1202" p="265.94 513.44" LabelJustification="Left"><s font="3" size="10" color="0" face="96">Br</s></t></n>
+<b id="1203" Z="164" B="1199" E="1201"/>
+</fragment>
+<graphic id="1204" BoundingBox="229.21 506.23 236.64 513.66" Z="189" GraphicType="Symbol" SymbolType="CirclePlus"><represent attribute="Charge" object="1199"/></graphic>
+<graphic id="1205" BoundingBox="281.61 510.80 283.61 512.80" Z="190" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="282.61 511.80 0" MajorAxisEnd3D="283.61 511.80 0" MinorAxisEnd3D="282.61 512.80 0"/>
+<graphic id="1206" BoundingBox="281.61 507.09 283.61 509.09" Z="191" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="282.61 508.09 0" MajorAxisEnd3D="283.61 508.09 0" MinorAxisEnd3D="282.61 509.09 0"/>
+<graphic id="1207" BoundingBox="269.48 516.80 271.48 518.80" Z="192" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="270.48 517.80 0" MajorAxisEnd3D="271.48 517.80 0" MinorAxisEnd3D="270.48 518.80 0"/>
+<graphic id="1208" BoundingBox="273.20 516.80 275.20 518.80" Z="193" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="274.20 517.80 0" MajorAxisEnd3D="275.20 517.80 0" MinorAxisEnd3D="274.20 518.80 0"/>
+<graphic id="1209" BoundingBox="273.20 501.09 275.20 503.09" Z="194" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="274.20 502.09 0" MajorAxisEnd3D="275.20 502.09 0" MinorAxisEnd3D="274.20 503.09 0"/>
+<graphic id="1210" BoundingBox="269.48 501.09 271.48 503.09" Z="195" color="10" GraphicType="Oval" OvalType="Circle Filled" Center3D="270.48 502.09 0" MajorAxisEnd3D="271.48 502.09 0" MinorAxisEnd3D="270.48 503.09 0"/>
+<t id="1211" p="168.46 513.54" BoundingBox="165.10 502.74 171.82 516.54" Z="196" CaptionJustification="Center" Justification="Center" LineHeight="auto"><s font="3" size="12" color="0" face="0">+</s></t>
+<t id="1212" p="217.42 513.54" BoundingBox="214.06 502.74 220.78 516.54" Z="197" CaptionJustification="Center" Justification="Center" LineHeight="auto"><s font="3" size="12" color="0" face="0">+</s></t>
+<t id="1213" p="95.07 551.89" BoundingBox="34.05 543.79 156.09 554.14" Z="198" CaptionJustification="Center" Justification="Center" LineHeight="auto"><s font="3" size="9" color="0" face="0">1-</s><s font="5" size="9" color="0" face="0">苯基乙醇</s><s font="3" size="9" color="0" face="0"> 1-phenylethanol</s></t>
+<t id="1214" p="188.24 551.89" BoundingBox="183.74 543.79 192.74 554.14" Z="199" CaptionJustification="Center" Justification="Center" LineHeight="auto"><s font="5" size="9" color="0" face="0">水</s></t>
+<t id="1215" p="258.77 551.89" BoundingBox="244.73 543.79 272.81 554.14" Z="200" CaptionJustification="Center" Justification="Center" LineHeight="auto"><s font="3" size="9" color="0" face="64">+</s><s font="3" size="9" color="0" face="0">MgBr</s></t>
+</page>
+</CDXML>

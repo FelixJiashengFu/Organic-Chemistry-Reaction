@@ -1,7 +1,8 @@
 // 专题目录与示例规格的英文版，打包时并入 App 数据（tools/build-app.mjs）。专题页正文不在这里。
 // SPEC_EN 只覆盖文字（标题、说明、物种标签），结构与箭头仍取自原规格，所以不会和中文版走样。
+import { SPECS_EN } from './specs-en.mjs';
 
-export const CATS_EN = { synth: 'Synthesis routes', carbonyl: 'Carbonyl chemistry', arom: 'Aromatic & pericyclic', alkene: 'Alkene addition' };
+export const CATS_EN = { synth: 'Synthesis routes', subst: 'Substitution & elimination', carbonyl: 'Carbonyl chemistry', arom: 'Aromatic & pericyclic', alkene: 'Alkene addition', rad: 'Radicals & rearrangements' };
 
 export const TOPICS_EN = {
   'fischer-esterification': { short: 'Fischer esterification', title: 'PADPED in six steps: acetic acid + ethanol → ethyl acetate', subtitle: 'Acid-catalysed addition–elimination: protonation, tetrahedral intermediate, proton transfer and loss of water.', kind: 'Stepwise mechanism' },
@@ -12,12 +13,27 @@ export const TOPICS_EN = {
   'eas-bromination': { short: 'Benzene bromination', title: 'Electrophilic aromatic substitution: FeBr₃-catalysed bromination', subtitle: 'FeBr₃ activates Br₂, the π electrons attack to give the Wheland intermediate, and losing a proton restores aromaticity.', kind: 'Stepwise mechanism' },
   'diels-alder': { short: 'Diels–Alder', title: 'Concerted [4+2] cycloaddition: butadiene + acrolein', subtitle: 'An s-cis diene and a dienophile close the ring in one step, with three curved arrows moving at once.', kind: 'Stepwise mechanism' },
   'alkene-hbr-addition': { short: 'Alkene + HBr', title: 'Electrophilic addition to alkenes and Markovnikov’s rule', subtitle: 'Propene + HBr → 2-bromopropane: protonating the π bond gives the more stable secondary carbocation, which Br⁻ then captures.', kind: 'Stepwise mechanism' },
+  'sn2-azide-inversion': { short: 'SN2 inversion', title: 'Backside attack and Walden inversion', subtitle: '(R)-2-Bromobutane + azide → (S)-2-azidobutane: C–N forms and C–Br breaks in one step, and R becomes S.', kind: 'Stepwise mechanism' },
+  'sn1-tert-butyl-bromide': { short: 'SN1 solvolysis', title: 'Ionise first, then capture', subtitle: 'tert-Butyl bromide + water → tert-butanol: slow C–Br heterolysis, water captures the carbocation, then loses a proton.', kind: 'Stepwise mechanism' },
+  'e2-anti-elimination': { short: 'E2 elimination', title: 'Anti-periplanar and stereospecific', subtitle: 'meso-1,2-Dibromo-1,2-diphenylethane → (E)-1-bromo-1,2-diphenylethene: three arrows in one step, and the substrate decides E or Z.', kind: 'Stepwise mechanism' },
+  'e1-dehydration': { short: 'E1 dehydration', title: 'A tertiary alcohol loses water in acid', subtitle: '1-Methylcyclohexanol → 1-methylcyclohexene: protonation, loss of water, then loss of a β-hydrogen following Zaitsev’s rule.', kind: 'Stepwise mechanism' },
+  'epoxide-opening-acid': { short: 'Epoxide opening in acid', title: 'The more substituted carbon is attacked', subtitle: '2,2-Dimethyloxirane + methanol: after protonation, methanol comes in behind the leaving oxygen at the tertiary carbon.', kind: 'Stepwise mechanism' },
+  'grignard-addition': { short: 'Grignard addition', title: 'A carbon nucleophile meets a carbonyl group', subtitle: 'CH₃MgBr + benzaldehyde → 1-phenylethanol: C–C bond formation, magnesium alkoxide, then a separate acidic work-up.', kind: 'Stepwise mechanism' },
+  'wittig-olefination': { short: 'Wittig reaction', title: 'Turn C=O into C=C', subtitle: 'Ylide + benzaldehyde → styrene: [2+2] to the oxaphosphetane, then retro-[2+2] with Ph₃P=O leaving.', kind: 'Stepwise mechanism' },
+  'claisen-condensation': { short: 'Claisen condensation', title: 'Two esters make a β-keto ester', subtitle: '2 Ethyl acetate → ethyl acetoacetate: enolate, addition–elimination, and a final deprotonation that pulls the equilibrium.', kind: 'Stepwise mechanism' },
+  'michael-addition': { short: 'Michael addition', title: 'Conjugate addition to the β-carbon', subtitle: 'Diethyl malonate + methyl vinyl ketone: a stabilised carbanion adds 1,4 and gives a 1,5-dicarbonyl compound.', kind: 'Stepwise mechanism' },
+  'cannizzaro-reaction': { short: 'Cannizzaro reaction', title: 'Hydride moves from one aldehyde to another', subtitle: '2 Benzaldehyde + HO⁻ → benzoate + benzyl alcohol: disproportionation by direct hydride transfer.', kind: 'Stepwise mechanism' },
+  'friedel-crafts-acylation': { short: 'Friedel–Crafts acylation', title: 'Acylium ion and arenium ion', subtitle: 'Benzene + acetyl chloride / AlCl₃ → acetophenone: the acylium ion does not rearrange, and the product ties up AlCl₃.', kind: 'Stepwise mechanism' },
+  'hydroboration-oxidation': { short: 'Hydroboration–oxidation', title: 'Anti-Markovnikov hydration', subtitle: 'Propene → propan-1-ol: concerted addition of B–H, then 1,2-migration of carbon from boron to oxygen.', kind: 'Stepwise mechanism' },
+  'radical-bromination': { short: 'Radical bromination', title: 'A chain reaction, one electron at a time', subtitle: 'Isobutane + Br₂ (light) → tert-butyl bromide: initiation, propagation and termination with fishhook arrows.', kind: 'Stepwise mechanism' },
+  'beckmann-rearrangement': { short: 'Beckmann rearrangement', title: 'The group anti to –OH migrates', subtitle: '(E)-Acetophenone oxime → acetanilide: aryl migration to nitrogen as water leaves, then water adds to the nitrilium ion.', kind: 'Stepwise mechanism' },
 };
 
 export const DEMO_LABELS_EN = { 'sn2-demo': 'SN2 substitution', 'reversed-arrow-demo': 'Deliberate mistake: reversed arrow' };
 
 // 整份规格的英文文字：首页动画、机理工作室与给模型的示例都用它
 export const SPEC_EN = {
+  ...SPECS_EN,
   'fischer-esterification': {
     title: 'Fischer esterification: acetic acid + ethanol → ethyl acetate',
     summary: 'A carboxylic acid and an alcohol condense to an ester under acid catalysis. There are six steps with two curved arrows each (12 in all): protonation (P), addition (A), deprotonation (D), protonation (P), elimination (E), deprotonation (D), or **PADPED**. The purple circle tracks the carbonyl carbon C1. The teal circle tracks the ethanol oxygen O4, which ends up in the ester; the water that leaves carries O3 from the original carboxyl group. H₃O⁺ is consumed in frame 1 and regenerated by frame 7, so it is a catalyst.',
@@ -48,7 +64,7 @@ export const SPEC_EN = {
   },
 };
 
-// 其余专题只翻译封面那一帧（图里有标题和物种标签）：专题页本身还是中文
+// 以下专题只翻译封面那一帧（图里有标题和物种标签）：专题页本身还是中文
 export const COVER_EN = {
   'aldol-condensation': { title: 'The enolate attacks a second acetaldehyde', labels: { enol: 'enolate', ald2: 'acetaldehyde', w: 'water' } },
   'eas-bromination': { title: 'The ring attacks activated bromine, giving the Wheland intermediate', labels: { bz: 'benzene', cplx: 'polarised Br₂–FeBr₃ complex' } },

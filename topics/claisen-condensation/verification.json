@@ -276,6 +276,13 @@
       "frame": 5
     },
     {
+      "name": "物种 w 电子账",
+      "ok": true,
+      "level": "pass",
+      "detail": "H2O，价层与电荷无误",
+      "frame": 5
+    },
+    {
       "name": "物种 etoh 电子账",
       "ok": true,
       "level": "pass",
@@ -287,13 +294,6 @@
       "ok": true,
       "level": "pass",
       "detail": "C2H6O，价层与电荷无误",
-      "frame": 5
-    },
-    {
-      "name": "物种 w 电子账",
-      "ok": true,
-      "level": "pass",
-      "detail": "H2O，价层与电荷无误",
       "frame": 5
     },
     {
@@ -466,16 +466,16 @@
           "display": "C6H10O3"
         },
         {
+          "id": "w",
+          "display": "H2O"
+        },
+        {
           "id": "etoh",
           "display": "C2H6O"
         },
         {
           "id": "etoh2",
           "display": "C2H6O"
-        },
-        {
-          "id": "w",
-          "display": "H2O"
         }
       ],
       "error": null

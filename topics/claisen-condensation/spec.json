@@ -198,12 +198,20 @@
         {
           "id": "etoh",
           "smiles": "CC[O:1][H:2]",
-          "label": "乙醇"
+          "label": "乙醇",
+          "at": [
+            2.2,
+            3.3
+          ]
         },
         {
           "id": "etoh2",
           "smiles": "CC[O:8][H:9]",
-          "label": "乙醇"
+          "label": "乙醇",
+          "at": [
+            6.4,
+            3.3
+          ]
         }
       ],
       "arrows": [
@@ -247,19 +255,27 @@
           "label": "乙酰乙酸乙酯 ethyl acetoacetate"
         },
         {
+          "id": "w",
+          "smiles": "[OH2:11]",
+          "label": "水"
+        },
+        {
           "id": "etoh",
           "smiles": "CC[O:1][H:2]",
-          "label": "乙醇"
+          "label": "乙醇",
+          "at": [
+            1.6,
+            3.9
+          ]
         },
         {
           "id": "etoh2",
           "smiles": "CC[O:8][H:9]",
-          "label": "乙醇"
-        },
-        {
-          "id": "w",
-          "smiles": "[OH2:11]",
-          "label": "水"
+          "label": "乙醇",
+          "at": [
+            5.6,
+            3.9
+          ]
         }
       ]
     }

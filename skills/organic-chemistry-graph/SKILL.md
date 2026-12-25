@@ -24,7 +24,7 @@ metadata:
 | 自动配平，找漏掉的小分子 | `node scripts/ochem.mjs balance "CC(=O)O.OCC>>CC(=O)OCC"`；氧化还原加 `--acid` 或 `--base` |
 | 核对构型翻转 / 保持、E/Z（需要 RDKit） | `node scripts/ochem.mjs stereo "C[C@@H:1](Br)CC.[OH-]>>C[C@H:1](O)CC.[Br-]" --expect inversion` |
 | 起草机理规格（弯箭头自动推出） | `node scripts/ochem.mjs draft "[OH-:1].[CH3:2][Br:3]>>[OH:1][CH3:2].[Br-:3]" -o spec.json` |
-| 由相邻两帧推出弯箭头 | `node scripts/ochem.mjs arrows spec.json --frame 2`（不写 `--frame` 时每一步都推） |
+| 由相邻两帧推出弯箭头 | `node scripts/ochem.mjs arrows spec.json --frame 1`（不写 `--frame` 时每一步都推） |
 | 核验整条机理 | `node scripts/ochem.mjs verify spec.json` |
 | 生成机理页 | `node scripts/ochem.mjs page spec.json -o out.html`（核验通过时页内带 `.cdxml` 下载） |
 | 导出 ChemDraw 可编辑文件 | `node scripts/ochem.mjs cdxml spec.json -o out.cdxml [--frame 2,3] [--check]`；单个分子把 spec.json 换成 SMILES |

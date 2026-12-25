@@ -226,6 +226,7 @@ test('MOL / SDF / RXN 不需要 ChemDraw 环境：read、analyze、render、cdxm
   assert.equal(set.structures[0].data.batch, '7');
   assert.ok(set.warnings.some(w => /楔形/.test(w)) && set.warnings.some(w => /第 3 个结构有立体中心/.test(w)), set.warnings.join('\n'));
   fails(['analyze', 'set.sdf'], /3 个结构.*--record/);
+  assert.doesNotMatch(run(['compare', 'set.sdf', 'CO']).stderr, /--record/); // compare 没有这个选项，不能叫人去用
   assert.equal(json(['analyze', 'set.sdf', '--record', '3']).formula, 'CHBrClF');
   fails(['analyze', 'set.sdf', '--record', '2'], /第 2 个结构/);
   fails(['analyze', 'set.sdf', '--record', '4'], /1 到 3/);

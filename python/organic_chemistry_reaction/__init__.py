@@ -110,7 +110,8 @@ def ochem(*args: str, timeout: Optional[float] = 120) -> Any:
     both return the full JSON report, as the CLI does. Any other exit code, or
     code 2 without a report, raises :class:`OchemError`. Commands that print
     text return it as a string: ``render`` and ``frame`` (SVG) and ``cdxml`` with
-    a SMILES (CDXML) when there is no ``-o``, ``--help``, ``--version`` and
+    a SMILES (CDXML) when there is no ``-o``, ``batch`` without ``-o`` (one JSON
+    reply per line, also when some of them failed), ``--help``, ``--version`` and
     ``chemdraw`` with ``--text``. A call that takes longer than ``timeout``
     seconds raises :class:`subprocess.TimeoutExpired`.
 
@@ -120,7 +121,7 @@ def ochem(*args: str, timeout: Optional[float] = 120) -> Any:
     proc = run_ochem(args, timeout=timeout)
     text = proc.stdout.strip()
     if proc.returncode in (0, 2):
-        if text.startswith("<"):
+        if text.startswith("<") or (args[:1] == ("batch",) and "-o" not in args and text):
             return text
         try:
             return json.loads(text)

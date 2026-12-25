@@ -195,8 +195,9 @@ class Engine:
 
     It starts on the first call, is replaced if it dies, and stops with :meth:`close`, at the
     end of a ``with`` block, or when Python exits. After ``close`` the next call starts a new
-    process. ``timeout`` is the limit for one call in seconds (None: no limit), not counting the
-    time spent waiting for a call from another thread.
+    process. ``timeout`` is the limit for one call in seconds (None: no limit). It does not count the
+    time spent waiting for a call from another thread, but it does count the start of Node, so
+    a limit below about one second may be too short for the first call.
 
     An engine may be shared between threads. A forked child process starts its own Node.
 
@@ -359,13 +360,17 @@ class Classification:
 
 @dataclass(frozen=True)
 class Verification:
-    """Result of :func:`verify`. A notebook shows every frame and the failed checks."""
+    """Result of :func:`verify`. A notebook shows every frame and the failed checks.
+
+    ``skipped`` lists the checks that could not be made; they count in ``total`` but not in ``passed``.
+    """
 
     ok: bool
     errors: Tuple[str, ...]
     warnings: Tuple[str, ...]
     passed: int
     total: int
+    skipped: Tuple[str, ...]
     raw: Mapping[str, Any] = _raw()
 
     def raise_if_failed(self) -> "Verification":
@@ -382,11 +387,12 @@ class Verification:
         )
         failed = "".join(
             f'<li style="color:{color}">{html.escape(text)}</li>'
-            for color, texts in (("#b3261e", self.errors), ("#8a5300", self.warnings)) for text in texts
+            for color, texts in (("#b3261e", self.errors), ("#8a5300", self.warnings), ("#5b6068", self.skipped)) for text in texts
         )
         return (
             '<div style="background:#fff;color:#1c1e22;padding:8px">'
-            f"<p>{'Verified' if self.ok else '<b>Not verified</b>'}: {self.passed}/{self.total} checks passed</p>"
+            f"<p>{'Verified' if self.ok else '<b>Not verified</b>'}: {self.passed}/{self.total} checks passed"
+            f"{f', {len(self.skipped)} not checked' if self.skipped else ''}</p>"
             f"{f'<ul>{failed}</ul>' if failed else ''}"
             f'<div style="display:flex;flex-wrap:wrap;gap:16px">{frames}</div></div>'
         )
@@ -459,6 +465,8 @@ def _passed(result: Mapping[str, Any]) -> Mapping[str, Any]:
 
 def analyze(smiles: str, *, engine: Optional[Engine] = None) -> Molecule:
     """Formula, charge, molecular weight, unsaturation and electron bookkeeping of a SMILES."""
+    if not isinstance(smiles, str):  # such as the NaN or pandas.NA of an empty table cell
+        raise ChemInputError(f"a SMILES must be a string, not {smiles!r}", "TypeError")
     raw = _call(engine, "analyze", smiles=smiles)
     return Molecule(
         smiles, raw["formula"], raw["charge"], float(raw["molecularWeight"]), float(raw["unsaturation"]),
@@ -479,9 +487,11 @@ def analyze_many(
 ) -> Iterator[Union[Molecule, ChemInputError]]:
     """Analyze one SMILES after another, lazily and in order.
 
-    With ``errors="return"`` an unusable SMILES yields its :class:`ChemInputError` and the rest
-    go on; by default it is raised.
+    With ``errors="return"`` an unusable SMILES, or a missing value such as NaN, yields its
+    :class:`ChemInputError` and the rest go on; by default it is raised.
     """
+    if isinstance(smiles, str):  # would be read letter by letter
+        raise TypeError("analyze_many takes several SMILES; use analyze for one")
     if errors not in ("raise", "return"):
         raise ValueError(f"errors must be 'raise' or 'return', not {errors!r}")
     return _analyze_many(smiles, errors == "return", engine)
@@ -535,7 +545,7 @@ def verify(spec: Spec, *, engine: Optional[Engine] = None) -> Verification:
     summary = raw["summary"]
     return Verification(
         raw["ok"], _failed(raw["checks"], "error"), _failed(raw["checks"], "warning"),
-        summary["passed"], summary["total"], raw,
+        summary["passed"], summary["total"], _failed(raw["checks"], "skipped"), raw,
     )
 
 
@@ -592,6 +602,8 @@ def to_cdxml(
     A string is read as a SMILES unless it ends in ``.json``.
     """
     options = _given(frames=None if frames is None else list(frames), lonePairs=lone_pairs)
+    if options.get("frames") == []:  # the engine would take all of them
+        raise ValueError("frames is empty")
     fields: Dict[str, Any]
     if isinstance(source, str) and not source.lower().endswith(".json"):
         if frames is not None:

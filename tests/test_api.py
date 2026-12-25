@@ -101,7 +101,7 @@ class Results(unittest.TestCase):
         raw = json.loads(json.dumps(ocr.verify(FISCHER).raw))
         for frame in raw["frames"]:
             self.assertTrue(frame.pop("svg").startswith("<svg"))
-        self.assertReport(raw, "verify", str(FISCHER))
+        self.assertEqual(raw, ochem("verify", str(FISCHER)))  # the whole report, nothing left out
         engine = ocr.Engine()
         self.addCleanup(engine.close)
         self.assertReport(engine.call("groups", smiles="CC(=O)O"), "groups", "CC(=O)O")
@@ -171,6 +171,17 @@ class Results(unittest.TestCase):
         passed = ocr.verify(FISCHER)
         self.assertIs(passed.raise_if_failed(), passed)
 
+    def test_checks_that_were_not_made(self):
+        spec = json.loads(FISCHER.read_text("utf-8"))
+        spec["checkArrows"] = False
+        report = ocr.verify(spec)
+        self.assertTrue(report.ok)
+        self.assertEqual(report.total, report.passed + len(report.errors) + len(report.warnings) + len(report.skipped))
+        self.assertEqual("not checked" in report._repr_html_(), bool(report.skipped))
+        shown = ocr.Verification(True, (), (), 3, 4, ("<arrows>",), {"frames": []})._repr_html_()
+        self.assertIn("3/4 checks passed, 1 not checked", shown)
+        self.assertIn("&lt;arrows&gt;", shown)
+
     def test_notebook_display_is_xml_on_a_light_ground(self):
         svg = ocr.analyze("c1ccccc1O")._repr_svg_()
         root = ElementTree.fromstring(svg)
@@ -191,6 +202,8 @@ class Results(unittest.TestCase):
             ocr.verify({"title": float("nan")})
         with self.assertRaises(ValueError):
             ocr.to_cdxml("CCO", frames=[1])
+        with self.assertRaises(ValueError):
+            ocr.to_cdxml(FISCHER, frames=[])  # not all of them
         with self.assertRaises(FileNotFoundError):
             ocr.verify("no-such-file.json")
         self.assertEqual(ocr.analyze("CCO").formula, "C2H6O")
@@ -208,6 +221,11 @@ class Results(unittest.TestCase):
             list(ocr.analyze_many(["CCO", "C("]))
         with self.assertRaises(ValueError):
             ocr.analyze_many([], errors="ignore")
+        with self.assertRaises(TypeError):
+            ocr.analyze_many("CCO")  # not C, C and O
+        cells = ["CCO", float("nan"), None, object(), b"C", "O"]  # a table column with gaps
+        kinds = [getattr(m, "formula", None) or type(m) for m in ocr.analyze_many(cells, errors="return")]
+        self.assertEqual(kinds, ["C2H6O", *[ocr.ChemInputError] * 4, "H2O"])
 
     def test_results_and_errors_survive_pickling(self):
         for result in (ocr.analyze("CCO"), ocr.verify(FISCHER), ocr.check(ESTER), ocr.draft(SN2)):
@@ -290,6 +308,8 @@ class Processes(unittest.TestCase):
     def test_interrupted_call(self):
         self.fake()
         self.engine.call("hello")
+        # A shell starts background jobs ("... &") with SIGINT ignored, and Python then leaves it so.
+        self.addCleanup(signal.signal, signal.SIGINT, signal.signal(signal.SIGINT, signal.default_int_handler))
         start = time.monotonic()
         threading.Timer(0.3, signal.pthread_kill, (threading.main_thread().ident, signal.SIGINT)).start()
         with self.assertRaises(KeyboardInterrupt):
@@ -442,6 +462,12 @@ class Commands(unittest.TestCase):
         self.assertEqual((caught.exception.returncode, caught.exception.stderr), (2, "usage: cdx.py\n"))
         with ends(2, "half a report", ""), self.assertRaisesRegex(ocr.OchemError, "half a report"):
             ochem("chemdraw")
+        replies = '{"id":1,"ok":true}\n{"id":2,"ok":false}'
+        for code, out in ((0, replies), (2, replies), (0, '{"id":1,"ok":true}')):  # one line is still text
+            with ends(code, out + "\n", ""):
+                self.assertEqual(ochem("batch", "--op", "analyze", "--input", "a.csv"), out)
+        with ends(2, '{"total": 2, "failed": 1}', ""):
+            self.assertEqual(ochem("batch", "--op", "analyze", "--input", "a.csv", "-o", "b.jsonl")["failed"], 1)
         with ends(0, "", ""):
             self.assertEqual(ochem("chemdraw"), "")
         with self.assertRaises(subprocess.TimeoutExpired):

@@ -242,7 +242,8 @@ class Engine:
                 self._stop()
                 self._process = _Process()
                 self._stop = finalizer = weakref.finalize(self, self._process.stop)
-                finalizer.atexit = False  # _at_exit does it
+                finalizer.atexit = False  # _at_exit does it, after telling waiting threads
+                _park_at_exit()
             process = self._process
             try:
                 reply = process.ask(line, timeout)
@@ -287,7 +288,8 @@ def _at_exit() -> None:
     global _exiting
     _exiting = True
     for engine in list(_engines):
-        engine._stop()
+        if engine._process:
+            engine._process.stop()  # not engine._stop: finalizers do nothing once weakref has shut down
 
 
 def _park_at_exit() -> None:

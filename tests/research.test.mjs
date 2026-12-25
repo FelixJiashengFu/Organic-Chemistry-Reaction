@@ -34,8 +34,10 @@ test('model, training CSV and bilingual labels stay aligned', () => {
   const labels = JSON.parse(read('app/reaction-labels.json'));
   const data = read('data/reaction-families.csv');
   assert.equal(model.trainingSha256, createHash('sha256').update(data).digest('hex'));
-  assert.equal(model.references.length, 120);
-  assert.equal(model.classes.length, 12);
+  // v2.5.0：OCF-B3 把家族从 12 个扩到 20 个（傅–克酰基化、Claisen 缩合、格氏加成、Wittig、
+  // Michael 加成、环氧开环、Cannizzaro、Beckmann），并给 substitution 补了 10 条溶剂解样例
+  assert.equal(model.references.length, 210);
+  assert.equal(model.classes.length, 20);
   for (const ref of model.references) {
     assert.equal(ref.weights.length, model.classes.length);
     assert.ok(ref.weights.every(Number.isFinite));

@@ -708,7 +708,10 @@ export function detectFunctionalGroups(input) {
     // 芳环里的 C=C / C=N 不算（凯库勒化后环键也是 2 级，但它们在 arom.bondSet 里）：2-氨基吡啶仍是芳胺。
     if (nbs.some(nb => nb.el === 'C' && nb.order === 1 && env.heavyNbs[nb.j].some(x =>
       x.j !== i && x.order === 2 && (x.el === 'O' || x.el === 'N' || x.el === 'S') && !arom.bondSet.has(d_bkey(nb.j, x.j))))) return;
-    if (a.charge === 0 && nbs.every(nb => nb.order === 1 && nb.el === 'C')) {
+    // 胺的氮一定是三配位（重原子邻居 + 氢 = 3）。伯 / 仲 / 叔胺三支本来就各自数了配位，芳胺那一支却只看
+    // “有没有芳香邻居”，于是苯基氮宾 [N]c1ccccc1（只有一根 N–C，没有 N–H）被报成芳胺，estimatePkaSites
+    // 给它 ArNH₃⁺ 的 pKaH、predictIR 给它一条 3380 cm⁻¹ 的 N–H 伸缩带。
+    if (a.charge === 0 && nbs.length + h === 3 && nbs.every(nb => nb.order === 1 && nb.el === 'C')) {
       usedN.add(i);
       if (nbs.some(nb => arom.atomSet.has(nb.j))) push('aniline', [i, ...nbs.map(x => x.j)]);
       else if (nbs.length === 1 && h === 2) push('amine_primary', [i, nbs[0].j]);

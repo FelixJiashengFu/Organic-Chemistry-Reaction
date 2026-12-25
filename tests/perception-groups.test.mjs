@@ -59,6 +59,17 @@ test('酰化 / 脒 / 硫代酰胺 / 磺酰胺上的氮不再当自由胺（pKa �
   assert.deepEqual(ids('Nc1ccccc1'), ['aromatic_ring:1', 'aniline:1']);
 });
 
+test('带单电子的氮不是胺：氮宾没有 N–H，也没有胺的碱性', () => {
+  // 苯基氮宾：一个 N–H 都没有，却一直被报成芳胺（v2.4.0 起就是如此），
+  // 连带 estimatePkaSites 给出 ArNH₃⁺ 的 pKaH、predictIR 给出 3380 cm⁻¹ 的 N–H 伸缩带
+  assert.deepEqual(ids('[N]c1ccccc1'), ['aromatic_ring:1']);
+  assert.equal(estimatePkaSites('[N]c1ccccc1').sites.some(s => /胺共轭酸/.test(s.group)), false);
+  assert.equal(predictIR('[N]c1ccccc1').bands.some(b => b.peak === 3380), false);
+  // 真的苯胺不受影响
+  assert.deepEqual(ids('Nc1ccccc1'), ['aromatic_ring:1', 'aniline:1']);
+  assert.ok(predictIR('Nc1ccccc1').bands.some(b => b.peak === 3380));
+});
+
 test('脲与氨基甲酸酯仍给酰胺 I 带，C–N 仍不算可旋转键', () => {
   const bands = predictIR('NC(N)=O').bands.map(b => b.peak);
   assert.ok(bands.includes(1660), '脲应当有酰胺 I 带');

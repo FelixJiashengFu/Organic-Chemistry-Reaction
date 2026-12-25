@@ -19,6 +19,16 @@ OUTPUT = ROOT / "skills/organic-chemistry-graph/assets/reaction-model.json"
 ALPHA = 0.25
 MIN_SIMILARITY = 0.25
 MIN_MARGIN = 0.06
+# Absolute floor on the winning score: a reaction outside the trained families still has a nearest
+# neighbour and still wins a class, it just wins with almost no evidence, and the classifier used to
+# report that guess as a confident label (OCF-B3). Measured on this training set: eight out-of-domain
+# probes (hydrogenation, aromatic nitration, decarboxylation, radical chlorination, alkyne
+# hydrogenation, retro Diels-Alder, amide hydrolysis, alcohol oxidation) win with 0.15-0.50, and
+# held-out members of the trained families mostly win with 0.32-0.95. The floor is a trade: at 0.30
+# it refuses radical chlorination (0.267), which 0.25 labelled alkene_halogenation, and it also
+# refuses a genuine Michael addition that wins with 0.279; leave-one-group-out coverage goes from
+# 187 of 210 at 0.25 to 185 at 0.30. Reactions below it are refused with reason out_of_domain.
+MIN_SCORE = 0.30
 
 # Feed JSON through stdin. The app and the trainer must hash the same molecular environments.
 EXTRACT = """
@@ -85,7 +95,8 @@ def train(source: Path):
         closest[test_idx] = held.max(axis=1)
     pred = scores.argmax(axis=1)
     margin = np.diff(np.sort(scores)[:, -2:], axis=1).ravel()
-    covered = (closest >= MIN_SIMILARITY) & (margin >= MIN_MARGIN)
+    top = np.sort(scores)[:, -1]
+    covered = (closest >= MIN_SIMILARITY) & (margin >= MIN_MARGIN) & (top >= MIN_SCORE)
     weights = fit(np.arange(len(y))).dual_coef_.round(10).tolist()
     fingerprint = hashlib.sha256(raw.encode()).hexdigest()
     return {
@@ -96,6 +107,7 @@ def train(source: Path):
         "alpha": ALPHA,
         "minSimilarity": MIN_SIMILARITY,
         "minMargin": MIN_MARGIN,
+        "minScore": MIN_SCORE,
         "validation": {
             "split": "leave-one-group-out",
             "groups": len(set(groups)),
@@ -104,6 +116,7 @@ def train(source: Path):
             "macroF1": round(float(f1_score(y, pred, average="macro")), 4),
             "covered": int(covered.sum()),
             "correctCovered": int(((pred == y) & covered).sum()),
+            "minTopScore": round(float(top.min()), 4),
         },
         "references": [
             {"label": r["label"], "reaction": r["reaction"], "bits": b, "weights": w}

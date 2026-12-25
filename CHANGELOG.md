@@ -1,6 +1,6 @@
 # Changelog · 更新说明
 
-## 2.5.0 · 2026-12-25
+## 2.5.0 · 2026-12-24
 
 ### 中文
 
@@ -31,6 +31,7 @@
 - `ochem` 不再忽略不认识的选项，会返回退出码 1。
 - `ochem stereo` 在预期无法判断时返回退出码 2。
 - MCP 工具不再把字符串 `"true"` 当作布尔值。
+- `ochem read` 读 `.mol` 和 `.sdf` 时改用内置读取器，结果里不再有 InChI、InChIKey 和构型标记；需要时加 `--chemdraw` 走原来的路线。
 
 **局限**：引擎仍不保存 R/S 和 E/Z，图中没有楔形键，遇到带构型标记的 SMILES 会明确提示。配平和箭头建议只说明账目对得上，不能证明反应或机理成立。专题页面本身仍是中文。
 
@@ -63,6 +64,7 @@
 - `ochem` returns exit code 1 for unknown options instead of ignoring them.
 - `ochem stereo` returns exit code 2 when the expectation cannot be tested.
 - MCP tools no longer accept the string `"true"` as a boolean.
+- `ochem read` uses the built-in reader for `.mol` and `.sdf`, so the result has no InChI, InChIKey or stereo marks; `--chemdraw` keeps the old route.
 
 **Limits**: the engine still does not store R/S or E/Z and draws no wedge bonds; it says so when a SMILES has stereo marks. Balanced equations and suggested arrows show that the bookkeeping works, not that a reaction or mechanism is real. The topic pages are in Chinese.
 

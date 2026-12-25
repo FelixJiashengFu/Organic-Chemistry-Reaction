@@ -289,7 +289,7 @@ ochem check "C[C@@H](Br)CC.[OH-]>>C[C@@H](O)CC.[Br-]"    # 构型保持，化学
 
 `groups` 的 `stereocenters` 按拓扑等价类找出潜在手性中心，并列出 SMILES 里明写了构型的原子（`specifiedAtoms`），但引擎不保存构型本身；带 `@`、`/`、`\` 的输入会标出 `stereoIgnored`。也就是说，一份机理规格可以把守恒算得分毫不差、构型却画反了，而核验一句都不会说。
 
-`ochem stereo` 与 MCP 工具 `check_stereochemistry` 补上这一层：按原子映射号把两侧的立体中心对上，交给 RDKit 的 CIP 规则实现（`rdCIPLabeler`）判定。用 Python 3.10 以上安装 [RDKit](https://www.rdkit.org/)（BSD-3-Clause），或 `pip install "organic-chemistry-reaction[rdkit]"`；也可以用 `OCG_RDKIT_PYTHON` 指定解释器。
+`ochem stereo` 与 MCP 工具 `check_stereochemistry` 补上这一层：按原子映射号把两侧的立体中心对上，比较取代基的空间排列；结构由 RDKit 读入，R/S 标签只供显示。用 Python 3.10 以上安装 [RDKit](https://www.rdkit.org/)（BSD-3-Clause），或 `pip install "organic-chemistry-reaction[rdkit]"`；也可以用 `OCG_RDKIT_PYTHON` 指定解释器。
 
 ```bash
 pip install "organic-chemistry-reaction[rdkit]"
@@ -308,7 +308,7 @@ ochem stereo "[CH3:1][C@H:2]([Br:3])[CH2:4][CH3:5].[OH-:6]>>[CH3:1][C@@H:2]([OH:
 
 结果里还带一份 `check` 的守恒结论：映射号对不上时构型本来也无从比起。退出码 0 通过、2 未通过，与 `check`、`verify` 一致。
 
-**为什么不是简单比两侧的 R/S。** 取代基换掉以后优先级顺序可能跟着变，几何没动标签却变了，反之亦然。例如 `CH3-CHBr-CH2OH` 上的 Br 换成 CN：反应物里 Br 排第一，产物里 CH2OH 升到第一、CN 退到第二，两个优先级互换，于是**构型保持**的那一步看上去像翻转。只有一个取代基变动时，工具先把它在两边都换成同一个哑原子（`*`）再比 CIP，两侧取代基集合一致，标签差异就只反映几何差异（结果里 `method` 为 `dummy-aligned`）；变动不止一处时退回直接比标签，并在 `issues` 里注明这条结论可能被优先级变化干扰。
+**为什么不是简单比两侧的 R/S。** 取代基换掉以后优先级顺序可能跟着变，几何没动标签却变了，反之亦然。例如 `CH3-CHBr-CH2OH` 上的 Br 换成 CN：反应物里 Br 排第一，产物里 CH2OH 升到第一、CN 退到第二，两个优先级互换，于是**构型保持**的那一步看上去像翻转。所以工具比的是几何：把中心两侧的四个取代基一一对上（先按映射号，没编号的按结构），换掉的那一个两侧当成同一个占位原子（`method` 为 `dummy-aligned`），再看排列变没变。对不上时判 `unknown` 并给出 `reason`；标签只供显示。
 
 离线分类与核心引擎可独立运行。立体检查和研究分析需要 RDKit。
 

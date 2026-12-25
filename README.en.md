@@ -283,7 +283,7 @@ ochem check "C[C@@H](Br)CC.[OH-]>>C[C@@H](O)CC.[Br-]"    # retention, chemically
 
 The `stereocenters` field of `groups` finds candidate stereocentres by topological equivalence classes only, and says so: it does not parse the `@`/`\` designations in SMILES. A mechanism spec can therefore balance perfectly and still draw the wrong configuration, with nothing in the verification saying a word.
 
-`ochem stereo` and the MCP tool `check_stereochemistry` fill that gap: they line up the stereocentres on both sides by atom map number and hand the call to RDKit's CIP implementation (`rdCIPLabeler`). Install [RDKit](https://www.rdkit.org/) (BSD-3-Clause) with Python 3.10 or later, or `pip install "organic-chemistry-reaction[rdkit]"`; `OCG_RDKIT_PYTHON` points at a specific interpreter.
+`ochem stereo` and the MCP tool `check_stereochemistry` fill that gap: they line up the stereocentres on both sides by atom map number and compare how their substituents are arranged. RDKit reads the structures and supplies the R/S labels, which are only displayed. Install [RDKit](https://www.rdkit.org/) (BSD-3-Clause) with Python 3.10 or later, or `pip install "organic-chemistry-reaction[rdkit]"`; `OCG_RDKIT_PYTHON` points at a specific interpreter.
 
 ```bash
 pip install "organic-chemistry-reaction[rdkit]"
@@ -302,7 +302,7 @@ ochem stereo "[CH3:1][C@H:2]([Br:3])[CH2:4][CH3:5].[OH-:6]>>[CH3:1][C@@H:2]([OH:
 
 The result also carries the balance verdict from `check`: when the atom maps do not line up, there is nothing to compare configurations against. Exit code 0 passes and 2 fails, as with `check` and `verify`.
 
-**Why not simply compare R/S on both sides.** Swapping a substituent can reorder the CIP priorities, so the label changes while the geometry does not, and the other way round. Replace the Br of `CH3-CHBr-CH2OH` with CN: Br ranks first in the reactant, while in the product CH2OH moves up to first and CN drops to second. Those two priorities trade places, so a step that **retains** configuration looks like an inversion. When exactly one substituent changes, the tool first replaces it with the same dummy atom (`*`) on both sides, which makes the substituent sets identical, so any difference in label reflects geometry alone (`method` reads `dummy-aligned`). When more than one changes, it falls back to comparing labels directly and notes in `issues` that a priority change may confound that verdict.
+**Why not simply compare R/S on both sides.** Swapping a substituent can reorder the CIP priorities, so the label changes while the geometry does not, and the other way round. Replace the Br of `CH3-CHBr-CH2OH` with CN: Br ranks first in the reactant, while in the product CH2OH moves up to first and CN drops to second. Those two priorities trade places, so a step that **retains** configuration looks like an inversion. The tool therefore compares geometry: it pairs the four substituents of the centre on both sides, by atom map number or, without one, by structure, treats the one that was exchanged as the same placeholder (`method` reads `dummy-aligned`), and checks whether the arrangement changed. If the substituents cannot be paired, the verdict is `unknown` with a `reason`; labels are only displayed.
 
 The offline classifier and core engine work without RDKit. Stereochemistry checks and research analysis require RDKit.
 

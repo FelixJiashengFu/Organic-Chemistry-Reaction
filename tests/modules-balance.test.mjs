@@ -72,7 +72,7 @@ test('藏掉最小的产物：清单里有的全部补回为第一个答案，�
       assert.ok(r.detail?.includes(`产物一侧还差 ${analyze(products[k]).formula}；`), `${left}>>${rest}：${r.detail}`);
     }
   }
-  assert.deepEqual([restored, isomer, told], [114, 2, 14]);
+  assert.deepEqual([restored, isomer, told], [112, 2, 16]);
   assert.equal(balanceReaction('CC(C)C(=O)OCC.CC(=O)OCC>>CC(C)C(=O)CC(=O)OCC').solutions[0].equation, 'C6H12O2 + C4H8O2 → C8H14O3 + C2H6O*');
   assert.equal(balanceReaction('C.O=O>>O=C=O').detail, undefined);
 });

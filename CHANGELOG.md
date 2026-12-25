@@ -7,7 +7,7 @@
 **新增**
 
 - **14 个机理专题，共 22 个**：SN1、SN2、E1、E2、环氧化物酸性开环、Grignard、Wittig、Claisen、Michael、Cannizzaro、Friedel–Crafts 酰基化、硼氢化–氧化、自由基溴代、Beckmann。共 64 帧、106 根弯箭头，370 / 370 项核验通过。每个专题都有离线页面、ChemDraw 文件和核验报告。
-- **自动配平**：`ochem balance` 求化学计量数，补出漏写的小分子（标 `*`），并可按酸性或碱性介质配平氧化还原。仓库的 210 个教学反应里，130 个有两种以上产物；藏掉最小的产物后，凡是清单收录的小分子（114 个）都补回为第一个答案，其余会说明还差什么组成。独立 App 在反应不守恒时也会给出建议。
+- **自动配平**：`ochem balance` 求化学计量数，补出漏写的小分子（标 `*`），并可按酸性或碱性介质配平氧化还原。仓库的 210 个教学反应里，130 个有两种以上产物；藏掉最小的产物后，凡是清单收录的小分子（112 个）都补回为第一个答案，其余的会提议同组成的小分子（2 个）或说明还差什么组成（16 个）。独立 App 在反应不守恒时也会给出建议。
 - **弯箭头建议**：`ochem arrows` 和 `ochem draft` 由相邻两帧的键与电子变化推出弯箭头，列出备选并自动核验。19 份专题规格的 68 步里，67 步有答案且通过核验。
 - **不装 ChemDraw 也能读 MOL、SDF 和 RXN**（V2000 与 V3000）。RDKit 写出的 2836 个测试结构全部能读入。
 - **带类型的 Python 接口**：`analyze`、`check`、`balance`、`verify`、`draft`、`render` 等函数共用一个引擎进程，简单的调用每次约 0.2 毫秒（原来约 65 毫秒）。Jupyter 里直接显示结构图。`ochem()` 用法不变。
@@ -39,7 +39,7 @@
 **Added**
 
 - **14 mechanism topics, 22 in all**: SN1, SN2, E1, E2, acidic epoxide opening, Grignard, Wittig, Claisen, Michael, Cannizzaro, Friedel–Crafts acylation, hydroboration–oxidation, radical bromination and Beckmann. 64 frames, 106 curved arrows, 370 of 370 checks passed. Each has an offline page, a ChemDraw file and a report.
-- **Automatic balancing**: `ochem balance` finds the coefficients, proposes missing small molecules (marked `*`) and balances redox reactions in acid or base. Of the repository's 210 teaching reactions, 130 have two or more products. With the smallest one hidden, every product that is in the list of small molecules (114) came back as the first answer; for the others it says which formula is missing. The offline app also shows suggestions for an unbalanced reaction.
+- **Automatic balancing**: `ochem balance` finds the coefficients, proposes missing small molecules (marked `*`) and balances redox reactions in acid or base. Of the repository's 210 teaching reactions, 130 have two or more products. With the smallest one hidden, every product in the list of small molecules (112) came back as the first answer; for the others it proposed an isomer (2) or said which formula is missing (16). The offline app also shows suggestions for an unbalanced reaction.
 - **Curved-arrow suggestions**: `ochem arrows` and `ochem draft` derive arrows from the bond and electron changes between frames, list the alternatives and verify the result. 67 of the 68 steps in the 19 topic specifications get an answer that verifies.
 - **MOL, SDF and RXN files without ChemDraw** (V2000 and V3000). All 2,836 test structures written by RDKit are read.
 - **Typed Python API**: `analyze`, `check`, `balance`, `verify`, `draft`, `render` and more share one engine process, so a simple call takes about 0.2 ms instead of about 65 ms. Structures display in Jupyter. `ochem()` works as before.

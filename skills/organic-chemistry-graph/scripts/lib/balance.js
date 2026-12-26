@@ -15,7 +15,7 @@ import { tidySmiles } from './molfile.js';
 
 const MAX_TEXT = 20000, MAX_SPECIES = 24, MAX_ATOMS = 2000, MAX_SOLUTIONS = 5, MAX_EXPAND = 200;
 const NOTE = '配平只核对元素、同位素标记与电荷，不判断反应能否发生。';
-const NOTE_ADDED = '带 *（added: true）的物种是程序为凑齐原子与电荷补上的，只是提议，请对照反应本身核对；solutions 里依次列出对得上账的补法。';
+const NOTE_ADDED = '带 *（added: true）的物种是程序为凑齐原子与电荷补上的，只是提议，请对照反应本身核对。';
 
 // 补缺用的小分子与离子。次序 = 优先级（同样能配平时，靠前的排在前面）
 export const SMALL_SPECIES = [
@@ -37,6 +37,10 @@ class Q {
   get zero() { return this.n === 0n; }
 }
 const primitive = v => { const g = v.reduce((a, x) => gcd(a, x), 0n) || 1n; return v.map(x => x / g); };
+function integerRatio(v) {
+  const lcm = v.reduce((l, x) => (l / gcd(l, x.d)) * x.d, 1n);
+  return primitive(v.map(x => x.n * (lcm / x.d)));
+}
 
 // 整数矩阵 M（行 = 守恒量，n 列）的零空间：一组互素整数基向量（BigInt）
 function nullspace(M, n) {
@@ -58,8 +62,7 @@ function nullspace(M, n) {
     const v = Array(n).fill(new Q(0n));
     v[f] = new Q(1n);
     pivots.forEach((c, i) => { v[c] = new Q(-A[i][f].n, A[i][f].d); });
-    const lcm = v.reduce((l, x) => (l / gcd(l, x.d)) * x.d, 1n);
-    return primitive(v.map(x => x.n * (lcm / x.d)));
+    return integerRatio(v);
   });
 }
 
@@ -134,7 +137,9 @@ function speciesOf(text, where) {
   let mol;
   try { mol = toMol(text); } catch (e) { throw new ChemError(`${where} “${text.length > 60 ? text.slice(0, 57) + '…' : text}”：${e.message}`); }
   if (mol.atoms.length > MAX_ATOMS) throw new ChemError(`${where}有物种超过 ${MAX_ATOMS} 个原子`);
+  if (mol.atoms.some(a => !Number.isSafeInteger(a.h) || !Number.isSafeInteger(a.charge))) throw new ChemError(`${where}的氢数或电荷超过安全整数范围`);
   const a = analyze(mol), el = { ...a.elements };
+  if (![a.charge, ...Object.values(el)].every(Number.isSafeInteger)) throw new ChemError(`${where}的原子数或电荷超过安全整数范围`);
   for (const k in a.isotopes) el['*' + k] = a.isotopes[k];
   const marked = /[@/\\]/.test(text) || mol.atoms.some(x => x.map != null), plain = plainMol(mol);
   return { smiles: marked ? tidySmiles(plain) : text, formula: showFormula(a.formula, a.charge), q: a.charge, el, graph: graphOf(plain), problem: a.ok ? null : a.issues.find(x => x.level === 'error').msg };
@@ -163,12 +168,78 @@ function solve(cols) {
   return nullspace([...keys.map(k => cols.map(c => s(c) * (c.sp.el[k] || 0))), cols.map(c => s(c) * c.sp.q)], cols.length);
 }
 const sideOf = (c, x) => c.sign || (x > 0n ? 1 : -1);
+const canSkip = c => c.sign > 0 && !c.added && !Object.keys(c.sp.el).some(k => k[0] === '*');
+
+// 零空间维数 > 1 并不保证有正系数解。以基向量为列组成 B，在 x = Bz 中找能同时参加反应的全部物种。
+// 对每个已指定方向的物种加 0 ≤ uᵢ ≤ 1、uᵢ ≤ xᵢ，最大化 Σuᵢ。
+// 齐次解可以相加和放大，因此最优解中每个能取正的 xᵢ 都 ≥ 1，剩下的在所有可行解中都只能为零。
+function positivePoint(cols, basis) {
+  const fixed = cols.flatMap((c, i) => c.sign ? [i] : []);
+  if (!fixed.length) return basis[0];
+  // z 为自由变量，用 k 个非负变量减去同一个非负偏移表示。原点可行，松弛变量构成初始基。
+  const k = basis.length, m = fixed.length, vars = k + 1 + m, rhs = vars + 2 * m;
+  const zero = new Q(0n), one = new Q(1n), rows = [], basic = [];
+  const cost = Array(rhs + 1).fill(zero);
+  for (const [j, i] of fixed.entries()) {
+    const u = k + 1 + j, a = Array(rhs + 1).fill(zero), b = a.slice();
+    basis.forEach((v, t) => { a[t] = new Q(-v[i]); });
+    a[k] = new Q(basis.reduce((s, v) => s + v[i], 0n));
+    a[u] = b[u] = b[rhs] = one;
+    cost[u] = new Q(-1n);
+    for (const row of [a, b]) {
+      basic.push(vars + rows.length);
+      row[vars + rows.length] = one;
+      rows.push(row);
+    }
+  }
+  // 精确有理数单纯形，按 Bland 规则选进出基变量，避免退化换基时循环。
+  for (let step = 0; ; step++) {
+    const enter = cost.findIndex((a, j) => j < rhs && a.n < 0n);
+    if (enter < 0) break;
+    if (step >= 4096) throw new ChemError('配平的正系数搜索超出步数限制，请拆分反应');
+    let leave = -1, best;
+    rows.forEach((row, i) => {
+      if (row[enter].n <= 0n) return;
+      const ratio = row[rhs].div(row[enter]), d = best && ratio.sub(best).n;
+      if (leave < 0 || d < 0n || (d === 0n && basic[i] < basic[leave])) { best = ratio; leave = i; }
+    });
+    if (leave < 0) throw new ChemError('无法确定配平系数的取值范围');
+    basic[leave] = enter;
+    const pivot = rows[leave], scale = pivot[enter];
+    for (let j = 0; j <= rhs; j++) if (!pivot[j].zero) pivot[j] = pivot[j].div(scale);
+    for (const row of [...rows, cost]) {
+      const factor = row[enter];
+      if (row === pivot || factor.zero) continue;
+      for (let j = 0; j <= rhs; j++) if (!pivot[j].zero) row[j] = row[j].sub(factor.mul(pivot[j]));
+    }
+  }
+  const values = Array(k + 1).fill(zero);
+  basic.forEach((id, i) => { if (id <= k) values[id] = rows[i][rhs]; });
+  const z = integerRatio(values.slice(0, k).map(v => v.sub(values[k])));
+  return primitive(cols.map((_, i) => basis.reduce((s, v, j) => s + v[i] * z[j], 0n)));
+}
+
+function feasibleSpace(cols) {
+  const basis = solve(cols);
+  if (basis.length < 2) return { basis };
+  const point = positivePoint(cols, basis);
+  const blocked = cols.map((c, i) => c.sign && !point[i]);
+  if (blocked.some((b, i) => b && !canSkip(cols[i]))) return { basis: [], blocked: true };
+  if (!blocked.some(Boolean)) return { basis, point };
+  // 只能取零的反应物作旁观者。去掉这些列后，剩下的可行解可能已只有一个比例。
+  const active = solve(cols.filter((_, i) => !blocked[i]));
+  const reduced = active.map(v => {
+    let j = 0;
+    return blocked.map(b => b ? 0n : v[j++]);
+  });
+  return { basis: reduced, point: point.some(Boolean) ? point : reduced[0] };
+}
 
 // 把零空间向量定向成可用的系数；zero = 允许用户写的反应物系数为 0（带同位素标记的除外：示踪原子不会是旁观者，标记丢了要报出来）。不可用 → null
 function orient(cols, v, zero) {
   const fixed = cols.map((c, i) => (c.sign ? v[i] : 0n));
   if (fixed.some(x => x < 0n)) { if (fixed.some(x => x > 0n)) return null; v = v.map(x => -x); }
-  if (cols.some((c, i) => c.sign && v[i] === 0n && !(zero && c.sign > 0 && !c.added && !Object.keys(c.sp.el).some(k => k[0] === '*')))) return null;
+  if (cols.some((c, i) => c.sign && v[i] === 0n && !(zero && canSkip(c)))) return null;
   const has = s => cols.some((c, i) => v[i] !== 0n && sideOf(c, v[i]) === s);
   return has(1) && has(-1) ? v : null;
 }
@@ -177,28 +248,39 @@ function pack(cols, v) {
   const left = [], right = [], spectators = [];
   cols.forEach((c, i) => {
     if (v[i] === 0n) { if (!c.added) spectators.push({ smiles: c.sp.smiles, formula: c.sp.formula }); return; }
+    if (abs(v[i]) > BigInt(Number.MAX_SAFE_INTEGER)) throw new ChemError('配平系数超过安全整数范围，请拆分反应');
     const side = sideOf(c, v[i]);
     (side > 0 ? left : right).push({ smiles: c.sp.smiles, n: Number(abs(v[i])), formula: c.sp.formula, added: !!c.added || (c.written != null && c.written !== side) });
   });
   const given = side => [...side.filter(x => !x.added), ...side.filter(x => x.added)]; // 用户写的在前，补的在后
-  return { left: given(left), right: given(right), ...(spectators.length ? { spectators } : {}) };
+  return { left: given(left), right: given(right), ...(spectators.length ? { spectators } : {}),
+    ...([...left, ...right].some(x => x.smiles === 'e-') ? { halfReaction: true } : {}) };
 }
 const finish = (sol, agents) => ({ ...sol, equation: formatEquation(sol), reactionSmiles: toReactionSmiles(sol, agents) });
 const names = list => list.map(x => x.formula).join('、');
 const total = v => v.reduce((t, x) => t + Number(abs(x)), 0);
 
-// 零空间不止一维：在小整数组合里找几组全为正的系数，证明确实不唯一（找到也只作例子，不替用户挑）
-function notUnique(cols, basis, agents) {
-  const found = new Map(), k = Math.min(basis.length, 3), span = k === 2 ? 8 : 4;
-  const rec = (i, v) => {
-    if (i < k) { for (let c = -span; c <= span; c++) rec(i + 1, v.map((x, j) => x + BigInt(c) * basis[i][j])); return; }
-    if (v.every(x => x === 0n)) return;
-    const o = orient(cols, primitive(v), false);
-    if (o) found.set(o.join(','), o);
+// 在正系数解附近沿每个独立方向找例子，不截断维数。必要时先放大原解，避免某个反应物或产物消失。
+function notUnique(cols, { basis, point }, agents) {
+  const found = new Map();
+  const add = v => {
+    const o = orient(cols, primitive(v), true);
+    if (o && o.every(x => abs(x) <= BigInt(Number.MAX_SAFE_INTEGER))) found.set(o.join(','), o);
   };
-  rec(0, basis[0].map(() => 0n));
+  add(point);
+  for (const b of basis) for (const dir of [1n, -1n]) {
+    let scale = 1n;
+    cols.forEach((c, i) => {
+      if (c.sign && point[i] > 0n && dir * b[i] < 0n) {
+        const need = abs(b[i]) / point[i] + 1n;
+        if (need > scale) scale = need;
+      }
+    });
+    add(point.map((x, i) => scale * x + dir * b[i]));
+  }
   const examples = [...found.values()].sort((a, b) => total(a) - total(b)).slice(0, 3).map(v => finish(pack(cols, v), agents));
-  const twins = cols.filter((c, i) => c.sign && cols.some((d, j) => j !== i && d.sign === c.sign && c.sp.formula === d.sp.formula)).map(c => c.sp);
+  const twin = cols.find((c, i) => c.sign && point[i] && cols.some((d, j) => j !== i && point[j] && d.sign === c.sign && c.sp.formula === d.sp.formula));
+  const twins = twin ? cols.filter((c, i) => point[i] && c.sign === twin.sign && c.sp.formula === twin.sp.formula).map(c => c.sp) : [];
   return {
     status: 'not_unique', nullity: basis.length, solutions: [], ...(examples.length ? { examples } : {}),
     detail: `守恒条件下有 ${basis.length} 个独立的反应，系数不唯一${twins.length ? `（${twins.slice(0, 3).map(x => x.smiles).join('、')} 的组成都是 ${twins[0].formula}，比例只能靠实验定）` : ''}。`
@@ -232,7 +314,7 @@ export function balanceReaction(rxn, options = {}) {
   const L = readSide(p.left, '反应物'), R = readSide(p.right, '产物');
   if (L.length + R.length > MAX_SPECIES) throw new ChemError(`最多 ${MAX_SPECIES} 种不同的物种，收到 ${L.length + R.length} 种`);
   const r = search(L, R, { medium, extra, maxExtra, agents: p.agents });
-  const added = r.solutions.some(s => [...s.left, ...s.right].some(x => x.added));
+  const added = [...r.solutions, ...(r.examples || [])].some(s => [...s.left, ...s.right].some(x => x.added));
   const warnings = [...L, ...R].filter(x => x.sp.problem).map(x => `${x.sp.smiles}：${x.sp.problem}（配平仍按它的组成计算）`);
   return { ...r, medium, note: added ? NOTE + NOTE_ADDED : NOTE, ...(warnings.length ? { warnings } : {}) };
 }
@@ -243,7 +325,14 @@ function search(L, R, { medium, extra, maxExtra, agents }) {
 
   // 1. 按写出的份数已经守恒
   const sum = {};
-  for (const [side, sign] of [[L, 1], [R, -1]]) for (const { sp, n } of side) { sum.q = (sum.q || 0) + sign * n * sp.q; for (const k in sp.el) sum['e' + k] = (sum['e' + k] || 0) + sign * n * sp.el[k]; }
+  const addCount = (k, x) => {
+    sum[k] = (sum[k] || 0) + x;
+    if (!Number.isSafeInteger(x) || !Number.isSafeInteger(sum[k])) throw new ChemError('反应物或产物总数超过安全整数范围');
+  };
+  for (const [side, sign] of [[L, 1], [R, -1]]) for (const { sp, n } of side) {
+    addCount('q', sign * n * sp.q);
+    for (const k in sp.el) addCount('e' + k, sign * n * sp.el[k]);
+  }
   if (Object.values(sum).every(x => x === 0)) {
     const item = ({ sp, n }) => ({ smiles: sp.smiles, n, formula: sp.formula, added: false });
     return done('already_balanced', [{ left: L.map(item), right: R.map(item) }]);
@@ -252,8 +341,12 @@ function search(L, R, { medium, extra, maxExtra, agents }) {
   // 2. 只用给出的物种。两侧都有的合成一列，按净变化归边
   const twin = sp => R.some(x => sameSpecies(x.sp, sp));
   const cols = [...L.map(({ sp }) => ({ sp, sign: twin(sp) ? 0 : 1 })), ...R.filter(x => !L.some(y => sameSpecies(x.sp, y.sp))).map(({ sp }) => ({ sp, sign: -1 }))];
-  const base = solve(cols);
-  if (base.length > 1) return notUnique(cols, base, agents);
+  // 清单和介质都不提供标记原子，任何一侧缺少该标记都不可能配平。
+  const markers = side => new Set(side.flatMap(({ sp }) => Object.keys(sp.el).filter(k => k[0] === '*')));
+  const leftLabels = markers(L), rightLabels = markers(R);
+  if (leftLabels.size !== rightLabels.size || [...leftLabels].some(k => !rightLabels.has(k))) return fail(why(L, R));
+  const space = feasibleSpace(cols), base = space.basis;
+  if (base.length > 1) return notUnique(cols, space, agents);
   const own = base.length ? orient(cols, base[0], true) : null;
   if (own) {
     // 数学上唯一的系数有时很怪（乙酸酐 + 11 水杨酸 → 9 阿司匹林）：若按写出的份数只差一种小分子，那才是多半想要的式子，两个都给
@@ -270,14 +363,22 @@ function search(L, R, { medium, extra, maxExtra, agents }) {
       ...tools.filter(t => !cols.some(c => sameSpecies(c.sp, t))).map(sp => ({ sp, sign: 0, added: true })),
     ];
     for (const set of [withTools, [...withTools, { sp: ELECTRON, sign: 0, added: true }]]) {
-      const N = solve(set);
-      if (N.length > 1) return notUnique(set, N, agents);
+      const mediumSpace = feasibleSpace(set), N = mediumSpace.basis;
       if (!N.length) continue;
-      const v = orient(set, N[0], true);
-      if (!v) return fail(wrongSide(set, N[0]));
+      const v = mediumSpace.point ?? orient(set, N[0], true);
+      if (!v) {
+        if (set === withTools) continue;
+        return fail(wrongSide(set, N[0]));
+      }
+      // 不能把全部底物列为旁观者，改配介质自身的反应。若原式左侧只有水等介质，则允许介质换边。
+      if (set.some(c => c.sign > 0) && !set.some((c, i) => c.sign > 0 && v[i])) {
+        if (set === withTools) continue;
+        return fail('配平必须使用给出的反应物，不能只用介质补出一个无关的反应');
+      }
+      if (N.length > 1) return notUnique(set, mediumSpace, agents);
       const s = pack(set, v);
-      if (![...s.left, ...s.right].some(x => x.smiles === 'e-')) return done('completed', [s]);
-      return done('completed', [{ ...s, halfReaction: true }], { detail: '这是半反应：电子要由另一个氧化剂或还原剂接收 / 给出，补上它再配一次就得到完整反应' });
+      if (!s.halfReaction) return done('completed', [s]);
+      return done('completed', [s], { detail: '这是半反应：电子要由另一个氧化剂或还原剂接收 / 给出，补上它再配一次就得到完整反应' });
     }
     return fail(why(L, R));
   }
@@ -287,7 +388,7 @@ function search(L, R, { medium, extra, maxExtra, agents }) {
     const near = extra && maxExtra ? asWritten(cols, L, R, sum) : null;
     return near ? done('completed', [pack(near.set, near.v)]) : fail(wrongSide(cols, base[0]));
   }
-  if (!extra || !maxExtra) return fail(why(L, R));
+  if (!extra || !maxExtra || space.blocked) return fail(why(L, R));
   const have = new Set(cols.flatMap(c => Object.keys(c.sp.el)));
   // H+ 与 HO− 不能并存：给了一种就不补另一种
   const clash = { '[H+]': '[OH-]', '[OH-]': '[H+]' }, given = new Set(cols.map(c => c.sp.smiles));
@@ -342,7 +443,7 @@ function asWritten(cols, L, R, sum) {
     if (!n || !Number.isInteger(n) || need.some(k => !have[k]) || Object.keys(have).some(k => have[k] * n !== (sum[k] || 0))) continue;
     const set = [...cols, { sp, sign: n > 0 ? -1 : 1, added: true }];
     const v = [...cols.map(c => BigInt(c.sign ? count(c.sign > 0 ? L : R, c.sp) : count(L, c.sp) - count(R, c.sp))), BigInt(Math.abs(n))];
-    return { set, v };
+    return { set, v: primitive(v) };
   }
   return null;
 }

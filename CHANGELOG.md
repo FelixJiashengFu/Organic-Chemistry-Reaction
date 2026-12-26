@@ -1,5 +1,21 @@
 # Changelog · 更新说明
 
+## 2.7.0 · 2026-12-26
+
+### 中文
+
+- 新增反应中心分析。Python 的 `reaction_center(rxn)` 与 `check(rxn).center`、JavaScript 的 `reactionCenter(rxn)`、CLI 的 `ochem check`、批处理和 MCP 的 `check_reaction` 共用同一引擎。列出成键、断键、键级、形式电荷、附带氢数、非键电子和未配对电子的变化。
+- 工作台和 App 在反应两侧标出变化位置，按连通分量分隔物种。映射不全时只比较共同编号的原子。无共有编号、同位素错配或编号重复时不推测原子对应关系。
+- 隐藏、进场和离场的物种参与价键与映射检查。跨帧复用编号须保留元素和同位素。单电子不能直接当作孤对。只标记旁观离子时，弯箭头建议会检查未编号片段的变化。
+- 配平引擎使用精确有理数判断必需物种能否同时取得正系数。系数不唯一时提供不同的守恒示例。修正重复补全式、同位素丢失及只配出介质自身反应的问题。
+
+### English
+
+- Compare net changes in mapped reactions using Python `reaction_center(rxn)` or `check(rxn).center`, JavaScript `reactionCenter(rxn)`, CLI and batch checks, or MCP `check_reaction`. Reports include bond edits, formal charges, attached hydrogens, nonbonding and unpaired electrons.
+- The app and playground highlight the same mapped sites on both sides. Partial coverage is explicit. The engine does not assign missing maps or infer a mechanism or stereochemistry from endpoint changes.
+- Verification now checks hidden, entering and exiting species and tracks isotope identity across gaps. Arrow suggestions check for changes outside the mapped atoms before reporting an unchanged step.
+- Balancing now checks positive feasibility with exact rational arithmetic, supplies examples for ambiguous systems and handles tracers, repeated completions and solvent-only artifacts more reliably.
+
 ## 2.6.0 · 2026-12-26
 
 - 新增中英文离线推电子练习。19 个专题提供 67 道练习、143 根参考箭头，支持逐根查看、键级与形式电荷对照、提示和本地错题复习。入口在专题库、工作台和独立 App。

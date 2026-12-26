@@ -157,7 +157,7 @@ const TOOLS = [
   {
     name: 'check_reaction',
     title: '反应守恒检查',
-    description: `检查反应 SMILES（"反应物>>产物" 或 "反应物>试剂>产物"）两侧的元素、电荷、电子总数与原子映射号是否守恒，指出差了哪些原子。最长 ${LIMITS.reaction} 个字符。`,
+    description: `检查反应 SMILES（"反应物>>产物" 或 "反应物>试剂>产物"）两侧的元素、同位素、电荷、电子总数与原子映射号。center 列出已有映射的净成键、断键、键级与原子状态变化。仅 complete 表示两侧图中全部原子已对应且守恒。不能据此推定机理或构型。最长 ${LIMITS.reaction} 个字符。`,
     inputSchema: { type: 'object', properties: { reaction: { type: 'string', description: '如 CC(=O)O.OCC>>CC(=O)OCC.O' } }, required: ['reaction'] },
     annotations: { title: '反应守恒检查', ...RO },
   },
@@ -419,6 +419,15 @@ const obj = (properties, required = Object.keys(properties), d) => T('object', d
 const optional = (o, properties) => ({ ...o, properties: { ...o.properties, ...properties } });
 const outIssue = obj({ level: str('error / warning / info'), msg: str() });
 const outSide = obj({ formula: str(), charge: int(), electrons: int() });
+const outAtomState = obj({
+  charge: int(), h: int('不含独立氢原子'), nonbonding: T(['integer', 'null']), unpaired: T(['integer', 'null']),
+});
+const outCenter = obj({
+  status: str('complete / partial / unmapped / invalid'), reason: str(), matched: int(),
+  maps: arr(int(), '所有变化涉及的映射号'), missingLeft: arr(int()), missingRight: arr(int()), ignoredKekuleBonds: int(),
+  bonds: arr(obj({ maps: arr(int()), elements: arr(str()), kind: str('formed / broken / order'), before: int(), after: int() })),
+  atoms: arr(optional(obj({ map: int(), el: str(), before: outAtomState, after: outAtomState }), { isotope: int() })),
+});
 const outSummary = obj({ total: int(), passed: int(), errors: int(), warnings: int() });
 const outCheck = obj({ name: str(), level: str(), detail: str() });
 const outBalanceSide = arr(obj({ smiles: str('e- 表示电子'), n: int('系数'), formula: str(), added: bool('true：反应式里没有、建议补上的物种') }));
@@ -437,7 +446,7 @@ const OUTPUT_SCHEMAS = {
     atoms: arr(optional(obj({ index: int(), el: str(), charge: int(), h: int() }), { map: int(), isotope: int(), lonePairs: num('主族原子才有'), unpaired: num('主族原子才有') })),
   }),
   check_reaction: optional(obj({
-    balanced: bool(), left: outSide, right: outSide, difference: T('object', '元素 → 右侧减左侧'), issues: arr(outIssue), reactants: int(), products: int(),
+    balanced: bool(), left: outSide, right: outSide, difference: T('object', '元素 → 右侧减左侧'), issues: arr(outIssue), reactants: int(), products: int(), center: outCenter,
   }), { agents: str() }),
   classify_reaction: obj({
     model: str(), label: T(['string', 'null'], '类别；拒判时为 null'), reason: T(['string', 'null'], '拒判原因；给出类别时为 null'),

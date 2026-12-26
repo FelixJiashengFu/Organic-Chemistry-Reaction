@@ -21,6 +21,14 @@ function checkIsotope(el, A, where) {
   throw new ChemError(A < Z ? `同位素 ${A}${el} 不存在：质量数 ${A} 小于 ${el} 的质子数 ${Z}（${where}）` : `同位素 ${A}${el} 不存在：质量数 ${A} 对 ${el}（Z = ${Z}）来说大得不可能（${where}）`);
 }
 
+function atomMapNumber(raw) {
+  if ((typeof raw !== 'number' && !(typeof raw === 'string' && /^\d+$/.test(raw))) ||
+      !Number.isSafeInteger(+raw) || +raw < 0) {
+    throw new ChemError('映射号应为可精确表示的非负整数');
+  }
+  return +raw;
+}
+
 function parseBracket(body, where) {
   // 电荷部分先宽松地取下来（[+-][+-数字]*），再单独校验，好给出明确的错误
   const m = body.match(/^(\d+)?(se|as|te|[A-Z][a-z]?|[a-z]|\*)(@{1,2}(?:TH[12]|AL[12]|SP[123]|TB\d+|OH\d+)?)?(H\d*)?([+-][+\-\d]*)?(?::(\d+))?$/);
@@ -46,7 +54,7 @@ function parseBracket(body, where) {
     ...(chiral ? { stereoMark: chiral } : {}),
     h: hs ? (hs.length > 1 ? +hs.slice(1) : 1) : 0,
     isotope: iso ? (el === '*' ? +iso : checkIsotope(el, +iso, `方括号原子 [${body}]，位置 ${where}`)) : undefined,
-    map: map ? +map : undefined,
+    map: map ? atomMapNumber(map) : undefined,
   };
 }
 
@@ -413,7 +421,7 @@ export function normalizeMol(obj) {
       return n;
     };
     const o = { el, charge: a.charge == null ? 0 : int(a.charge, 'charge'), h: int(a.h ?? a.hydrogens ?? 0, 'h', 0), aromatic: false };
-    if (a.map != null) o.map = +a.map;
+    if (a.map != null) o.map = atomMapNumber(a.map);
     if (a.radical != null) o.radical = int(a.radical, 'radical', 0);
     if (a.isotope != null) o.isotope = checkIsotope(el, int(a.isotope, 'isotope', 0), `第 ${i} 个原子`);
     if (a.x != null && a.y != null) { o.x = +a.x; o.y = +a.y; }

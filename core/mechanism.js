@@ -10,7 +10,7 @@
 //      再与下一帧实际画出的结构逐个原子对照。没被箭头碰到的原子必须原样不动；
 //   5. 没有编号的部分也要对得上：把箭头作用在整帧的分子图上，去掉两帧共有的映射原子，剩下的片段逐个比对（骨架、氢数、电荷、连在哪个映射原子上）；
 //   6. 最后一帧的箭头没有下一帧可对照：推出产物并核对价层；
-//   7. 映射号在帧间不改元素，同一帧里不重复；
+//   7. 映射号在整条机理中不改元素与同位素，守恒式任一侧都不重复；
 //   8. 偶数对电子一步绕成一圈（热禁阻的同面 [4n]）→ 提醒，多半是把几步并成了一步。
 // 没有核对的步骤一律写进报告：checks 里 level: "skipped" 的条目、summary.skipped 与 coverage（见 stepCoverage）。
 // 核验只读分子图（SMILES / mol 对象解析出的原子与键），从不读绘图坐标：flipX / flipY / rotate / at、物种顺序、
@@ -354,6 +354,12 @@ function drawProblem(s) {
   return null;
 }
 
+// 不画出来的物种也不能含有超价原子。正常时不另加一项，已有专题的统计保持不变。
+function checkAuxiliary(issues, name, fi, add) {
+  const errors = issues.filter(x => x.level === 'error');
+  if (errors.length) add(name + ' 电子账', false, errors.map(x => x.msg).join('；'), 'error', fi);
+}
+
 function verifyFrame(spec, f, fi, opts, add, prev) {
   const out = { index: fi, title: f.title || `第 ${fi + 1} 帧`, species: [], hidden: [], svg: '', arrows: [], error: null };
   // 1. 解析：只要分子图
@@ -382,10 +388,26 @@ function verifyFrame(spec, f, fi, opts, add, prev) {
       add(`物种 ${s.id} 自由基`, false, `${atomName(mols[k], i)} 有 ${n} 个单电子（自由基），但本帧和上一帧都没有单电子箭头（kind: "single"）。成对弯箭头不会产生自由基：多半是电荷或氢数写漏了；确实是自由基就用单电子箭头画出它的来历`, 'warning', fi);
     }
   });
+  // 隐藏物种参加守恒与原子映射核验，但不能用作本帧的箭头端点。
+  out.hiddenMols = [];
+  asList(f.hidden).forEach((h, k) => {
+    try {
+      const m = toMol(molOf(h)), a = analyze(m);
+      checkAuxiliary(a.issues, `隐藏物种 ${k + 1}`, fi, add);
+      out.hiddenMols.push(m);
+      out.hidden.push({ label: (h && h.label) || '', display: a.display });
+    } catch (e) { add(`隐藏物种 ${k + 1}`, false, e.message, 'error', fi); out.hiddenBroken = true; }
+  });
   if (parsed) {
     // 3. 同一帧映射号不重复（否则 物种:映射号 与逐原子对照都有歧义）
     const seen = new Map();
-    f.species.forEach((s, k) => mols[k].atoms.forEach(a => { if (a.map != null) { if (!seen.has(a.map)) seen.set(a.map, []); seen.get(a.map).push(String(s.id)); } }));
+    [...mols, ...out.hiddenMols].forEach((mol, k) => {
+      const name = k < mols.length ? String(f.species[k].id) : `隐藏物种 ${k - mols.length + 1}`;
+      for (const a of mol.atoms) if (a.map != null) {
+        if (!seen.has(a.map)) seen.set(a.map, []);
+        seen.get(a.map).push(name);
+      }
+    });
     const dups = [...seen].filter(([, v]) => v.length > 1);
     if (dups.length) add(`第 ${fi + 1} 帧映射号`, false, dups.map(([m, v]) => `映射号 ${m} 出现了 ${v.length} 次（${[...new Set(v)].join('、')}）`).join('；') + '；同一帧里一个映射号只能标一个原子', 'error', fi);
     out.dupMaps = dups.length > 0;
@@ -402,8 +424,12 @@ function verifyFrame(spec, f, fi, opts, add, prev) {
         return { k, ar, kind, src: readEnd(ar.from, resolve, 'from'), dst: readEnd(ar.to, resolve, 'to') };
       } catch (e) { add(`箭头 ${k + 1}`, false, e.message, 'error', fi); return { k, ar, bad: true, unresolved: true }; }
     });
-    const demand = new Map(); // 出发的原子 / 键 → 箭头要拿走的电子数
-    for (const p of arrows) if (!p.bad) { const d = p.src.atom ? atomKey(p.src.atom) : bondKey(p.src.bond); demand.set(d, (demand.get(d) || 0) + (p.kind === 'single' ? 1 : 2)); }
+    const demand = new Map(), pairs = new Map(); // 成对箭头不能把两个未成对电子当作一对孤对
+    for (const p of arrows) if (!p.bad) {
+      const d = p.src.atom ? atomKey(p.src.atom) : bondKey(p.src.bond);
+      demand.set(d, (demand.get(d) || 0) + (p.kind === 'single' ? 1 : 2));
+      if (p.src.atom && p.kind === 'pair') pairs.set(d, (pairs.get(d) || 0) + 1);
+    }
     for (const p of arrows) {
       if (p.bad) continue;
       const nm = `箭头 ${p.k + 1}`;
@@ -417,10 +443,14 @@ function verifyFrame(spec, f, fi, opts, add, prev) {
       } else {
         const S = p.src.atom, e = atomElectrons(S.mol, S.i), need = demand.get(atomKey(S)), one = p.kind === 'single' ? 1 : 2;
         // 金属按 d 电子数查（族数 − 形式电荷 − 成键用掉的）；镧系、锕系没有可靠的数法，不查并记进 coverage
-        const have = e.metal ? e.dElectrons : e.nonbonding, ok = have == null || have >= need;
+        const needPairs = pairs.get(atomKey(S)) || 0;
+        const have = e.metal ? e.dElectrons : e.nonbonding;
+        const shortPairs = !e.metal && p.kind === 'pair' && have >= need && needPairs > e.lonePairs;
+        const ok = !shortPairs && (have == null || have >= need);
         if (have == null) out.uncountedMetal = true;
         const detail = have == null ? `${S.ref}（${S.el}）给出电子；这种金属的价层电子数不核对`
           : e.metal ? (ok ? `${S.ref}（${S.el}，金属）有 ${have} 个 d 电子` : `${S.ref}（${S.el}，金属，形式电荷 ${S.mol.atoms[S.i].charge}）只剩 ${Math.max(0, have)} 个 d 电子，但从它出发的箭头要拿走 ${need} 个`)
+          : shortPairs ? `${S.ref}（${S.el}）有 ${e.unpaired} 个单电子、${e.lonePairs} 对孤对电子，从它出发的成对箭头需要 ${needPairs} 对孤对电子`
           : ok ? `${S.ref}（${S.el}）有 ${e.nonbonding} 个非键电子`
             : e.nonbonding >= one ? `${S.ref}（${S.el}）只有 ${e.nonbonding} 个非键电子，但从它出发的箭头要拿走 ${need} 个`
               : `${S.ref}（${S.el}）没有可给出的${p.kind === 'single' ? '单电子' : '孤对电子'}`;
@@ -439,16 +469,7 @@ function verifyFrame(spec, f, fi, opts, add, prev) {
     out.arrowInfo = arrows.map(p => ({ kind: p.kind, bad: !!p.bad, resolved: !p.unresolved, effect: p.effect || null }));
     out.mols = mols;
   }
-  // 5. 不画但参与守恒的物种
-  out.hiddenMols = [];
-  asList(f.hidden).forEach((h, k) => {
-    try {
-      const m = toMol(molOf(h));
-      out.hiddenMols.push(m);
-      out.hidden.push({ label: (h && h.label) || '', display: analyze(m).display });
-    } catch (e) { add(`隐藏物种 ${k + 1}`, false, e.message, 'error', fi); out.hiddenBroken = true; }
-  });
-  // 6. 绘图（与核验结论无关，但画不出来 / 坐标非有限也算错误）
+  // 5. 绘图（与核验结论无关，但画不出来 / 坐标非有限也算错误）
   if (!parsed) { out.error = '有物种无法解析，本帧未绘制'; return out; }
   const L = f.bondLength || spec.bondLength || opts.bondLength || 38;
   const problem = f.species.map(drawProblem).find(Boolean) || (finite(L) && +L > 0 ? null : `bondLength 应为正数，收到 ${JSON.stringify(L)}`);
@@ -467,9 +488,9 @@ function verifyFrame(spec, f, fi, opts, add, prev) {
   return out;
 }
 
-// 一帧里带映射号的原子：映射号 → { el, nb, bo（含氢的键级和）, h, bonds: 映射号 → 键级 }
+// 守恒式一侧的全部映射原子：映射号 → { el, label（含同位素）, nb, bo（含氢的键级和）, h, bonds: 映射号 → 键级 }
 // 金属的 nb = 族数 − 形式电荷 − 键级和（族数未知时按 0 算），只用来求两帧之差
-function atomTable(mols) {
+function atomTable(mols, onDuplicate) {
   const t = new Map();
   for (const mol of mols) mol.atoms.forEach((a, i) => {
     if (a.map == null) return;
@@ -478,7 +499,9 @@ function atomTable(mols) {
       const j = b.a === i ? b.b : b.b === i ? b.a : -1;
       if (j >= 0 && mol.atoms[j].map != null) bonds.set(mol.atoms[j].map, b.order);
     }
-    t.set(a.map, { el: a.el, metal: !!e.metal, nb: e.metal ? (e.group ?? 0) - a.charge - e.bondOrder : e.nonbonding, bo: e.bondOrder, h: a.h || 0, bonds });
+    if (t.has(a.map)) onDuplicate(a.map);
+    const label = a.isotope == null ? a.el : a.isotope + a.el;
+    t.set(a.map, { el: a.el, label, metal: !!e.metal, nb: e.metal ? (e.group ?? 0) - a.charge - e.bondOrder : e.nonbonding, bo: e.bondOrder, h: a.h || 0, bonds });
   });
   return t;
 }
@@ -488,7 +511,7 @@ function atomTable(mols) {
 function ledger(ta, tb, effects, singles = false) {
   const half = halfBonds(effects);
   if (half.length) return { bad: half, good: [], moved: [], unknown: 0, half: true }; // 推不出下一帧，别的不再比
-  const both = m => ta.has(m) && tb.has(m) && ta.get(m).el === tb.get(m).el;
+  const both = m => ta.has(m) && tb.has(m) && ta.get(m).label === tb.get(m).label;
   const predB = new Map(), predN = new Map(), hetero = [];
   let unknown = 0;
   for (const eff of effects) {
@@ -552,7 +575,7 @@ function stepCoverage(from, to) {
 }
 const captionNote = f => (f.caption ? `；本帧说明：${String(f.caption).replace(/\s+/g, ' ').slice(0, 160)}` : '；caption 里没有说明理由');
 
-function verifyStep(spec, frames, i, add) {
+function verifyStep(spec, frames, i, add, identities) {
   const A = frames[i], B = frames[i + 1], fA = spec.frames[i], fB = spec.frames[i + 1], cover = stepCoverage(i + 1, i + 2);
   if (!A.mols || !B.mols) { cover.skip('parse_error', ...COVERAGE); return cover; }
   let enter = [], exit = [], conserved = false;
@@ -560,7 +583,11 @@ function verifyStep(spec, frames, i, add) {
   else {
     const name = `第 ${i + 1} → ${i + 2} 帧守恒`;
     try {
-      [enter, exit] = [fB.enter, fB.exit].map(l => asList(l).map(x => toMol(molOf(x))));
+      [enter, exit] = ['enter', 'exit'].map(role => asList(fB[role]).map((x, k) => {
+        const mol = toMol(molOf(x));
+        checkAuxiliary(checkAtoms(mol).issues, `${role} 物种 ${k + 1}`, i + 1, add);
+        return mol;
+      }));
       const bal = checkBalance([...A.mols, ...A.hiddenMols, ...enter], [...B.mols, ...B.hiddenMols, ...exit]);
       const errs = bal.issues.filter(x => x.level === 'error');
       conserved = !errs.length;
@@ -569,10 +596,28 @@ function verifyStep(spec, frames, i, add) {
       else { cover.skip('conserve_false', 'conservation'); add(name, false, `没有核对：第 ${i + 2} 帧写了 conserve: false。实际相差：${text}${captionNote(fB)}`, 'skipped', i + 1, 'conserve_false'); }
     } catch (e) { cover.skip('hidden_error', 'conservation', 'unmapped'); add(name, false, `enter / exit 里有物种无法解析：${e.message}`, 'error', i + 1); }
   }
-  const ta = atomTable(A.mols), tb = atomTable(B.mols);
-  for (const [m, x] of ta) if (tb.has(m) && tb.get(m).el !== x.el) add(`映射号 ${m}`, false, `第 ${i + 1} 帧是 ${x.el}，第 ${i + 2} 帧变成 ${tb.get(m).el}`, 'error', i + 1);
+  // 与守恒式使用同一批原子，否则把同种元素的两个产物藏起来就能互换电荷。
+  // 允许中途省略映射号，但再次使用同一编号时，必须仍指向同一元素及同位素。
+  let duplicate = A.dupMaps || B.dupMaps;
+  function side(frame, extra, role) {
+    return atomTable([...frame.mols, ...frame.hiddenMols, ...extra], m => {
+      if (!frame.dupMaps) add(`第 ${i + 2} 帧 ${role} 映射号`, false, `计入 ${role} 后映射号 ${m} 重复`, 'error', i + 1);
+      duplicate = true;
+    });
+  }
+  const ta = side(A, enter, 'enter'), tb = side(B, exit, 'exit');
   const name = `第 ${i + 1} → ${i + 2} 帧弯箭头电子账`, info = A.arrowInfo || [], off = fA.checkArrows === false;
-  if (A.dupMaps || B.dupMaps) { cover.skip('duplicate_maps', 'arrowBonds', 'arrowElectrons', 'unmapped'); return cover; }
+  if (duplicate) { cover.skip('duplicate_maps', 'arrowBonds', 'arrowElectrons', 'unmapped'); return cover; }
+  for (const [table, fi, extra, role] of [[ta, i, enter, 'enter'], [tb, i + 1, exit, 'exit']]) {
+    // enter 记在守恒式左侧，但它与 exit 都声明在后一帧。
+    const extraMaps = new Set(extra.flatMap(mol => mol.atoms.map(a => a.map)));
+    for (const [m, { label }] of table) {
+      const prev = identities.get(m), aux = extraMaps.has(m);
+      const where = aux ? `第 ${i + 2} 帧 ${role}` : `第 ${fi + 1} 帧`;
+      if (prev && prev.label !== label) add(`映射号 ${m}`, false, `${prev.where}是 ${prev.label}，${where}变成 ${label}；同一映射号不能改变元素或同位素标记`, 'error', aux ? i + 1 : fi, 'map_identity');
+      identities.set(m, { where, label });
+    }
+  }
   if (info.some(x => x.bad)) { cover.skip('arrow_error', 'arrowBonds', 'arrowElectrons', 'unmapped'); return cover; } // 箭头本身有错，上面已逐根报过
   const singles = info.some(x => x.kind === 'single'), effects = info.map(x => x.effect), r = ledger(ta, tb, effects, singles);
   // 没有编号的部分：conserved 才比（不守恒时片段必然对不上，上面已经报过）
@@ -581,7 +626,7 @@ function verifyStep(spec, frames, i, add) {
     const named = (f, mols) => f.species.map((s, k) => ({ mol: mols[k], name: `物种 ${s.id}` })), extra = (mols, n) => mols.map(mol => ({ mol, name: n }));
     const predicted = applyEffects(mergeMols([...named(fA, A.mols), ...extra(A.hiddenMols, '未画出的物种'), ...extra(enter, 'enter')]), effects);
     const actual = mergeMols([...named(fB, B.mols), ...extra(B.hiddenMols, '未画出的物种'), ...extra(exit, 'exit')]);
-    if (predicted) rest = compareRest(predicted, actual, new Set([...ta.keys()].filter(m => tb.has(m) && tb.get(m).el === ta.get(m).el)), r.unknown > 0);
+    if (predicted) rest = compareRest(predicted, actual, new Set([...ta.keys()].filter(m => tb.get(m)?.label === ta.get(m).label)), r.unknown > 0);
   } else cover.skip(cover.c.conservation === 'skipped' ? 'conserve_false' : 'not_conserved', 'unmapped');
   if (off) {
     // 什么都没变、也没画箭头（如只换了构象）：其实已经比过，没有东西可跳过
@@ -637,8 +682,8 @@ export function verifyMechanism(spec, opts = {}) {
   }
   const frames = [];
   spec.frames.forEach((f, fi) => frames.push(verifyFrame(spec, f, fi, opts, add, frames[fi - 1])));
-  const covers = [];
-  for (let i = 0; i + 1 < frames.length; i++) covers.push(verifyStep(spec, frames, i, add));
+  const covers = [], identities = new Map();
+  for (let i = 0; i + 1 < frames.length; i++) covers.push(verifyStep(spec, frames, i, add, identities));
   const last = frames.length - 1;
   if (asList(spec.frames[last].arrows).length || (!last && !frames[0].mols)) covers.push(verifyLastArrows(spec, frames[last], last, add));
   frames.forEach(f => { for (const k of ['mols', 'hiddenMols', 'arrowInfo', 'dupMaps', 'hiddenBroken', 'radicals', 'uncountedMetal']) delete f[k]; });

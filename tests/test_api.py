@@ -115,6 +115,21 @@ class Results(unittest.TestCase):
             ochem("cdxml", str(FISCHER), "--frame", "2,3", "-o", str(out))
             self.assertEqual(ocr.to_cdxml(FISCHER, frames=[2, 3]), out.read_text("utf-8"))
 
+    def test_reaction_center(self):
+        with ocr.Engine() as engine:
+            center = ocr.reaction_center(SN2, engine=engine)
+            self.assertEqual(center, ocr.check(SN2, engine=engine).center)
+        self.assertIsInstance(center, ocr.ReactionCenter)
+        self.assertEqual((center.status, center.matched, center.maps), ("complete", 3, (1, 2, 3)))
+        self.assertEqual([(b.maps, b.kind) for b in center.bonds], [((1, 2), "formed"), ((2, 3), "broken")])
+        self.assertEqual([(a.map, a.before.charge, a.after.charge) for a in center.atoms], [(1, -1, 0), (3, 0, -1)])
+        self.assertEqual(center.atoms[0].before.nonbonding, 6)
+        self.assertEqual(ocr.reaction_center(ESTER).status, "unmapped")
+        self.assertEqual(ocr.check("[CH3:1]O>>[OH:1]C").center.reason, "identity_mismatch")
+        self.assertEqual(ocr.reaction_center("[CH4:1]>>[CH4:2]").missing_left, (2,))
+        self.assertEqual(ocr.reaction_center("[CH4:1]>>[CH4:2]").missing_right, (1,))
+        self.assertEqual(pickle.loads(pickle.dumps(center)), center)
+
     def test_fields(self):
         molecule = ocr.analyze("CC(=O)[O-]")
         self.assertEqual((molecule.formula, molecule.charge, molecule.unsaturation, molecule.ok), ("C2H3O2", -1, 1, True))
@@ -555,6 +570,8 @@ from typing import Iterator, Optional, Tuple, Union
 import organic_chemistry_reaction as ocr
 
 molecule: ocr.Molecule = ocr.analyze("CCO")
+center: ocr.ReactionCenter = ocr.reaction_center("[Br:1][Br:2]>>[Br:1].[Br:2]")
+bonds: Tuple[ocr.BondChange, ...] = ocr.check("CC>>CC").center.bonds
 weight: float = molecule.molecular_weight
 label: Optional[str] = ocr.classify("CCBr.[OH-]>>CCO.[Br-]").label
 errors: Tuple[str, ...] = ocr.verify(Path("spec.json")).raise_if_failed().errors

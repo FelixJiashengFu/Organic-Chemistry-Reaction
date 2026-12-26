@@ -235,7 +235,10 @@ test('MOL / SDF / RXN 不需要 ChemDraw 环境：read、analyze、render、cdxm
   const rxn = json(['read', 'sn2.rxn'], 0, none);
   assert.deepEqual(rxn.structures.map(s => s.role), ['reactant', 'reactant', 'product', 'product']);
   assert.equal(rxn.balance.balanced, true);
-  assert.equal(json(['check', 'sn2.rxn']).balanced, true);
+  const checked = json(['check', 'sn2.rxn']);
+  assert.equal(checked.balanced, true);
+  assert.deepEqual(checked.center.bonds.map(b => b.kind), ['broken', 'formed']);
+  assert.equal(json(['check', SN2_MAPPED]).center.status, 'complete');
   assert.equal(json(['balance', 'sn2.rxn']).status, 'already_balanced');
   assert.equal(json(['classify', 'sn2.rxn']).label, 'substitution');
   assert.deepEqual([json(['draft', 'sn2.rxn']).verify.ok, json(['draft', 'sn2.rxn']).steps[0].status], [true, 'unique']);

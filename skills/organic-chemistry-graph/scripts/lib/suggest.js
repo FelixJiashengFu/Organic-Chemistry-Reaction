@@ -67,7 +67,7 @@ function table(species, what) {
         if (b.order === 2) doubles++;
         if (mol.atoms[j].map != null) bonds.set(mol.atoms[j].map, b.order);
       }
-      t.set(a.map, { id, el: a.el, q: a.charge, nb: e.nonbonding, metal: !!e.metal, bo: e.bondOrder, h: a.h || 0, doubles, bonds });
+      t.set(a.map, { id, el: a.el, isotope: a.isotope, q: a.charge, nb: e.nonbonding, metal: !!e.metal, bo: e.bondOrder, h: a.h || 0, doubles, bonds });
     });
   }
   return t;
@@ -75,7 +75,11 @@ function table(species, what) {
 
 function delta(A, B) {
   const ta = table(A, '前一帧'), tb = table(B, '后一帧'), both = m => ta.has(m) && tb.has(m), dBond = new Map(), dNb = new Map(), unmapped = [];
-  for (const [m, x] of ta) if (both(m) && tb.get(m).el !== x.el) throw new ChemError(`映射号 ${m} 前一帧是 ${x.el}，后一帧变成 ${tb.get(m).el}`);
+  for (const [m, x] of ta) if (both(m)) {
+    const y = tb.get(m);
+    if (y.el !== x.el) throw new ChemError(`映射号 ${m} 前一帧是 ${x.el}，后一帧变成 ${y.el}`);
+    if (x.isotope !== y.isotope) throw new ChemError(`映射号 ${m} 改变了同位素标记：${x.isotope ?? ''}${x.el} → ${y.isotope ?? ''}${y.el}`);
+  }
   for (const t of [ta, tb]) for (const [m, x] of t) if (both(m)) for (const n of x.bonds.keys()) if (both(n)) {
     const d = (tb.get(m).bonds.get(n) || 0) - (ta.get(m).bonds.get(n) || 0);
     if (d) dBond.set(key(m, n), d);
@@ -87,7 +91,7 @@ function delta(A, B) {
     let rest = y.bo - x.bo;
     for (const [k, v] of dBond) if (ends(k).includes(m)) rest -= v;
     for (const [n, o] of x.bonds) if (!tb.has(n)) { rest += o; away.set(n, [...(away.get(n) || []), { map: m, order: o }]); }
-    if (rest) unmapped.push({ map: m, el: x.el, change: rest, ...(x.h !== y.h ? { h: [x.h, y.h] } : {}) });
+    if (rest || x.h !== y.h) unmapped.push({ map: m, el: x.el, change: rest, ...(x.h !== y.h ? { h: [x.h, y.h] } : {}) });
   }
   const only = (t, u) => [...t.keys()].filter(m => !u.has(m)).sort((p, q) => p - q);
   return { ta, tb, dBond, dNb, unmapped, away, lost: only(ta, tb), gained: only(tb, ta), common: [...ta.keys()].filter(both).length };
@@ -160,7 +164,7 @@ export function frameDelta(A, B) {
  */
 export function suggestArrows(A, B, { max = MAX_ALTERNATIVES } = {}) {
   if (!Number.isInteger(max) || max < 1 || max > 1000) throw new ChemError(`max 应为 1–1000 的整数，收到 ${JSON.stringify(max)}`);
-  const a = readFrame(A, '前一帧'), b = readFrame(B, '后一帧'), turned = align(a, b, false), r = solve(a, b, max);
+  const a = readFrame(A, '前一帧'), b = readFrame(B, '后一帧'), turned = align(a, b, false), r = solve(a, b, max, A, B);
   const redo = r.ok ? new Set([...turned, ...pushed(r.arrows, a)]) : new Set();
   const rewrite = [['before', a], ['after', b]].flatMap(([frame, list]) => list.filter(sp => redo.has(sp)).map(sp => ({ frame, id: sp.id, smiles: kekule(sp) })));
   const out = { ...r, warnings: A.photochemical === true ? [] : loopWarnings(r.arrows, a), verify: r.ok && r.arrows.length ? recheck(A, B, a, b, r.arrows) : null, ...(rewrite.length ? { rewrite } : {}), note: NOTE };
@@ -203,15 +207,18 @@ export function suggestSteps(frames, { steps, max } = {}) {
   return ks.map(k => out.get(k));
 }
 
-function recheck(A, B, a, b, arrows) {
+function stepCheck(A, B, a, b, arrows) {
   const own = (f, sp, extra) => ({ ...(f && typeof f === 'object' && !Array.isArray(f) ? f : {}), species: sp.map(s => s.source), checkArrows: undefined, ...extra });
-  const v = verifyMechanism({ title: '复核', frames: [own(A, a, { arrows }), own(B, b, { arrows: undefined })] });
+  return verifyMechanism({ title: '复核', frames: [own(A, a, { arrows }), own(B, b, { arrows: undefined })] });
+}
+function recheck(A, B, a, b, arrows) {
+  const v = stepCheck(A, B, a, b, arrows);
   return { ok: v.ok, errors: v.summary.errors, warnings: v.summary.warnings, problems: v.checks.filter(c => !c.ok).map(c => `${c.name}：${c.detail}`) };
 }
 
 const EN = { F: 4, O: 3.4, Cl: 3.2, N: 3, Br: 3, I: 2.7, S: 2.6, C: 2.6, Se: 2.6, H: 2.2, P: 2.2, B: 2 }; // Pauling 电负性，只用来给单电子转移的落点排序
 
-function solve(A, B, max) {
+function solve(A, B, max, before, after) {
   const { ta, dBond, dNb, unmapped, away, lost, gained, common } = delta(A, B);
   const nm = m => ta.get(m).el + m, sg = d => (d > 0 ? '+' : '−') + Math.abs(d);
   const no = (reason, detail) => ({ ok: false, reason, arrows: [], alternatives: [], unmapped, detail });
@@ -219,7 +226,15 @@ function solve(A, B, max) {
   if (unmapped.length) {
     return no('unmapped', `${unmapped.map(u => `${nm(u.map)}（${u.h ? `氢数 ${u.h[0]} → ${u.h[1]}` : `键级和 ${sg(u.change)}`}）`).join('、')} 的键变了，但对方没有映射号${gained.length ? `或在前一帧里没有画出（映射号 ${gained.join('、')}）` : ''}：参与成键、断键的原子都要编号，转移的氢写成 [H:n]，并在两帧里都画出来`);
   }
-  if (!dBond.size && !dNb.size && !away.size) return { ok: true, reason: 'no_change', arrows: [], alternatives: [], unmapped };
+  if (!dBond.size && !dNb.size && !away.size) {
+    // A single mapped spectator cannot establish that the rest of the step is unchanged.
+    const v = stepCheck(before, after, A, B, []);
+    const changed = v.checks.find(c => c.code === 'unmapped_changed');
+    if (changed) return no('unmapped', changed.detail);
+    const error = v.checks.find(c => c.level === 'error' || c.code === 'conserve_false');
+    if (error) return no('not_conserved', error.detail);
+    return { ok: true, reason: 'no_change', arrows: [], alternatives: [], unmapped };
+  }
 
   // 改变的“电子槽”：键槽 at: [a, b] 与原子槽 at: [a]；e = 电子数变化。离去原子得到几个电子先不知道（free），由所在组的差额定
   const slots = [
@@ -427,7 +442,7 @@ export function draftMechanism(chain, { title, id = 'draft' } = {}) {
   for (let i = 0; i + 1 < frames.length; i++) {
     const a = read[i], b = read[i + 1];
     for (const sp of align(a, b, i > 0)) redo.add(sp);
-    const d = delta(a, b), s = solve(a, b, MAX_ALTERNATIVES), w = loopWarnings(s.arrows, a);
+    const d = delta(a, b), s = solve(a, b, MAX_ALTERNATIVES, frames[i], frames[i + 1]), w = loopWarnings(s.arrows, a);
     for (const sp of pushed(s.arrows, a)) redo.add(sp);
     for (const k of d.dBond.keys()) ends(k).forEach(x => moved.add(x));
     for (const m of [...d.dNb.keys(), ...d.away.keys()]) moved.add(m);

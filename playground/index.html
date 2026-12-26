@@ -125,6 +125,12 @@ summary{font-size:14px;font-weight:550;cursor:pointer;color:var(--link)}
 .rx-vis{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:14px;margin-top:14px;padding-top:14px;border-top:1px solid var(--rule)}
 .rx-vis>div{max-width:100%}
 .rx-arrow{font-size:24px;color:var(--accent);font-weight:600}
+.rx-center{border-top:1px solid var(--rule);padding-top:12px;margin:14px 0 0;overflow-wrap:anywhere}
+.rx-center h3{font-size:15px;margin:0}
+.rx-center h3 span{font-weight:400;margin-inline-start:10px}
+.rx-center th{width:25%;max-width:12em;color:var(--ink);background:none;font-family:var(--mono)}
+.rx-center td{font-variant-numeric:tabular-nums}
+.rx-center p{font-size:13px;margin:8px 0 0}
 .bar{padding-bottom:14px;border-bottom:1px solid var(--rule);margin:0 0 16px}
 .bar button{min-width:36px;padding:7px 10px}
 .muted{font-size:14px;color:var(--ink-soft);overflow-wrap:anywhere}
@@ -213,7 +219,7 @@ summary{font-size:14px;font-weight:550;cursor:pointer;color:var(--link)}
 <div class="card" id="mecho"></div>
 </section>
 </main>
-<footer><div class="wrap">Organic Chemistry Graph 机理引擎 v2.6.0 · 与 MCP 服务器、Agent Skill 共用同一份代码（core/）</div></footer>
+<footer><div class="wrap">Organic Chemistry Graph 机理引擎 v2.7.0 · 与 MCP 服务器、Agent Skill 共用同一份代码（core/）</div></footer>
 <script>
 // ── core/elements.js ──
 // 元素表：平均原子量（IUPAC 2021 常用值）、最丰同位素单同位素质量、主族族号、周期；
@@ -409,6 +415,14 @@ function checkIsotope(el, A, where) {
   throw new ChemError(A < Z ? `同位素 ${A}${el} 不存在：质量数 ${A} 小于 ${el} 的质子数 ${Z}（${where}）` : `同位素 ${A}${el} 不存在：质量数 ${A} 对 ${el}（Z = ${Z}）来说大得不可能（${where}）`);
 }
 
+function atomMapNumber(raw) {
+  if ((typeof raw !== 'number' && !(typeof raw === 'string' && /^\d+$/.test(raw))) ||
+      !Number.isSafeInteger(+raw) || +raw < 0) {
+    throw new ChemError('映射号应为可精确表示的非负整数');
+  }
+  return +raw;
+}
+
 function parseBracket(body, where) {
   // 电荷部分先宽松地取下来（[+-][+-数字]*），再单独校验，好给出明确的错误
   const m = body.match(/^(\d+)?(se|as|te|[A-Z][a-z]?|[a-z]|\*)(@{1,2}(?:TH[12]|AL[12]|SP[123]|TB\d+|OH\d+)?)?(H\d*)?([+-][+\-\d]*)?(?::(\d+))?$/);
@@ -434,7 +448,7 @@ function parseBracket(body, where) {
     ...(chiral ? { stereoMark: chiral } : {}),
     h: hs ? (hs.length > 1 ? +hs.slice(1) : 1) : 0,
     isotope: iso ? (el === '*' ? +iso : checkIsotope(el, +iso, `方括号原子 [${body}]，位置 ${where}`)) : undefined,
-    map: map ? +map : undefined,
+    map: map ? atomMapNumber(map) : undefined,
   };
 }
 
@@ -801,7 +815,7 @@ function normalizeMol(obj) {
       return n;
     };
     const o = { el, charge: a.charge == null ? 0 : int(a.charge, 'charge'), h: int(a.h ?? a.hydrogens ?? 0, 'h', 0), aromatic: false };
-    if (a.map != null) o.map = +a.map;
+    if (a.map != null) o.map = atomMapNumber(a.map);
     if (a.radical != null) o.radical = int(a.radical, 'radical', 0);
     if (a.isotope != null) o.isotope = checkIsotope(el, int(a.isotope, 'isotope', 0), `第 ${i} 个原子`);
     if (a.x != null && a.y != null) { o.x = +a.x; o.y = +a.y; }
@@ -1184,22 +1198,21 @@ function parseReaction(rxn) {
 }
 
 const sumEl = list => {
-  const el = {}, iso = {};
-  let q = 0, e = 0;
+  const el = {}, iso = {}, maps = new Map();
+  let q = 0, e = 0, valid = true;
   for (const m of list) {
     const a = analyze(m);
     for (const k in a.elements) el[k] = (el[k] || 0) + a.elements[k];
     for (const k in a.isotopes) iso[k] = (iso[k] || 0) + a.isotopes[k];
     q += a.charge; e += a.electrons;
+    valid &&= a.ok;
+    for (const atom of a.atoms) if (atom.map != null) {
+      const n = atom.map;
+      if (maps.has(n)) maps.get(n).dup = true;
+      else maps.set(n, { ...atom, label: (atom.isotope ?? '') + atom.el });
+    }
   }
-  return { el, iso, q, e };
-};
-const mapsOf = list => {
-  const out = new Map();
-  for (const m of list) for (const a of (typeof m === 'object' && m.atoms && 'idx' in (m.atoms[0] || {}) ? m : toMol(m)).atoms) if (a.map != null) {
-    if (out.has(a.map)) out.get(a.map).dup = true; else out.set(a.map, { el: a.el, label: a.isotope != null ? a.isotope + a.el : a.el });
-  }
-  return out;
+  return { el, iso, q, e, valid, maps };
 };
 const countDiff = (L, R) => {
   const d = {};
@@ -1212,13 +1225,17 @@ const describeDiff = (diff, fmt = k => k) => Object.entries(diff).map(([k, d]) =
 // 同位素标记按示踪原子记账：[18O] 必须在另一侧仍是 [18O]（经典的 ¹⁸O 酯化示踪就靠这一条），
 // 映射号标记的原子在两侧的元素与同位素都要一致。
 function checkBalance(left, right) {
-  const L = sumEl(left), R = sumEl(right), diff = countDiff(L.el, R.el), isoDiff = countDiff(L.iso, R.iso);
+  return compareTotals(sumEl(left), sumEl(right));
+}
+
+function compareTotals(L, R) {
+  const diff = countDiff(L.el, R.el), isoDiff = countDiff(L.iso, R.iso);
   const issues = [];
   if (Object.keys(diff).length) issues.push({ level: 'error', msg: '元素不守恒：产物比反应物' + describeDiff(diff) });
   if (Object.keys(isoDiff).length) issues.push({ level: 'error', msg: '同位素标记不守恒：产物比反应物' + describeDiff(isoDiff, k => `[${k}]`) });
   if (L.q !== R.q) issues.push({ level: 'error', msg: `电荷不守恒：左 ${fmtQ(L.q)}，右 ${fmtQ(R.q)}` });
   if (L.e !== R.e && !Object.keys(diff).length && L.q === R.q) issues.push({ level: 'error', msg: `电子数不守恒：左 ${L.e}，右 ${R.e}` });
-  const ml = mapsOf(left), mr = mapsOf(right);
+  const ml = L.maps, mr = R.maps;
   for (const [k, v] of ml) {
     if (v.dup) issues.push({ level: 'error', msg: `映射号 ${k} 在左侧重复` });
     if (!mr.has(k)) issues.push({ level: 'warning', msg: `映射号 ${k}（${v.label}）在右侧消失了` });
@@ -1238,16 +1255,115 @@ function checkBalance(left, right) {
   };
 }
 
+// Atom maps are identities supplied by the caller. Never pair by position or
+// mistake a missing endpoint for an absent bond. H counts exclude H vertices.
+function mappedChanges(left, right, L, R, balanced) {
+  const a = L.maps, b = R.maps, numeric = (p, q) => p - q;
+  const only = (p, q) => [...p.keys()].filter(k => !q.has(k)).sort(numeric);
+  const common = [...a.keys()].filter(k => b.has(k)).sort(numeric);
+  const center = {
+    status: 'invalid', reason: '', matched: common.length, maps: [],
+    missingLeft: only(b, a), missingRight: only(a, b),
+    bonds: [], atoms: [], ignoredKekuleBonds: 0,
+  };
+  const result = (status, reason) => ({ ...center, status, reason });
+  for (const table of [a, b]) for (const [id, atom] of table) {
+    if (!Number.isSafeInteger(id)) return result('invalid', 'invalid_map');
+    if (atom.dup) return result('invalid', 'duplicate_map');
+  }
+  if (common.some(k => a.get(k).label !== b.get(k).label)) return result('invalid', 'identity_mismatch');
+  if (!L.valid || !R.valid) return result('invalid', 'invalid_valence');
+  if (!common.length) return result('unmapped', a.size || b.size ? 'no_shared_maps' : 'no_maps');
+
+  const active = new Set(), edges = new Map();
+  for (const [mol, side] of [[left, 'before'], [right, 'after']]) {
+    for (const edge of mol.bonds) {
+      const x = mol.atoms[edge.a].map, y = mol.atoms[edge.b].map;
+      if (!a.has(x) || !b.has(x) || !a.has(y) || !b.has(y)) continue;
+      const maps = x < y ? [x, y] : [y, x], key = maps.join('-');
+      if (!edges.has(key)) edges.set(key, { maps, before: 0, after: 0 });
+      const pair = edges.get(key);
+      pair[side] = edge.order;
+      if (edge.aromatic) pair[side + 'Aromatic'] = true;
+    }
+  }
+  const changes = [...edges.values()].filter(x => x.before !== x.after);
+  const equivalent = kekuleShifts(changes, a, b);
+  center.ignoredKekuleBonds = equivalent.size;
+  for (const edge of changes) {
+    if (equivalent.has(edge)) continue;
+    const { maps, before, after } = edge;
+    center.bonds.push({ maps, elements: maps.map(n => a.get(n).el), before, after,
+      kind: !before ? 'formed' : !after ? 'broken' : 'order' });
+    maps.forEach(n => active.add(n));
+  }
+  center.bonds.sort((p, q) => p.maps[0] - q.maps[0] || p.maps[1] - q.maps[1]);
+  const state = x => ({
+    charge: x.charge, h: x.h,
+    nonbonding: x.lonePairs == null ? null : 2 * x.lonePairs + x.unpaired,
+    unpaired: x.unpaired ?? null,
+  });
+  for (const map of common) {
+    const x = a.get(map), before = state(x), after = state(b.get(map));
+    if (Object.keys(before).some(k => before[k] !== after[k])) {
+      center.atoms.push({ map, el: x.el, ...(x.isotope != null && { isotope: x.isotope }), before, after });
+      active.add(map);
+    }
+  }
+  center.maps = [...active].sort(numeric);
+  if (!balanced) return result('partial', 'not_conserved');
+  if (common.length !== left.atoms.length || common.length !== right.atoms.length) return result('partial', 'incomplete_mapping');
+  return result('complete', 'mapped');
+}
+
+// Ignore only a closed alternating 1↔2 cycle. A path (e.g. de-aromatization)
+// retains every edit. For explicit Kekulé on both sides use the conservative
+// six-membered neutral C/N case; otherwise require an aromatic SMILES ring.
+function kekuleShifts(changes, left, right) {
+  const adj = new Map(), visited = new Set(), ignored = new Set();
+  for (const e of changes) if (e.before * e.after === 2) for (const n of e.maps) {
+    if (!adj.has(n)) adj.set(n, []);
+    adj.get(n).push(e);
+  }
+  for (const start of adj.keys()) {
+    if (visited.has(start)) continue;
+    const pending = [start], cycle = new Set();
+    let closed = true, neutralCN = true;
+    while (pending.length) {
+      const n = pending.pop();
+      if (visited.has(n)) continue;
+      visited.add(n);
+      const pair = adj.get(n), x = left.get(n), y = right.get(n);
+      if (pair.length !== 2 || pair[0].before === pair[1].before || x.charge !== y.charge) closed = false;
+      if (x.charge || !['C', 'N'].includes(x.el) || x.unpaired || y.unpaired) neutralCN = false;
+      for (const e of pair) { cycle.add(e); pending.push(...e.maps); }
+    }
+    if (!closed) continue;
+    const ring = [...cycle];
+    if ((neutralCN && ring.length === 6) || ring.every(e => e.beforeAromatic) || ring.every(e => e.afterAromatic)) {
+      for (const e of ring) ignored.add(e);
+    }
+  }
+  return ignored;
+}
+
 function checkReaction(rxn) {
   const r = parseReaction(rxn);
   if (!/[^\s.]/.test(r.left + r.right)) throw new ChemError('反应两侧都是空的：>> 两边要写反应物与产物，如 "CC(=O)O.OCC>>CC(=O)OCC.O"');
-  const split = s => (s ? s.split('.').filter(Boolean) : []);
   // 组分里可能有环闭合跨点号的情况极少，这里按整串解析后再拆
-  const L = r.left ? [r.left] : [], R = r.right ? [r.right] : [];
-  const out = checkBalance(L, R);
-  out.reactants = split(r.left).length; out.products = split(r.right).length;
+  const left = r.left ? toMol(r.left) : null, right = r.right ? toMol(r.right) : null;
+  const L = sumEl(left ? [left] : []), R = sumEl(right ? [right] : []);
+  const out = compareTotals(L, R);
+  out.center = mappedChanges(left, right, L, R, out.balanced);
+  out.reactants = left ? components(left).length : 0;
+  out.products = right ? components(right).length : 0;
   if (r.agents) out.agents = r.agents;
   return out;
+}
+
+/** Net edits at supplied atom maps, not atom mapping or a mechanism prediction. */
+function reactionCenter(rxn) {
+  return checkReaction(rxn).center;
 }
 
 // ── core/layout.js ──
@@ -2693,7 +2809,7 @@ function scene(items, arrows = [], opts = {}) {
   if (!Array.isArray(items) || !items.length) throw new ChemError('场景里至少要有一个物种');
   const L = posNum(opts.bondLength, 30, 'bondLength'), scale = posNum(opts.scale, 1, 'scale');
   const prepared = items.map(it => {
-    const m = prepare(it.mol ?? it.smiles, { ...opts, bondLength: L, rotate: it.rotate, flipX: it.flipX, flipY: it.flipY, lonePairs: it.lonePairs ?? opts.lonePairs, lonePairsFor: it.lonePairsFor });
+    const m = prepare(it.mol ?? it.smiles, { ...opts, bondLength: L, rotate: it.rotate, flipX: it.flipX, flipY: it.flipY, showCarbons: it.showCarbons ?? opts.showCarbons, lonePairs: it.lonePairs ?? opts.lonePairs, lonePairsFor: it.lonePairsFor });
     return { it, m };
   });
   // 摆放：给了 at 的按 at；否则从左到右排，中间可加 “+”。间距按实际画出的范围（含 H、孤对、电荷、物种名）算
@@ -2966,6 +3082,18 @@ function endpoint(ref, resolve, role) {
   const r = resolve(ref);
   if (role === 'from') return { p: lonePairPoint(r.A), atom: r.A, ref: r };
   return { p: P(r.A.x, r.A.y), atom: r.A, ref: r };
+}
+
+// Split connected components, not the SMILES string: ring closures may cross dots.
+// Small mapped species need the carbon label so a terminal carbon is not just a halo.
+function renderReactionSide(input, center, opts = {}) {
+  const mol = toMol(input), mapped = center.status === 'complete' || center.status === 'partial';
+  const items = components(mol).map((indices, i) => ({
+    id: String(i), mol: subMol(mol, indices),
+    showCarbons: opts.showCarbons ?? (mapped && indices.length <= 3),
+  }));
+  const highlight = Object.fromEntries(center.maps.map(id => [id, 'teal']));
+  return scene(items, [], { bondLength: 38, showMaps: mapped, scale: mapped ? 1.7 : 1.2, highlight, ...opts }).svg;
 }
 
 // 单个分子 → SVG
@@ -4263,7 +4391,7 @@ function classifyReaction(reaction, model) {
 //      再与下一帧实际画出的结构逐个原子对照。没被箭头碰到的原子必须原样不动；
 //   5. 没有编号的部分也要对得上：把箭头作用在整帧的分子图上，去掉两帧共有的映射原子，剩下的片段逐个比对（骨架、氢数、电荷、连在哪个映射原子上）；
 //   6. 最后一帧的箭头没有下一帧可对照：推出产物并核对价层；
-//   7. 映射号在帧间不改元素，同一帧里不重复；
+//   7. 映射号在整条机理中不改元素与同位素，守恒式任一侧都不重复；
 //   8. 偶数对电子一步绕成一圈（热禁阻的同面 [4n]）→ 提醒，多半是把几步并成了一步。
 // 没有核对的步骤一律写进报告：checks 里 level: "skipped" 的条目、summary.skipped 与 coverage（见 stepCoverage）。
 // 核验只读分子图（SMILES / mol 对象解析出的原子与键），从不读绘图坐标：flipX / flipY / rotate / at、物种顺序、
@@ -4603,6 +4731,12 @@ function drawProblem(s) {
   return null;
 }
 
+// 不画出来的物种也不能含有超价原子。正常时不另加一项，已有专题的统计保持不变。
+function checkAuxiliary(issues, name, fi, add) {
+  const errors = issues.filter(x => x.level === 'error');
+  if (errors.length) add(name + ' 电子账', false, errors.map(x => x.msg).join('；'), 'error', fi);
+}
+
 function verifyFrame(spec, f, fi, opts, add, prev) {
   const out = { index: fi, title: f.title || `第 ${fi + 1} 帧`, species: [], hidden: [], svg: '', arrows: [], error: null };
   // 1. 解析：只要分子图
@@ -4631,10 +4765,26 @@ function verifyFrame(spec, f, fi, opts, add, prev) {
       add(`物种 ${s.id} 自由基`, false, `${atomName(mols[k], i)} 有 ${n} 个单电子（自由基），但本帧和上一帧都没有单电子箭头（kind: "single"）。成对弯箭头不会产生自由基：多半是电荷或氢数写漏了；确实是自由基就用单电子箭头画出它的来历`, 'warning', fi);
     }
   });
+  // 隐藏物种参加守恒与原子映射核验，但不能用作本帧的箭头端点。
+  out.hiddenMols = [];
+  asList(f.hidden).forEach((h, k) => {
+    try {
+      const m = toMol(molOf(h)), a = analyze(m);
+      checkAuxiliary(a.issues, `隐藏物种 ${k + 1}`, fi, add);
+      out.hiddenMols.push(m);
+      out.hidden.push({ label: (h && h.label) || '', display: a.display });
+    } catch (e) { add(`隐藏物种 ${k + 1}`, false, e.message, 'error', fi); out.hiddenBroken = true; }
+  });
   if (parsed) {
     // 3. 同一帧映射号不重复（否则 物种:映射号 与逐原子对照都有歧义）
     const seen = new Map();
-    f.species.forEach((s, k) => mols[k].atoms.forEach(a => { if (a.map != null) { if (!seen.has(a.map)) seen.set(a.map, []); seen.get(a.map).push(String(s.id)); } }));
+    [...mols, ...out.hiddenMols].forEach((mol, k) => {
+      const name = k < mols.length ? String(f.species[k].id) : `隐藏物种 ${k - mols.length + 1}`;
+      for (const a of mol.atoms) if (a.map != null) {
+        if (!seen.has(a.map)) seen.set(a.map, []);
+        seen.get(a.map).push(name);
+      }
+    });
     const dups = [...seen].filter(([, v]) => v.length > 1);
     if (dups.length) add(`第 ${fi + 1} 帧映射号`, false, dups.map(([m, v]) => `映射号 ${m} 出现了 ${v.length} 次（${[...new Set(v)].join('、')}）`).join('；') + '；同一帧里一个映射号只能标一个原子', 'error', fi);
     out.dupMaps = dups.length > 0;
@@ -4651,8 +4801,12 @@ function verifyFrame(spec, f, fi, opts, add, prev) {
         return { k, ar, kind, src: readEnd(ar.from, resolve, 'from'), dst: readEnd(ar.to, resolve, 'to') };
       } catch (e) { add(`箭头 ${k + 1}`, false, e.message, 'error', fi); return { k, ar, bad: true, unresolved: true }; }
     });
-    const demand = new Map(); // 出发的原子 / 键 → 箭头要拿走的电子数
-    for (const p of arrows) if (!p.bad) { const d = p.src.atom ? atomKey(p.src.atom) : bondKey(p.src.bond); demand.set(d, (demand.get(d) || 0) + (p.kind === 'single' ? 1 : 2)); }
+    const demand = new Map(), pairs = new Map(); // 成对箭头不能把两个未成对电子当作一对孤对
+    for (const p of arrows) if (!p.bad) {
+      const d = p.src.atom ? atomKey(p.src.atom) : bondKey(p.src.bond);
+      demand.set(d, (demand.get(d) || 0) + (p.kind === 'single' ? 1 : 2));
+      if (p.src.atom && p.kind === 'pair') pairs.set(d, (pairs.get(d) || 0) + 1);
+    }
     for (const p of arrows) {
       if (p.bad) continue;
       const nm = `箭头 ${p.k + 1}`;
@@ -4666,10 +4820,14 @@ function verifyFrame(spec, f, fi, opts, add, prev) {
       } else {
         const S = p.src.atom, e = atomElectrons(S.mol, S.i), need = demand.get(atomKey(S)), one = p.kind === 'single' ? 1 : 2;
         // 金属按 d 电子数查（族数 − 形式电荷 − 成键用掉的）；镧系、锕系没有可靠的数法，不查并记进 coverage
-        const have = e.metal ? e.dElectrons : e.nonbonding, ok = have == null || have >= need;
+        const needPairs = pairs.get(atomKey(S)) || 0;
+        const have = e.metal ? e.dElectrons : e.nonbonding;
+        const shortPairs = !e.metal && p.kind === 'pair' && have >= need && needPairs > e.lonePairs;
+        const ok = !shortPairs && (have == null || have >= need);
         if (have == null) out.uncountedMetal = true;
         const detail = have == null ? `${S.ref}（${S.el}）给出电子；这种金属的价层电子数不核对`
           : e.metal ? (ok ? `${S.ref}（${S.el}，金属）有 ${have} 个 d 电子` : `${S.ref}（${S.el}，金属，形式电荷 ${S.mol.atoms[S.i].charge}）只剩 ${Math.max(0, have)} 个 d 电子，但从它出发的箭头要拿走 ${need} 个`)
+          : shortPairs ? `${S.ref}（${S.el}）有 ${e.unpaired} 个单电子、${e.lonePairs} 对孤对电子，从它出发的成对箭头需要 ${needPairs} 对孤对电子`
           : ok ? `${S.ref}（${S.el}）有 ${e.nonbonding} 个非键电子`
             : e.nonbonding >= one ? `${S.ref}（${S.el}）只有 ${e.nonbonding} 个非键电子，但从它出发的箭头要拿走 ${need} 个`
               : `${S.ref}（${S.el}）没有可给出的${p.kind === 'single' ? '单电子' : '孤对电子'}`;
@@ -4688,16 +4846,7 @@ function verifyFrame(spec, f, fi, opts, add, prev) {
     out.arrowInfo = arrows.map(p => ({ kind: p.kind, bad: !!p.bad, resolved: !p.unresolved, effect: p.effect || null }));
     out.mols = mols;
   }
-  // 5. 不画但参与守恒的物种
-  out.hiddenMols = [];
-  asList(f.hidden).forEach((h, k) => {
-    try {
-      const m = toMol(molOf(h));
-      out.hiddenMols.push(m);
-      out.hidden.push({ label: (h && h.label) || '', display: analyze(m).display });
-    } catch (e) { add(`隐藏物种 ${k + 1}`, false, e.message, 'error', fi); out.hiddenBroken = true; }
-  });
-  // 6. 绘图（与核验结论无关，但画不出来 / 坐标非有限也算错误）
+  // 5. 绘图（与核验结论无关，但画不出来 / 坐标非有限也算错误）
   if (!parsed) { out.error = '有物种无法解析，本帧未绘制'; return out; }
   const L = f.bondLength || spec.bondLength || opts.bondLength || 38;
   const problem = f.species.map(drawProblem).find(Boolean) || (finite(L) && +L > 0 ? null : `bondLength 应为正数，收到 ${JSON.stringify(L)}`);
@@ -4716,9 +4865,9 @@ function verifyFrame(spec, f, fi, opts, add, prev) {
   return out;
 }
 
-// 一帧里带映射号的原子：映射号 → { el, nb, bo（含氢的键级和）, h, bonds: 映射号 → 键级 }
+// 守恒式一侧的全部映射原子：映射号 → { el, label（含同位素）, nb, bo（含氢的键级和）, h, bonds: 映射号 → 键级 }
 // 金属的 nb = 族数 − 形式电荷 − 键级和（族数未知时按 0 算），只用来求两帧之差
-function atomTable(mols) {
+function atomTable(mols, onDuplicate) {
   const t = new Map();
   for (const mol of mols) mol.atoms.forEach((a, i) => {
     if (a.map == null) return;
@@ -4727,7 +4876,9 @@ function atomTable(mols) {
       const j = b.a === i ? b.b : b.b === i ? b.a : -1;
       if (j >= 0 && mol.atoms[j].map != null) bonds.set(mol.atoms[j].map, b.order);
     }
-    t.set(a.map, { el: a.el, metal: !!e.metal, nb: e.metal ? (e.group ?? 0) - a.charge - e.bondOrder : e.nonbonding, bo: e.bondOrder, h: a.h || 0, bonds });
+    if (t.has(a.map)) onDuplicate(a.map);
+    const label = a.isotope == null ? a.el : a.isotope + a.el;
+    t.set(a.map, { el: a.el, label, metal: !!e.metal, nb: e.metal ? (e.group ?? 0) - a.charge - e.bondOrder : e.nonbonding, bo: e.bondOrder, h: a.h || 0, bonds });
   });
   return t;
 }
@@ -4737,7 +4888,7 @@ function atomTable(mols) {
 function ledger(ta, tb, effects, singles = false) {
   const half = halfBonds(effects);
   if (half.length) return { bad: half, good: [], moved: [], unknown: 0, half: true }; // 推不出下一帧，别的不再比
-  const both = m => ta.has(m) && tb.has(m) && ta.get(m).el === tb.get(m).el;
+  const both = m => ta.has(m) && tb.has(m) && ta.get(m).label === tb.get(m).label;
   const predB = new Map(), predN = new Map(), hetero = [];
   let unknown = 0;
   for (const eff of effects) {
@@ -4801,7 +4952,7 @@ function stepCoverage(from, to) {
 }
 const captionNote = f => (f.caption ? `；本帧说明：${String(f.caption).replace(/\s+/g, ' ').slice(0, 160)}` : '；caption 里没有说明理由');
 
-function verifyStep(spec, frames, i, add) {
+function verifyStep(spec, frames, i, add, identities) {
   const A = frames[i], B = frames[i + 1], fA = spec.frames[i], fB = spec.frames[i + 1], cover = stepCoverage(i + 1, i + 2);
   if (!A.mols || !B.mols) { cover.skip('parse_error', ...COVERAGE); return cover; }
   let enter = [], exit = [], conserved = false;
@@ -4809,7 +4960,11 @@ function verifyStep(spec, frames, i, add) {
   else {
     const name = `第 ${i + 1} → ${i + 2} 帧守恒`;
     try {
-      [enter, exit] = [fB.enter, fB.exit].map(l => asList(l).map(x => toMol(molOf(x))));
+      [enter, exit] = ['enter', 'exit'].map(role => asList(fB[role]).map((x, k) => {
+        const mol = toMol(molOf(x));
+        checkAuxiliary(checkAtoms(mol).issues, `${role} 物种 ${k + 1}`, i + 1, add);
+        return mol;
+      }));
       const bal = checkBalance([...A.mols, ...A.hiddenMols, ...enter], [...B.mols, ...B.hiddenMols, ...exit]);
       const errs = bal.issues.filter(x => x.level === 'error');
       conserved = !errs.length;
@@ -4818,10 +4973,28 @@ function verifyStep(spec, frames, i, add) {
       else { cover.skip('conserve_false', 'conservation'); add(name, false, `没有核对：第 ${i + 2} 帧写了 conserve: false。实际相差：${text}${captionNote(fB)}`, 'skipped', i + 1, 'conserve_false'); }
     } catch (e) { cover.skip('hidden_error', 'conservation', 'unmapped'); add(name, false, `enter / exit 里有物种无法解析：${e.message}`, 'error', i + 1); }
   }
-  const ta = atomTable(A.mols), tb = atomTable(B.mols);
-  for (const [m, x] of ta) if (tb.has(m) && tb.get(m).el !== x.el) add(`映射号 ${m}`, false, `第 ${i + 1} 帧是 ${x.el}，第 ${i + 2} 帧变成 ${tb.get(m).el}`, 'error', i + 1);
+  // 与守恒式使用同一批原子，否则把同种元素的两个产物藏起来就能互换电荷。
+  // 允许中途省略映射号，但再次使用同一编号时，必须仍指向同一元素及同位素。
+  let duplicate = A.dupMaps || B.dupMaps;
+  function side(frame, extra, role) {
+    return atomTable([...frame.mols, ...frame.hiddenMols, ...extra], m => {
+      if (!frame.dupMaps) add(`第 ${i + 2} 帧 ${role} 映射号`, false, `计入 ${role} 后映射号 ${m} 重复`, 'error', i + 1);
+      duplicate = true;
+    });
+  }
+  const ta = side(A, enter, 'enter'), tb = side(B, exit, 'exit');
   const name = `第 ${i + 1} → ${i + 2} 帧弯箭头电子账`, info = A.arrowInfo || [], off = fA.checkArrows === false;
-  if (A.dupMaps || B.dupMaps) { cover.skip('duplicate_maps', 'arrowBonds', 'arrowElectrons', 'unmapped'); return cover; }
+  if (duplicate) { cover.skip('duplicate_maps', 'arrowBonds', 'arrowElectrons', 'unmapped'); return cover; }
+  for (const [table, fi, extra, role] of [[ta, i, enter, 'enter'], [tb, i + 1, exit, 'exit']]) {
+    // enter 记在守恒式左侧，但它与 exit 都声明在后一帧。
+    const extraMaps = new Set(extra.flatMap(mol => mol.atoms.map(a => a.map)));
+    for (const [m, { label }] of table) {
+      const prev = identities.get(m), aux = extraMaps.has(m);
+      const where = aux ? `第 ${i + 2} 帧 ${role}` : `第 ${fi + 1} 帧`;
+      if (prev && prev.label !== label) add(`映射号 ${m}`, false, `${prev.where}是 ${prev.label}，${where}变成 ${label}；同一映射号不能改变元素或同位素标记`, 'error', aux ? i + 1 : fi, 'map_identity');
+      identities.set(m, { where, label });
+    }
+  }
   if (info.some(x => x.bad)) { cover.skip('arrow_error', 'arrowBonds', 'arrowElectrons', 'unmapped'); return cover; } // 箭头本身有错，上面已逐根报过
   const singles = info.some(x => x.kind === 'single'), effects = info.map(x => x.effect), r = ledger(ta, tb, effects, singles);
   // 没有编号的部分：conserved 才比（不守恒时片段必然对不上，上面已经报过）
@@ -4830,7 +5003,7 @@ function verifyStep(spec, frames, i, add) {
     const named = (f, mols) => f.species.map((s, k) => ({ mol: mols[k], name: `物种 ${s.id}` })), extra = (mols, n) => mols.map(mol => ({ mol, name: n }));
     const predicted = applyEffects(mergeMols([...named(fA, A.mols), ...extra(A.hiddenMols, '未画出的物种'), ...extra(enter, 'enter')]), effects);
     const actual = mergeMols([...named(fB, B.mols), ...extra(B.hiddenMols, '未画出的物种'), ...extra(exit, 'exit')]);
-    if (predicted) rest = compareRest(predicted, actual, new Set([...ta.keys()].filter(m => tb.has(m) && tb.get(m).el === ta.get(m).el)), r.unknown > 0);
+    if (predicted) rest = compareRest(predicted, actual, new Set([...ta.keys()].filter(m => tb.get(m)?.label === ta.get(m).label)), r.unknown > 0);
   } else cover.skip(cover.c.conservation === 'skipped' ? 'conserve_false' : 'not_conserved', 'unmapped');
   if (off) {
     // 什么都没变、也没画箭头（如只换了构象）：其实已经比过，没有东西可跳过
@@ -4886,8 +5059,8 @@ function verifyMechanism(spec, opts = {}) {
   }
   const frames = [];
   spec.frames.forEach((f, fi) => frames.push(verifyFrame(spec, f, fi, opts, add, frames[fi - 1])));
-  const covers = [];
-  for (let i = 0; i + 1 < frames.length; i++) covers.push(verifyStep(spec, frames, i, add));
+  const covers = [], identities = new Map();
+  for (let i = 0; i + 1 < frames.length; i++) covers.push(verifyStep(spec, frames, i, add, identities));
   const last = frames.length - 1;
   if (asList(spec.frames[last].arrows).length || (!last && !frames[0].mols)) covers.push(verifyLastArrows(spec, frames[last], last, add));
   frames.forEach(f => { for (const k of ['mols', 'hiddenMols', 'arrowInfo', 'dupMaps', 'hiddenBroken', 'radicals', 'uncountedMetal']) delete f[k]; });
@@ -5224,6 +5397,7 @@ function externalResources(html) {
 
   var RXEX=[
     ['Fischer 酯化','CC(=O)O.OCC>>CC(=O)OCC.O'],
+    ['SN2 · 原子映射','[CH3:1][Br:2].[OH-:3]>>[CH3:1][OH:3].[Br-:2]'],
     ['¹⁸O 示踪酯化','CC(=O)[18OH].OCC>>CC(=O)OCC.[18OH2]'],
     ['羟醛缩合','CC=O.CC=O>>CC=CC=O.O'],
     ['Diels–Alder [4+2]','C=CC=C.C=CC=O>>O=CC1CC=CCC1'],
@@ -5251,6 +5425,35 @@ function externalResources(html) {
   if(rxex&&rxex.appendChild){
     RXEX.forEach(function(e){var b=document.createElement('button');b.type='button';b.textContent=e[0];b.onclick=function(){$('rx').value=e[1];runRx()};rxex.appendChild(b)});
   }
+  function centerPanel(c){
+    if(c.status==='unmapped')return '<p class="rx-center muted">'+(c.reason==='no_shared_maps'
+      ?'两侧没有可匹配的映射号。请给同一原子使用相同编号。'
+      :'选择「SN2 · 原子映射」示例，查看反应中心的净变化。')+'</p>';
+    if(c.status==='invalid')return '<p class="rx-center err">无法比较反应中心。请核对价键和映射号，确保编号在每侧唯一且对应相同元素和同位素。</p>';
+    var rows=[],notes=[],kinds={formed:'成键',broken:'断键',order:'键级变化'};
+    if(c.status==='partial')notes.push(c.reason==='not_conserved'
+      ?'反应式不守恒，净变化仅供参考。':'映射不完整，只能比较两侧匹配的原子，可能遗漏变化。');
+    if(c.missingLeft.length)notes.push('反应物缺少映射号 '+c.missingLeft.join('、')+'。');
+    if(c.missingRight.length)notes.push('产物缺少映射号 '+c.missingRight.join('、')+'。');
+    function row(name,text){rows.push('<tr><th scope="row">'+esc(name)+'</th><td>'+esc(text)+'</td></tr>')}
+    c.bonds.forEach(function(b){
+      var name=b.maps.map(function(m,i){return b.elements[i]+m}).join('–');
+      row(name,kinds[b.kind]+' '+b.before+' → '+b.after);
+    });
+    var props={charge:'形式电荷',h:'附带氢数',nonbonding:'非键电子',unpaired:'未配对电子'};
+    function value(n){return n==null?'未知':String(n)}
+    c.atoms.forEach(function(a){
+      var changes=Object.keys(props).filter(function(k){return a.before[k]!==a.after[k]})
+        .map(function(k){return props[k]+' '+value(a.before[k])+' → '+value(a.after[k])});
+      if(changes.length)row(a.el+a.map,changes.join(' · '));
+    });
+    if(!rows.length&&c.matched)notes.push('匹配范围内未检测到净变化。');
+    if(c.ignoredKekuleBonds)notes.push('已忽略芳环等价画法中的 '+c.ignoredKekuleBonds+' 处键级差异。');
+    if(c.atoms.some(function(a){return a.before.h!==a.after.h}))notes.push('附带氢数包括隐含氢和方括号内的氢计数，不含单独列出的氢原子。');
+    notes.push('净变化不能证明反应机理或立体化学。');
+    return '<section class="rx-center"><h3>反应中心 · 净变化<span class="muted">匹配 '+esc(c.matched)+' 个原子</span></h3>'+
+      (rows.length?'<table aria-label="原子与键的净变化">'+rows.join('')+'</table>':'')+'<p class="muted">'+esc(notes.join(' '))+'</p></section>';
+  }
   function runRx(){
     $('family').hidden=true;
     try{
@@ -5260,12 +5463,12 @@ function externalResources(html) {
       try{
         var p=parseReaction(raw);
         if(p.left&&p.right){
-          var sL=renderMolecule(p.left,{bondLength:28});
-          var sR=renderMolecule(p.right,{bondLength:28});
+          var sL=renderReactionSide(p.left,r.center);
+          var sR=renderReactionSide(p.right,r.center);
           vis='<div class="rx-vis"><div>'+sL+'</div><div class="rx-arrow">→</div><div>'+sR+'</div></div>';
         }
       }catch(e2){}
-      $('rxo').innerHTML='<ul class="is"><li class="'+(r.balanced?'pass':'error')+'">'+(r.balanced?'守恒':'不守恒')+'：左 '+esc(r.left.formula)+'（电荷 '+r.left.charge+'，电子 '+r.left.electrons+'） → 右 '+esc(r.right.formula)+'（电荷 '+r.right.charge+'，电子 '+r.right.electrons+'）</li>'+r.issues.map(function(x){return '<li class="'+x.level+'">'+esc(x.msg)+'</li>'}).join('')+'</ul>'+vis;
+      $('rxo').innerHTML='<ul class="is"><li class="'+(r.balanced?'pass':'error')+'">'+(r.balanced?'守恒':'不守恒')+'：左 '+esc(r.left.formula)+'（电荷 '+r.left.charge+'，电子 '+r.left.electrons+'） → 右 '+esc(r.right.formula)+'（电荷 '+r.right.charge+'，电子 '+r.right.electrons+'）</li>'+r.issues.map(function(x){return '<li class="'+x.level+'">'+esc(x.msg)+'</li>'}).join('')+'</ul>'+vis+centerPanel(r.center);
       try{
         var pred=classifyReaction(raw,model),family=families[pred.label||pred.reason];
         $('family-name').textContent='离线分类 · '+family[0];

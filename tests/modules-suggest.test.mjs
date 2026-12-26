@@ -18,6 +18,22 @@ const norm = a => {
 const set = arrows => arrows.map(norm).sort().join(' | ');
 const step = rxn => { const d = draftMechanism(rxn); return { ...d.steps[0], ok: d.verify.ok, summary: d.verify.summary }; };
 
+test('不能用旁观离子的映射号掩盖未编号反应或同位素错配', () => {
+  for (const [a, b, reason] of [
+    ['[Na+:1].CBr.[OH-]', '[Na+:1].CO.[Br-]', 'unmapped'],
+    ['[Na+:1].CCO', '[Na+:1].COC', 'unmapped'],
+    ['[Na+:1].CCO', '[Na+:1].CC', 'not_conserved'],
+    ['[Na+:1].CCO', 'OCC.[Na+:1]', 'no_change'],
+    ['[CH3:1]CO', '[CH2:1](C)O', 'unmapped'],
+  ]) {
+    const s = suggestArrows(a, b);
+    assert.deepEqual([s.reason, s.ok, step(a + '>>' + b).status], [reason, reason === 'no_change', reason]);
+  }
+  const pair = ['[13CH4:1].[CH4:2]', '[CH4:1].[13CH4:2]'];
+  for (const f of [frameDelta, suggestArrows]) assert.throws(() => f(...pair), /同位素/);
+  assert.throws(() => draftMechanism(pair.join('>>')), /同位素/);
+});
+
 test('全部专题：去掉箭头再推回来，绝大多数与原稿相同，推出的都能通过核验', t => {
   let steps = 0, same = 0, listed = 0, refused = 0;
   for (const [id, spec] of topics) for (let i = 0; i + 1 < spec.frames.length; i++) {

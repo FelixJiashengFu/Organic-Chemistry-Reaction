@@ -39,8 +39,11 @@ from ._paths import ochem_script
 
 __all__ = [
     "ArrowSuggestion",
+    "AtomChange",
+    "AtomState",
     "Balance",
     "Balanced",
+    "BondChange",
     "ChemInputError",
     "Classification",
     "Draft",
@@ -48,6 +51,7 @@ __all__ = [
     "EngineError",
     "EngineTimeoutError",
     "Molecule",
+    "ReactionCenter",
     "Verification",
     "VerificationError",
     "analyze",
@@ -57,6 +61,7 @@ __all__ = [
     "classify",
     "draft",
     "page",
+    "reaction_center",
     "render",
     "suggest_arrows",
     "to_cdxml",
@@ -352,6 +357,71 @@ class Molecule:
 
 
 @dataclass(frozen=True)
+class AtomState:
+    """H excludes separately drawn hydrogen atoms. Unknown metal counts are None."""
+
+    charge: int
+    h: int
+    nonbonding: Optional[int]
+    unpaired: Optional[int]
+
+
+@dataclass(frozen=True)
+class AtomChange:
+    """A mapped atom's local state before and after the reaction."""
+
+    map: int
+    el: str
+    isotope: Optional[int]
+    before: AtomState
+    after: AtomState
+
+
+@dataclass(frozen=True)
+class BondChange:
+    """Before and after are bond orders. Zero means the bond is absent."""
+
+    maps: Tuple[int, int]
+    elements: Tuple[str, str]
+    kind: Literal["formed", "broken", "order"]
+    before: int
+    after: int
+
+
+@dataclass(frozen=True)
+class ReactionCenter:
+    """Net changes at supplied maps. An empty partial result does not rule out changes.
+
+    The maps tuple includes every changed bond endpoint, even when the atom's local
+    electron count is unchanged. The atoms tuple lists only changed local states.
+    This comparison does not assign atom maps, determine stereo or infer pathways.
+    """
+
+    status: Literal["complete", "partial", "unmapped", "invalid"]
+    reason: str
+    matched: int
+    maps: Tuple[int, ...]
+    missing_left: Tuple[int, ...]
+    missing_right: Tuple[int, ...]
+    bonds: Tuple[BondChange, ...]
+    atoms: Tuple[AtomChange, ...]
+    ignored_kekule_bonds: int
+    raw: Mapping[str, Any] = _raw()
+
+    @classmethod
+    def _decode(cls, data: Mapping[str, Any]) -> ReactionCenter:
+        return cls(
+            data["status"], data["reason"], data["matched"], tuple(data["maps"]),
+            tuple(data["missingLeft"]), tuple(data["missingRight"]),
+            tuple(BondChange(tuple(b["maps"]), tuple(b["elements"]), b["kind"], b["before"], b["after"])
+                  for b in data["bonds"]),
+            tuple(AtomChange(a["map"], a["el"], a.get("isotope"), AtomState(**a["before"]), AtomState(**a["after"]))
+                  for a in data["atoms"]),
+            data["ignoredKekuleBonds"], data,
+        )
+
+
+@dataclass(frozen=True)
 class Balance:
     """Result of :func:`check`. ``difference`` is products minus reactants, per element."""
 
@@ -360,6 +430,11 @@ class Balance:
     issues: Tuple[str, ...]
     difference: Mapping[str, int] = field(hash=False)
     raw: Mapping[str, Any] = _raw()
+
+    @property
+    def center(self) -> ReactionCenter:
+        """The atom-map comparison from the same check, without another engine call."""
+        return ReactionCenter._decode(self.raw["center"])
 
 
 @dataclass(frozen=True)
@@ -552,6 +627,15 @@ def check(reaction: str, *, engine: Optional[Engine] = None) -> Balance:
     return Balance(reaction, raw["balanced"], _messages(raw["issues"]), raw["difference"], raw)
 
 
+def reaction_center(reaction: str, *, engine: Optional[Engine] = None) -> ReactionCenter:
+    """Return net bond and atom changes for a reaction with atom-map numbers.
+
+    >>> reaction_center("[CH3:1][Br:2].[OH-:3]>>[CH3:1][OH:3].[Br-:2]").maps  # doctest: +SKIP
+    (1, 2, 3)
+    """
+    return check(reaction, engine=engine).center
+
+
 def balance(
     reaction: str, *, medium: Optional[Literal["acid", "base"]] = None, extra: bool = True,
     engine: Optional[Engine] = None,
@@ -569,7 +653,7 @@ def balance(
 
 
 def classify(reaction: str, *, engine: Optional[Engine] = None) -> Classification:
-    """Name the reaction family with the offline model (12 teaching families)."""
+    """Name the reaction family with the offline model (20 teaching families)."""
     raw = _call(engine, "classify", reaction=reaction)
     candidates = tuple((c["label"], float(c["score"])) for c in raw["candidates"])
     return Classification(reaction, raw["label"], raw["reason"], candidates, raw)

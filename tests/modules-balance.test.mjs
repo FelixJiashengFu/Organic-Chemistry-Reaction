@@ -118,6 +118,74 @@ test('系数不唯一时不替用户挑，给出例子', () => {
   assert.equal(balanceReaction('OO.[O-][Mn](=O)(=O)=O>>O=[Mn]=O.O=O', { medium: 'base' }).status, 'not_unique');
 });
 
+test('有多个线性无关的守恒向量，不一定能把每种产物都放在右边', () => {
+  for (const rxn of [
+    'C.CC.CCC>>O=C=O.O',       // 缺氧源
+    'C.CC>>C=C.C#C',           // 元素都在，但反应物的 H/C 均比产物高
+    'CCO.CC(O)C.O=O>>CC=O.CC(C)=O.O.[Na+]',
+  ]) {
+    const r = balanceReaction(rxn, { extra: false });
+    assert.deepEqual([r.status, r.solutions, r.examples], ['impossible', [], undefined], rxn);
+  }
+  // N₂ 和 NH₃ 的系数必须同为零，剩下的乙醇燃烧只有一组比例。
+  const r = balanceReaction('N#N.N.CCO.O=O>>O=C=O.O');
+  assert.equal(r.status, 'balanced');
+  assert.equal(r.solutions[0].equation, 'C2H6O + 3 O2 → 2 CO2 + 3 H2O');
+  assert.deepEqual(r.solutions[0].spectators.map(s => s.smiles), ['N#N', 'N']);
+  assertBalanced(r, '忽略被迫取零的物种');
+});
+
+test('多解示例覆盖全部可用的反应物，含高维零空间、旁观者和同位素', () => {
+  for (const [rxn, dim, used] of [
+    ['C.CC.CCC.O=O>>O=C=O.O', 3, 4],
+    ['C.CC.CCC.CCCC.CCCCC.O=O.[Na+]>>O=C=O.O', 5, 6],
+    ['[13CH4].C.CC.O=O>>O=[13C]=O.O=C=O.O', 3, 4],
+  ]) {
+    const r = balanceReaction(rxn);
+    assert.deepEqual([r.status, r.nullity, r.solutions], ['not_unique', dim, []], rxn);
+    assert.ok(new Set(r.examples.map(s => s.equation)).size >= 2, rxn);
+    for (const s of r.examples) {
+      assert.equal(s.left.length, used, rxn);
+      assert.deepEqual(residue(s), [], s.equation);
+      assert.ok([...s.left, ...s.right].every(x => Number.isSafeInteger(x.n) && x.n > 0));
+    }
+  }
+  for (const medium of [null, 'acid', 'base']) {
+    const lost = balanceReaction('[13CH4].C.CC.CCC.O=O>>O=C=O.O', { medium });
+    assert.equal(lost.status, 'impossible');
+    assert.match(lost.detail, /\[13C\] 只出现在反应物里/);
+    const gained = balanceReaction('C.CC.CCC.O=O>>O=C=O.O.[2H]O', { medium });
+    assert.equal(gained.status, 'impossible');
+    assert.match(gained.detail, /\[2H\] 只出现在产物里/);
+  }
+});
+
+test('介质不能取代全部底物，多组可行半反应逐个标明电子', () => {
+  for (const medium of ['acid', 'base']) {
+    for (const rxn of ['CCO>>O.O=O', 'CCO>>O.O=O.OO']) {
+      assert.equal(balanceReaction(rxn, { medium }).status, 'impossible', rxn);
+    }
+    const r = balanceReaction('[Fe+2].[Sn+2]>>[Fe+3].[Sn+4]', { medium });
+    assert.equal(r.status, 'not_unique');
+    assert.ok(r.examples.length >= 2);
+    for (const s of r.examples) {
+      assert.deepEqual([s.halfReaction, s.reactionSmiles, residue(s)], [true, null, []], s.equation);
+      assert.ok(s.right.some(x => x.smiles === 'e-' && x.added));
+    }
+  }
+  assert.deepEqual(equations('O>>O=O', { medium: 'base' }), ['4 HO−* → O2 + 2 H2O* + 4 e−*']);
+  assert.deepEqual(equations('O=O>>O', { medium: 'acid' }), ['O2 + 4 H+* + 4 e−* → 2 H2O']);
+});
+
+test('补全式约去公因数，已配平的输入仍保留原始份数', () => {
+  const r = balanceReaction('CC(=O)O.CCO.CC(=O)O.CCO>>CC(=O)OCC.CC(=O)OCC');
+  assertBalanced(r, '重复输入的酯化');
+  assert.equal(r.solutions[0].equation, 'C2H4O2 + C2H6O → C4H8O2 + H2O*');
+  assert.equal(new Set(r.solutions.map(s => s.equation)).size, r.solutions.length);
+  const given = balanceReaction('[H][H].[H][H].[H][H].[H][H].O=O.O=O>>O.O.O.O');
+  assert.deepEqual([given.status, given.solutions[0].equation], ['already_balanced', '4 H2 + 2 O2 → 4 H2O']);
+});
+
 test('同一物种的不同写法算一个：SMILES 次序、凯库勒式、映射号、显式氢、立体标记', () => {
   assert.equal(equations('CCO.OCC.CC(=O)O>>CC(=O)OCC.O')[0], 'C2H6O + C2H4O2 → C4H8O2 + H2O');
   assert.deepEqual(balanceReaction('Cc1ccccc1C.[H][H].BrBr>>CC1=C(C)C=CC=C1.Br').solutions[0].spectators.map(x => x.formula), ['C8H10'], '两侧是同一个邻二甲苯（凯库勒式的两种画法），净变化为 0');
@@ -147,6 +215,7 @@ test('输入校验：报 ChemError，不猜', () => {
   for (const [args, re] of [
     [['CCO'], /反应物>>产物/], [['CCO>>'], /产物一侧是空的/], [['>>CCO'], /反应物一侧是空的/], [[''], /需要反应 SMILES/], [[null], /需要反应 SMILES/], [['CCO..C>>C'], /空的物种/],
     [['CC(>>C'], /反应物 “CC\(”/], [['C>>C', { medium: 'neutral' }], /medium 只能是/], [['C>>C', { extra: 'no' }], /extra 应为/], [['C>>C', { maxExtra: 9 }], /maxExtra 只能是/],
+    [['[CH9007199254740995]>>C'], /安全整数/], [['C>>[C+100000000000000000000]'], /安全整数/],
     [[`${Array.from({ length: 25 }, (_, i) => 'C'.repeat(i + 1)).join('.')}>>N`], /最多 24 种/], [[`${'C'.repeat(20001)}>>C`], /超过 20000/],
   ]) assert.throws(() => balanceReaction(...args), e => e instanceof ChemError && re.test(e.message), JSON.stringify(args).slice(0, 80));
 });

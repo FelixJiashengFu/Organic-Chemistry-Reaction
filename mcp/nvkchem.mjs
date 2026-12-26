@@ -43,7 +43,7 @@ function drawing(sc) {
     const idx = a.m === b.m ? a.m.bonds.findIndex(({ a: x, b: y }) =>
       (a.A.i === x && b.A.i === y) || (a.A.i === y && b.A.i === x)) : -1;
     if (idx >= 0) return { ...atom(ref[0]), kind: 'bond', index: idx };
-    // 两个单电子在新键处汇合。NVKChem 要求锚点已存在，因此引用对端原子，保留曲线的实际交点。
+    // NVKChem 要求锚点已存在，引用对端原子，曲线仍停在新键中点的各自一侧。
     if (!isSource && curve.kind === 'single') {
       const source = [curve.from].flat().map(r => sc.resolve(r).A);
       if (source.includes(a.A) !== source.includes(b.A)) return atom(source.includes(a.A) ? ref[1] : ref[0]);
@@ -60,6 +60,7 @@ function drawing(sc) {
     arrows: curves.map(g => ({
       source: anchor(g.from, g, true), target: anchor(g.to, g, false),
       kind: g.kind === 'single' ? 'fishhook' : 'full', curve: [g.p0, g.c, g.p2],
+      half: g.half, transfer: g.transfer,
     })),
   };
 }

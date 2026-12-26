@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="有机化学图解：反应机理与合成路线的单文件交互页。结构式与弯箭头手绘成 SVG，分子式、元素与电荷守恒由脚本从画出的结构核验，离线可开。">
+<meta name="description" content="有机化学图解 v2.6.0。22 个反应专题、67 道中英文推电子练习。点选原子与键，核对弯箭头、键级与形式电荷，离线复习错题。">
 <title>Organic Chemistry Graph · 有机化学图解</title>
 <style>
 :root{
@@ -63,7 +63,7 @@ footer{margin-top:30px;border-top:1px solid var(--rule);padding-block:22px 44px;
 @media(max-width:680px){
   .topline{padding:20px 0;gap:16px}
   .identity svg{width:36px;height:36px}
-  .links{font-size:13px;gap:20px}
+  .links{font-size:13px;gap:6px clamp(10px,4vw,20px)}
   .links a{padding-block:4px}
   header p{font-size:15px}
   .card,.pane,.toolbar,.codebox,.tw.box{border-radius:20px}
@@ -78,6 +78,9 @@ footer{margin-top:30px;border-top:1px solid var(--rule);padding-block:22px 44px;
 .hero p{max-width:29em;line-height:1.85}
 .legend{display:flex;gap:12px 22px;flex-wrap:wrap;font-size:13px;color:var(--ink-soft);padding:0;margin:18px 0 0;list-style:none}
 .legend li{display:inline-flex;align-items:center;gap:6px}
+.try-it{display:inline-flex;align-items:center;min-height:40px;margin-top:14px;padding:6px 17px;border-radius:24px;background:linear-gradient(164deg,#0b71df,#0056c2);box-shadow:var(--shade);color:#fff;font-size:14px;font-weight:600;text-decoration:none}
+.try-it:hover{background:#004db0}
+.download-practice{display:inline-block;font-size:14px;margin:12px 0 0 12px}
 .sw{display:inline-block;width:14px;height:14px;border-radius:50%}
 .sw-p{background:var(--p-fill);border:1px solid var(--p-line)}
 .sw-t{background:var(--t-fill);border:1px solid var(--t-line)}
@@ -103,6 +106,7 @@ input::placeholder{color:var(--ink-soft)}
 .group{font-size:16px;color:var(--ink);margin:0 0 14px;display:flex;align-items:center;gap:12px;font-weight:650}
 .group::before{content:"";width:22px;height:4px;flex:none;border-radius:2px;background:linear-gradient(95deg,#0067e4,#09aeaf)}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
+.tool-cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,370px),1fr))}
 a.card{display:flex;flex-direction:column;align-items:flex-start;padding:clamp(18px,2.5vw,28px);text-decoration:none;color:inherit;transition:transform .22s,box-shadow .22s}
 a.card:hover{transform:translateY(-3px);box-shadow:inset 0 1px 1px var(--rim),0 14px 30px #0067e41e,0 0 0 1px #0067e42b}
 .tag{color:var(--accent);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
@@ -123,16 +127,18 @@ a.card p{color:var(--ink-soft);font-size:14px;margin:0 0 20px}
       <rect x="45" y="45" width="934" height="934" rx="246" fill="url(#ocg-tile)"/><path d="M57 300Q53 57 300 57H724Q936 57 963 249Q787 135 569 300T57 495Z" fill="#e2ffff" opacity=".21"/>
       <path d="M499 231 742 371 742 652 499 793 256 652 256 371Z" stroke="white" stroke-width="64"/><path d="M348 425V600M459 664l84 48M560 353l80 46M389 554Q457 381 647 487L598 489M647 487l-24-47" stroke="white" stroke-width="35"/><circle cx="742" cy="371" r="105" fill="url(#ocg-glow)" stroke="white" stroke-width="14"/>
     </svg><span>Organic Chemistry Graph<small>有机化学图解</small></span></a>
-    <nav class="links" aria-label="主导航"><a href="./index.html" aria-current="page">专题库</a><a href="./playground/index.html">结构工作台</a><a href="./mcp/index.html">MCP 工具</a></nav>
+    <nav class="links" aria-label="主导航"><a href="./index.html" aria-current="page">专题库</a><a href="./practice/index.html">推电子练习</a><a href="./playground/index.html">结构工作台</a><a href="./mcp/index.html">MCP 工具</a></nav>
   </div>
   <div class="hero">
     <div>
       <h1>看清结构，<br>读懂电子的流向。</h1>
-      <p>沿弯箭头学习 <span data-count="topics">22</span> 个反应专题，逐帧追踪原子、核对价键与电荷守恒。每个专题都能离线打开。</p>
+      <p>沿弯箭头学习 <span data-count="topics">22</span> 个反应专题，再用 67 道中英文练习自己补齐弯箭头。逐帧核对键级与形式电荷，离线也能复习错题。</p>
       <ul class="legend">
         <li><span class="sw sw-a" aria-hidden="true">↷</span>一对电子的流向</li>
         <li><span class="sw sw-p"></span><span class="sw sw-t"></span>追踪的原子</li>
       </ul>
+      <a class="try-it" href="./practice/index.html#sn2-azide-inversion">从 SN2 开始练习推电子 →</a>
+      <a class="download-practice" href="https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.6.0/Organic-Chemistry-Practice-2.6.0.html">下载离线练习页</a>
     </div>
     <a class="feature" href="./topics/diels-alder/index.html" aria-label="打开 Diels–Alder 协同环加成专题">
       <svg viewBox="0 0 422 206" fill="none" aria-hidden="true">
@@ -349,16 +355,22 @@ a.card p{color:var(--ink-soft);font-size:14px;margin:0 0 20px}
   </section>
 
   <section class="section" data-cat="tools">
-    <p class="group">08 / 工具：工作台、开源化学描述符与 MCP 服务器</p>
-    <div class="cards">
+    <p class="group">08 / 工具与推电子练习</p>
+    <div class="cards tool-cards">
+      <a class="card" data-cat="tools" data-kw="推电子练习 箭头 机理 刷题 自测 错题 复习 单电子 鱼钩箭头 arrow pushing practice fishhook" href="./practice/index.html">
+        <span class="tag">19 个专题 · 67 道双语练习 · v2.6.0</span>
+        <h2>推电子练习</h2>
+        <p>在结构式上点选原子或化学键，画出电子的去向。同一步的弯箭头可以按任意顺序完成。遇到难题可查看提示，再回到错题重练。</p>
+        <span class="open">开始练习 →</span>
+      </a>
       <a class="card" data-cat="tools" data-kw="app 桌面 独立 下载 macos mac dmg 离线 单文件 release 联网 模型 api claude openai deepseek pubchem" href="https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/latest">
-        <span class="tag">独立 App · macOS · 单文件 HTML · v2.5.0</span>
+        <span class="tag">独立 App · macOS · 单文件 HTML · v2.6.0</span>
         <h2>离线结构画布与机理核验</h2>
         <p>打开单文件 HTML 或 macOS App，直接画结构和反应式。编辑时查看分子式、守恒结果与反应类别，导出 RSK、CDXML 或 SVG。研究包另附六套可编辑案例和产物 NMR 预测。</p>
         <span class="open">前往下载 →</span>
       </a>
       <a class="card" data-cat="tools" data-kw="离线反应分类 工作流 结构式 工作台 playground smiles svg tpsa 官能团 ir pka lipinski morgan tanimoto 机理编辑器" href="./playground/index.html">
-        <span class="tag">在线工具 · 离线可用 · v2.5.0</span>
+        <span class="tag">在线工具 · 离线可用 · v2.6.0</span>
         <h2>结构式与机理工作台 · 离线反应分类与工作流导出</h2>
         <p>骨架式 SVG 渲染与导出、分子式 / 不饱和度 / Ertl TPSA、30+ 官能团识别、教学参考 IR 与 pKa、Lipinski 五规则、双分子 Morgan Tanimoto 相似度，以及网页版机理核验与单文件 HTML 导出。</p>
         <span class="open">打开工作台 →</span>
@@ -384,8 +396,8 @@ a.card p{color:var(--ink-soft);font-size:14px;margin:0 0 20px}
     </div>
   </section>
 
-  <p class="count" id="count" role="status">当前收录 <span data-count="topics">22</span> 个已核验专题 · <span data-count="tools">3</span> 项工具 · <span data-count="courses">1</span> 门课程</p>
-  <div class="note">专题与工作台可离线打开。公共数据库查询与外部参考链接需要网络。</div>
+  <p class="count" id="count" role="status">当前收录 <span data-count="topics">22</span> 个已核验专题 · <span data-count="tools">4</span> 项工具 · <span data-count="courses">1</span> 门课程</p>
+  <div class="note">专题、推电子练习与工作台可离线打开。公共数据库查询与外部参考链接需要网络。</div>
 </main>
 
 <footer><div class="wrap">Organic Chemistry Graph · 持续添加独立专题 · 机理引擎同时提供 Agent Skill 与 MCP 服务器</div></footer>

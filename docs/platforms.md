@@ -280,7 +280,7 @@ claude.ai、ChatGPT、Dify 等的连接器从它们自己的服务器发请求�
 | `render_structure` | SMILES → 骨架式 SVG（追踪圈、孤对、⊕/⊖） |
 | `check_reaction` | 反应 SMILES 的元素 / 电荷 / 电子 / 映射号守恒 |
 | `balance_reaction` | 反应配平：求系数，缺小分子时给出建议，可按酸 / 碱介质配氧化还原半反应 |
-| `classify_reaction` | 12 类离线教学模型、相似样例和拒判原因 |
+| `classify_reaction` | 20 类离线教学模型、相似样例和拒判原因 |
 | `research_reaction` | 仅 stdio。RDKit 结构、键变化和构型复核，可选 Chython 自动映射与 ReShiki NMR 预测 |
 | `check_stereochemistry` | RDKit 比较映射中心与双键立体化学 |
 | `export_cdxml` | 从分子或逐帧机理导出可编辑 ChemDraw 文件 |

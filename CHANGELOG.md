@@ -1,5 +1,12 @@
 # Changelog · 更新说明
 
+## 2.6.0 · 2026-12-26
+
+- 新增中英文离线推电子练习。19 个专题提供 67 道练习、143 根参考箭头，支持逐根查看、键级与形式电荷对照、提示和本地错题复习。入口在专题库、工作台和独立 App。
+- 补齐 4 个专题的英文规格。修正羟醛缩合、烯烃加 HBr 和 Diels–Alder 讲解中的电子总数，调整 SN2 中叠氮根的朝向。NVKChem 现在保留鱼钩方向，仅在单电子转移时使用虚线。
+- Added offline arrow practice in English and Chinese with 67 exercises, 143 reference arrows, per-arrow explanations and local review. The library, playground and app link to the trainer.
+- Completed four English topic specifications, corrected three electron totals and reoriented the SN2 donor. NVKChem now preserves fishhook orientation and reserves dashed arrows for explicit single-electron transfer.
+
 ## 2.5.0 · 2026-12-24
 
 ### 中文

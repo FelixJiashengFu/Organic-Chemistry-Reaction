@@ -1,6 +1,6 @@
 """Render OCG's already checked and positioned frames via NVKChem, over JSON stdio."""
 
-from dataclasses import replace
+from dataclasses import dataclass, replace
 import json
 import math
 import sys
@@ -85,19 +85,30 @@ class PositionedScene(nvk.Scene):
         return nvk.BBox.merge([super().bounding_box(), *self.label_boxes])
 
 
+@dataclass
+class PositionedArrow(RenderedCurvedArrow):
+    half: str | None
+    transfer: bool
+
+
 class OCGBackend(nvk.SVGBackend):
-    """Preserve OCG's dashed e⁻ convention for single-electron transfers."""
+    """Match OCG's half-head geometry. Only an explicit SET has a dashed shaft."""
 
     def _render_curved_arrow(self, rca):
         if rca.arrow.arrow_type != "fishhook":
             return super()._render_curved_arrow(rca)
-        p = rca.curve.p0
-        marker = self._ensure_marker("curved-full", rca.color)
+        marker = f"md-fishhook-{rca.half}-{self._color_key(rca.color)}"
+        color = escape(rca.color)
+        wing = 0.4 if rca.half == "left" else 9.6
+        self._markers[marker] = (
+            f'<marker id="{marker}" viewBox="0 0 9 10" refX="9" refY="5" '
+            f'markerWidth="9" markerHeight="10" orient="auto" markerUnits="userSpaceOnUse">'
+            f'<path d="M9,5 L0,{wing} L3.42,5 Z" fill="{color}"/></marker>'
+        )
+        dash = ' stroke-dasharray="4 3"' if rca.transfer else ''
         return [
             f'<path class="md-curved-arrow" d="{rca.curve.to_svg_path()}" fill="none" '
-            f'stroke="{rca.color}" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#{marker})"/>',
-            f'<circle cx="{p.x:.2f}" cy="{p.y:.2f}" r="5.5" fill="{rca.color}"/>',
-            self._render_text(p, "e⁻", color="#ffffff", font_size=7),
+            f'stroke="{color}" stroke-width="1.4"{dash} marker-end="url(#{marker})"/>',
         ]
 
 
@@ -143,7 +154,8 @@ def render(data):
     for a in data["arrows"]:
         arrow = nvk.CurvedArrow(nvk.AnchorRef(**a["source"]), nvk.AnchorRef(**a["target"]), a["kind"])
         curve = nvk.QuadraticBezier(*(nvk.Vec2(**p) for p in a["curve"])).to_cubic()
-        scene.curved_arrows.append(RenderedCurvedArrow(arrow, curve, theme.curved_arrow_color))
+        scene.curved_arrows.append(PositionedArrow(arrow, curve, theme.curved_arrow_color,
+                                                   a.get("half"), a.get("transfer", False)))
 
     warning = validate(scene)
     for mol in scene.molecules:

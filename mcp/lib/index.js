@@ -13,7 +13,7 @@ export {
   stereocenters, descriptors, morganFingerprint, compareMolecules,
 } from './descriptors.js';
 export { reactionFeatures, classifyReaction, REACTION_ENCODING } from './reaction.js';
-export const VERSION = '2.5.0';
+export const VERSION = '2.6.0';
 export { balanceReaction, formatEquation, toReactionSmiles, SMALL_SPECIES } from './balance.js';
 export { frameDelta, suggestArrows, suggestSteps, draftMechanism, forbiddenLoops } from './suggest.js';
 export { parseMolfile, parseSDF, parseRXN, readStructure, tidySmiles } from './molfile.js';

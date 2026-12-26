@@ -11,6 +11,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { CATS_EN, TOPICS_EN, DEMO_LABELS_EN, specInEnglish, coverInEnglish } from '../app/catalog-en.mjs';
 import { editorPayload } from './embed-reshiki.mjs';
 import { listTopics } from './topic-facts.mjs';
+import { practiceScript } from './practice-bundle.mjs';
+import { createDeck } from '../practice/model.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const lf = s => s.replace(/^﻿/, '').replace(/\r\n?/g, '\n');
@@ -44,6 +46,7 @@ const P = {
   atom: '<circle cx="6" cy="7" r="2.2"/><circle cx="18" cy="7" r="2.2"/><circle cx="12" cy="17.6" r="2.2"/><path d="M8.2 7h7.6M7.2 8.9l3.6 6.7M16.8 8.9l-3.6 6.7"/>',
   rxn: '<path d="M4 9h15l-3.5-3.5M20 15H5l3.5 3.5"/>',
   arrow: '<path d="M5 19c0-7.5 5-13 12.5-13"/><path d="m14 3 3.6 3-3 3.7"/>',
+  practice: '<circle cx="12" cy="12" r="9"/><path d="M7 14a6 6 0 0 1 10-4m-4 1 4-1-1-4"/><circle cx="7" cy="16" r="1"/>',
   info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.7v.1"/>',
   right: '<path d="M5 12h14m-5-5 5 5-5 5"/>',
   left: '<path d="M19 12H5m5-5-5 5 5 5"/>',
@@ -72,7 +75,7 @@ function logo(suffix) {
 
 // ── 专题清单（界面文字；核验数从各专题的规格或 verification.json 现算）──
 const CATS = { synth: '合成路线', subst: '取代与消除', carbonyl: '羰基化学', arom: '芳香与周环', alkene: '烯烃加成', rad: '自由基与重排' };
-const TOPICS = [
+export const TOPICS = [
   { id: 'fischer-esterification', cat: 'carbonyl', short: 'Fischer 酯化', title: 'PADPED 六步：乙酸 + 乙醇 → 乙酸乙酯', subtitle: '酸催化的加成–消除：质子化、四面体中间体、质子转移与脱水。', kind: '分步机理', coverFrame: 1, keywords: 'fischer 酯化 padped 乙酸 乙醇 乙酸乙酯 四面体中间体 酸催化 18o' },
   { id: 'birch-anisic-acid-steps', cat: 'synth', short: 'Birch 还原–烷基化', title: '羧基领路，甲氧基伪装成酮', subtitle: '邻甲氧基苯甲酸 → 2-丁基环己-2-烯酮：Birch 还原、烷基化、烯醇醚水解与脱羧。', kind: '分步机理 · 11 帧', cover: 'COc1ccccc1C(=O)O>>CCCCC1=CCCCC1=O', keywords: 'birch 还原 烷基化 邻甲氧基苯甲酸 烯醇醚 水解 脱羧 互变异构' },
   { id: 'birch-anisic-acid-animation', cat: 'synth', short: 'Birch 路线动画', title: '同一条路线，让分子自己动', subtitle: 'Birch 还原–烷基化的 2D 逐幕动画：键的断裂与生成连续插值，每一幕守恒核验。', kind: '2D 动画 · 13 幕', cover: 'CCCCC1=CCCCC1=O', coverHl: { 1: 'purple' }, keywords: 'birch 2d 动画 插值 守恒 邻甲氧基苯甲酸' },
@@ -170,6 +173,8 @@ export async function buildAppHTML({ kit = false, schemes = {} } = {}) {
   const version = pkgVersion();
   const build = new Date().toISOString().slice(0, 10);
   const topics = await topicData(L);
+  const practiceIds = new Set(createDeck(L, topics).map(entry => entry.topic.id));
+  for (const topic of topics) topic.practice = practiceIds.has(topic.id);
   const absent = listTopics(root).filter(x => !topics.some(t => t.id === x.id)).map(x => x.id);
   if (absent.length) throw new Error('topics/ 里有专题没写进 TOPICS：' + absent.join(', '));
   // 模型起草规格时读的格式说明与约定（与 Skill 同一份）
@@ -181,11 +186,11 @@ export async function buildAppHTML({ kit = false, schemes = {} } = {}) {
   const favicon = 'data:image/svg+xml,' + encodeURIComponent(read('docs/assets/logo.svg').replace(/\n\s*/g, ' '));
   let n = 0;
   let html = read('app/template.html')
-    .replace('/*__CSS__*/', () => [read('app/app.css'), read('app/glass.css')].join('\n')
+    .replace('/*__CSS__*/', () => [read('app/app.css'), read('app/glass.css'), read('practice/trainer.css')].join('\n')
       .replace(/__ART_(surface|ethanol)__/g, (_, file) => 'data:image/svg+xml;base64,' + Buffer.from(read('app/' + file + '.svg')).toString('base64')))
     .replace('__DATA__', () => scriptJSON(data))
     .replace('/*__LIB__*/', () => bundleCore().replace(/<\/script/gi, '<\\/script'))
-    .replace('/*__APP__*/', () => ['i18n', 'online', 'editor', 'app'].map(f => read(`app/${f}.js`)).join('\n').replace(/<\/script/gi, '<\\/script'))
+    .replace('/*__APP__*/', () => [practiceScript(), ...['i18n', 'online', 'editor', 'app'].map(f => read(`app/${f}.js`))].join('\n').replace(/<\/script/gi, '<\\/script'))
     .replace('__FAVICON__', () => favicon)
     .replace(/__LOGO__/g, () => logo(++n))
     .replace(/__VERSION__/g, version)

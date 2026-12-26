@@ -159,9 +159,15 @@ h2.sec small,.stage-top .tag,.stat span,.tile b,.tag,.ledger h4,table.data th{fo
 .rs-formats{gap:2px;padding:3px;border-radius:24px;background:var(--glass);box-shadow:inset 0 1px 4px #0a325420}
 .rs-formats select{border:none;border-radius:22px;background:transparent;font:550 13px var(--body)}
 .rs-viewport{border:1px solid var(--glass-edge);border-radius:22px;box-shadow:var(--rim),var(--shadow-2);background:var(--ice)}
+.view.reader{width:100%}
+.reader-bar .t span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #rs-analysis{padding-left:10px}
 #rs-note:not(:empty){background:var(--ice);border-radius:17px}
 @media(max-width:1180px){
+  .reader-bar{flex-wrap:wrap;gap:7px;padding:9px 12px}
+  .reader-bar .t{flex-basis:135px}
+  .reader-bar .btn:not(.icon-btn){padding-inline:9px;font-size:12px}
+  #rd-prev{margin-left:auto}
   .app{grid-template-columns:232px minmax(0,1fr)}
   .side{margin-left:12px;padding-left:10px;padding-right:10px}
   .brand small{font-size:10px}
@@ -220,7 +226,7 @@ h2.sec small,.stage-top .tag,.stat span,.tile b,.tag,.ledger h4,table.data th{fo
   .rs-formats select{font-size:12px;padding:0 4px;height:30px}
   .about-hero,.set-head{flex-wrap:wrap}
   .input-row,.cmp{grid-template-columns:1fr}
-  .reader-bar{overflow-x:auto}
+  .view.reader.on{height:calc(100vh - 76px);height:calc(100dvh - 76px)}
   .fig-tools{flex-wrap:wrap}
   .hero::after{inset:-10% -40% 27% 47%}
 }

@@ -93,6 +93,7 @@
   const TITLES = {
     home: () => [T('概览'), ''],
     library: () => [T('机理专题'), T('{n} 个专题', { n: DATA.topics.length })],
+    practice: () => [T('推电子练习'), ''],
     topic: () => [T('专题'), ''],
     molecule: () => [T('分子工作台'), T('SMILES · 电子账 · 描述符')],
     reaction: () => [T('反应与对比'), T('守恒 · 相似度')],
@@ -115,6 +116,11 @@
     $$('.view').forEach(v => v.classList.toggle('on', v.id === 'view-' + view));
     const navView = view === 'topic' ? 'library' : view;
     $$('.nav a').forEach(a => { a.classList.toggle('on', a.dataset.view === navView); if (a.dataset.view === navView) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    const side = $('.side'), tab = $('.nav a.on');
+    if (tab && side.scrollWidth > side.clientWidth) {
+      const x = tab.getBoundingClientRect().left - side.getBoundingClientRect().left;
+      if (x < 0 || x + tab.offsetWidth > side.clientWidth) side.scrollLeft += x - (side.clientWidth - tab.offsetWidth) / 2;
+    }
     const title = TITLES[view]();
     $('#tb-title').textContent = title[0];
     $('#tb-sub').textContent = title[1];
@@ -220,18 +226,45 @@
     filterLib();
   });
 
+  // ── 推电子练习：首次打开才建立题库，离开视图和切换语言都保留答题状态 ──
+  let practice = null;
+  onShow.practice = arg => {
+    if (relanging) return;
+    const [id, step] = arg.split('/');
+    const topicId = byId[id]?.practice ? id : undefined;
+    const frame = /^s\d+$/.test(step) ? Number(step.slice(1)) : undefined;
+    if (!practice) {
+      practice = window.OCGPractice.mount($('#practice-host'), {
+        lib: L, topics: DATA.topics, lang: I18.lang, topicId, frame,
+        openTopic: (id, i) => go('topic/' + id + '/s' + (i + 1)),
+      });
+    } else if (topicId) practice.selectTopic(topicId, frame);
+  };
+
   // ── 专题阅读 ──
-  let reading = null;
-  onShow.topic = id => {
-    const t = byId[id];
+  let reading = null, targetFrame = null;
+  function seekFrame(doc) {
+    if (!doc || targetFrame == null) return;
+    const pill = doc.querySelectorAll('.pills button')[targetFrame];
+    if (!pill) return;
+    targetFrame = null;
+    pill.click();
+    doc.querySelector('.bar')?.scrollIntoView({ block: 'start' });
+  }
+  onShow.topic = arg => {
+    const [id, step] = arg.split('/');
+    const t = Object.hasOwn(byId, id) && byId[id];
     if (!t) { go('library'); return; }
     $('#tb-title').textContent = tx(t, 'short');
     $('#tb-sub').textContent = tx(t, 'kind');
     document.title = tx(t, 'short') + ' · ' + appName();
     $('#rd-title').textContent = tx(t, 'title');
     $('#rd-meta').textContent = T('{sub} · 核验 {checks}', { sub: tx(t, 'subtitle'), checks: t.checks });
-    if (reading === id) return;
+    if (relanging) return;
+    targetFrame = /^s\d+$/.test(step) ? Number(step.slice(1)) - 1 : null;
+    if (reading === id) { seekFrame($('#rd-frame').contentDocument); return; }
     reading = id;
+    $('#rd-practice').hidden = !t.practice;
     $('#rd-cdxml').hidden = !t.cdxml;
     $('#rd-studio').hidden = !t.spec;
     $('#rd-frame').srcdoc = t.html;
@@ -240,6 +273,7 @@
     let doc;
     try { doc = $('#rd-frame').contentDocument; } catch (e) { return; }
     if (!doc) return;
+    seekFrame(doc);
     doc.addEventListener('click', e => {
       const a = e.target.closest && e.target.closest('a[href]');
       if (!a) return;
@@ -254,6 +288,12 @@
   $('#rd-html').addEventListener('click', () => { const t = byId[reading]; if (t) download(t.id + '.html', 'text/html;charset=utf-8', t.html); });
   $('#rd-cdxml').addEventListener('click', () => { const t = byId[reading]; if (t && t.cdxml) download(t.id + '.cdxml', 'chemical/x-cdxml', t.cdxml); });
   $('#rd-studio').addEventListener('click', () => go('studio/' + reading));
+  $('#rd-practice').addEventListener('click', () => {
+    const doc = $('#rd-frame').contentDocument;
+    const pills = doc ? $$('.pills button', doc) : [];
+    const n = pills.findIndex(p => p.getAttribute('aria-current') === 'step') + 1;
+    go('practice/' + reading + (n ? '/s' + n : ''));
+  });
   function stepTopic(d) {
     const ids = DATA.topics.map(t => t.id);
     const i = ids.indexOf(reading);
@@ -993,7 +1033,7 @@
 
   // ── 命令面板 ──
   const palItemsAll = () => [].concat(
-    [['home', I.home], ['library', I.hex], ['molecule', I.atom], ['reaction', I.rxn], ['studio', I.arrow], ['settings', I.globe], ['about', I.info]].map(v => ({ group: T('前往'), label: TITLES[v[0]]()[0], icon: v[1], kw: v[0], run: () => go(v[0]) })),
+    [['home', I.home], ['library', I.hex], ['practice', I.practice], ['molecule', I.atom], ['reaction', I.rxn], ['studio', I.arrow], ['settings', I.globe], ['about', I.info]].map(v => ({ group: T('前往'), label: TITLES[v[0]]()[0], icon: v[1], kw: v[0], run: () => go(v[0]) })),
     DATA.topics.map(t => ({ group: T('专题'), label: tx(t, 'title'), hint: tx(t, 'short'), icon: I.hex, kw: [t.title, t.short, t.subtitle, t.keywords, t.kind, enText(t)].join(' '), run: () => go('topic/' + t.id) })),
     ['zh', 'en', 'auto'].map(p => ({ group: T('语言'), label: I18.NAMES[p] || T('跟随系统'), hint: p === langPref ? '✓' : '', icon: I.globe, kw: 'language ' + p, run: () => setLang(p) })),
     MEX.map(e => ({ group: T('示例分子'), label: T(e[0]), hint: e[1], icon: I.atom, kw: e[0] + ' ' + e[1], run: () => { $('#m-smi').value = e[1]; $('#m-hl').value = /:\d/.test(e[1]) ? '1:purple,4:teal' : ''; molDirty = true; go('molecule'); } })),
@@ -1060,6 +1100,7 @@
     if (molShown) runMol();
     if (rxDone) { runRx(); runCmp(); }
     relangStudio();
+    practice?.setLang(I18.lang);
     renderNet();
     relanging = true; try { route(); } finally { relanging = false; }
     if (!$('#palette').hidden) { PAL = palItemsAll(); renderPalette(); }

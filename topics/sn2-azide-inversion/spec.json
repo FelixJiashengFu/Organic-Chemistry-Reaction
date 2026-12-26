@@ -17,6 +17,7 @@
         {
           "id": "az",
           "smiles": "[N-:5]=[N+:6]=[N-:7]",
+          "flipX": true,
           "label": "叠氮根 azide"
         },
         {

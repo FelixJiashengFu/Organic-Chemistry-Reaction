@@ -2,7 +2,7 @@
 // 反应两侧的元素 / 同位素标记 / 电荷 / 电子守恒与原子映射号守恒。
 import { ELEMENTS, valenceElectrons, standardValence, isotopeMass } from './elements.js';
 import { toMol, components, ChemError } from './smiles.js';
-import { inferAtomMapping, mappingInfo } from './mapping.js';
+import { inferAtomMapping, mappingInfo, MAP_ATOM_LIMIT } from './mapping.js';
 
 export function neighbors(mol, i) {
   const out = [];
@@ -469,7 +469,7 @@ function mappedChanges(left, right, L, R, balanced) {
   if (!L.valid || !R.valid) return result('invalid', 'invalid_valence');
   if (!common.length) return result('unmapped', a.size || b.size ? 'no_shared_maps' : 'no_maps');
 
-  const active = new Set(), edges = new Map();
+  const edges = new Map();
   for (const [mol, side] of [[left, 'before'], [right, 'after']]) {
     for (const edge of mol.bonds) {
       const x = mol.atoms[edge.a].map, y = mol.atoms[edge.b].map;
@@ -482,6 +482,50 @@ function mappedChanges(left, right, L, R, balanced) {
     }
   }
   const changes = [...edges.values()].filter(x => x.before !== x.after);
+  finishCenter(center, changes, a, b, common);
+  if (!balanced) return result('partial', 'not_conserved');
+  if (common.length !== left.atoms.length || common.length !== right.atoms.length) return result('partial', 'incomplete_mapping');
+  return result('complete', 'mapped');
+}
+
+// The inferred assignment is a dense permutation in input order. Reuse
+// the validated states and adjacency tables instead of parsing and checking
+// thousands of newly bracketed tokens once for every tied solution.
+// Lowercase aromatic blocks take the original replay path: map numbers can
+// affect Kekulé placement there, even when no graph edges were edited.
+function inferredChanges(left, right, L, R, graph, permutation) {
+  const n = permutation.length, inverse = new Int16Array(n).fill(-1), changes = [], common = [];
+  for (let i = 0; i < n; i++) {
+    const j = permutation[i];
+    if (inverse[j] !== -1 || graph.left.labels[i] !== graph.right.labels[j]) return { status: 'invalid' };
+    inverse[j] = i;
+    const x = left.atoms[i], y = right.atoms[j], a = L.states[i], b = R.states[j];
+    if (x.charge !== y.charge || x.h !== y.h || a.unpaired !== b.unpaired || a.lonePairs !== b.lonePairs) {
+      common.push(i + 1);
+    }
+  }
+  const pair = (x, y) => x < y ? [x + 1, y + 1] : [y + 1, x + 1];
+  for (const { a, b, order } of left.bonds) {
+    const after = graph.right.edges[permutation[a]][permutation[b]];
+    if (order !== after) changes.push({ maps: pair(a, b), before: order, after });
+  }
+  for (const { a, b, order } of right.bonds) {
+    const x = inverse[a], y = inverse[b];
+    if (!graph.left.edges[x][y]) changes.push({ maps: pair(x, y), before: 0, after: order });
+  }
+  const center = { status: 'complete', reason: 'mapped', matched: n, maps: [], missingLeft: [], missingRight: [],
+    bonds: [], atoms: [], ignoredKekuleBonds: 0 };
+  const a = { get: map => reportAtom(left.atoms[map - 1], map - 1, L.states[map - 1]) };
+  const b = { get: map => {
+    const j = permutation[map - 1];
+    return reportAtom(right.atoms[j], j, R.states[j]);
+  } };
+  finishCenter(center, changes, a, b, common);
+  return center;
+}
+
+function finishCenter(center, changes, a, b, common) {
+  const active = new Set();
   const equivalent = kekuleShifts(changes, a, b);
   center.ignoredKekuleBonds = equivalent.size;
   for (const edge of changes) {
@@ -504,10 +548,7 @@ function mappedChanges(left, right, L, R, balanced) {
       active.add(map);
     }
   }
-  center.maps = [...active].sort(numeric);
-  if (!balanced) return result('partial', 'not_conserved');
-  if (common.length !== left.atoms.length || common.length !== right.atoms.length) return result('partial', 'incomplete_mapping');
-  return result('complete', 'mapped');
+  center.maps = [...active].sort((x, y) => x - y);
 }
 
 // Ignore only a closed alternating 1↔2 cycle. A path (e.g. de-aromatization)
@@ -558,13 +599,17 @@ function explainAssignments(left, right, centers, details, truncated) {
   // Components need not coincide with dot-separated text (a ring digit
   // may span a dot). All product indices below are zero-based.
   const owner = [], position = [];
-  components(right).forEach((ids, part) => ids.forEach((id, k) => {
+  const parts = components(right);
+  parts.forEach((ids, part) => ids.forEach((id, k) => {
     owner[id] = part; position[id] = k;
   }));
-  const products = analyze(right).species.map(s => s.display);
+  const products = parts.map(part => {
+    const m = { atoms: part.map(i => right.atoms[i]) };
+    return withCharge(hill(elementCounts(m), isotopeCounts(m)), m.atoms.reduce((q, atom) => q + atom.charge, 0));
+  });
   const labels = new Set(left.atoms.filter(a => a.isotope != null).map(a => a.isotope + a.el));
   const destinations = left.atoms.map((a, i) => {
-    const indices = centers.map(c => c.mapping.pairs[i].right);
+    const indices = details.solutions.map(p => p[i]);
     const tracer = a.isotope == null && tracerMasses[a.el]?.find(mass => !labels.has(mass + a.el));
     return { map: i + 1, el: a.el, ...(a.isotope != null && { isotope: a.isotope }),
       ...(tracer && { tracer }),
@@ -613,8 +658,8 @@ export function checkReaction(rxn, { autoMap = true, explainMapping = false, pro
   if (typeof autoMap !== 'boolean') throw new ChemError('autoMap 应为布尔值');
   if (typeof explainMapping !== 'boolean') throw new ChemError('explainMapping 应为布尔值');
   if (probeIndex !== undefined && probeMap === undefined) throw new ChemError('probeIndex 需与 probeMap 一同使用。');
-  if (probeMap !== undefined && (!autoMap || !Number.isSafeInteger(probeMap) || probeMap < 1 || probeMap > 256)) {
-    throw new ChemError('probeMap 需要启用自动映射并给出 1 到 256 的整数编号。');
+  if (probeMap !== undefined && (!autoMap || !Number.isSafeInteger(probeMap) || probeMap < 1 || probeMap > MAP_ATOM_LIMIT)) {
+    throw new ChemError('probeMap 需要启用自动映射并给出 1 到 2048 的整数编号。');
   }
   if (probeIndex !== undefined && (!Number.isInteger(probeIndex) || probeIndex < 0 || probeIndex > 3)) {
     throw new ChemError('probeIndex 需要给出 0 到 3 的整数下标。');
@@ -640,18 +685,21 @@ export function checkReaction(rxn, { autoMap = true, explainMapping = false, pro
   } else if (!autoMap) mapping = mappingInfo('disabled');
   else if (!out.balanced || !left || !right) mapping = mappingInfo('unbalanced');
   else {
-    const details = explainMapping || probeMap !== undefined ? {} : null;
+    const explain = explainMapping || probeMap !== undefined;
+    const details = { explain };
     // Two disjoint rings require cycle rank >= 2 on at least one side.
     const rank = Math.max(left.bonds.length + reactants, right.bonds.length + products) - left.atoms.length;
     mapping = inferAtomMapping(left, right, r.agents, L.states, R.states, details, rank >= 2);
     if (mapping.reaction) {
-      // Reparse the materialized reaction through the normal verifier. This
-      // also makes replaying its SMILES reproduce the same aromatic placement.
-      const replay = text => checkReaction(text, { autoMap: false }).center;
-      const centers = [replay(mapping.reaction)];
-      if (details) for (const alt of mapping.alternatives) centers.push(replay(alt));
+      const replay = left.bonds.some(b => b.aromatic) || right.bonds.some(b => b.aromatic);
+      const centers = [];
+      for (let k = 0; k < (explain ? details.solutions.length : 1); k++) {
+        centers.push(replay
+          ? checkReaction(k ? mapping.alternatives[k - 1] : mapping.reaction, { autoMap: false }).center
+          : inferredChanges(left, right, L, R, details, details.solutions[k]));
+      }
       if (centers.every(c => c.status === 'complete')) {
-        if (details) mapping.analysis = explainAssignments(left, right, centers, details, mapping.truncated);
+        if (explain) mapping.analysis = explainAssignments(left, right, centers, details, mapping.truncated);
         out.center = centers[0];
       } else mapping = mappingInfo('invalid');
     }

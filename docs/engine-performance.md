@@ -1,6 +1,8 @@
-# 引擎性能对照 · Engine benchmarks
+# 历史性能对照 · Historical engine benchmarks
 
-本次历史对照使用 v2.9.0 标签中的 `core/` 和开发提交 `ade1986`。两者接收同一批输入。复现此表时请在 `ade1986` 的独立检出目录中运行。后续开发版已解决表中八个相连六元环超预算的案例，详见[多环对照和原子追踪](mapping-inspector.md)。
+[v2.10.0 正式版与 v2.9.0 对照 · Release comparison](mapping-210.md)
+
+本次历史对照使用 v2.9.0 标签中的 `core/` 和开发提交 `ade1986`。两者接收同一批输入。复现此表时请在 `ade1986` 的独立检出目录中运行。v2.10.0 已解决表中八个相连六元环超预算的案例，详见[多环对照和原子追踪](mapping-inspector.md)。
 
 The reference is the v2.9.0 tag. The second timing column records development commit `ade1986`. To repeat these historical measurements, run the commands in a separate checkout of that commit. Later changes to the ring search are measured separately.
 

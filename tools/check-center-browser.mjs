@@ -1,5 +1,5 @@
 // Optional UI check: npm run build:app && node tools/check-center-browser.mjs
-// Set OCG_SCREENSHOTS=docs/assets to capture mapping-290-zh.png and mapping-290-en.png.
+// Set OCG_SCREENSHOTS=docs/assets to capture mapping-2100-zh.png and mapping-2100-en.png.
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import fs from 'node:fs';
@@ -19,7 +19,7 @@ const manyTies = labels.map(n => 'O=C[' + n + 'OH].[' + n + 'OH]C').join('.') + 
   labels.map(n => 'O=C[' + n + 'O]C.[' + n + 'OH2]').join('.');
 const chain = 'C'.repeat(78);
 const longSN2 = chain + 'Br.[OH-]>>' + chain + 'O.[Br-]';
-const large = 'C'.repeat(257);
+const large = 'C'.repeat(2049);
 const desktop = { width: 1360, height: 1460 };
 try {
   const page = await browser.newPage({ offline: true, locale: 'zh-CN', viewport: desktop });
@@ -115,15 +115,6 @@ try {
       assert.match(await text(), /Br3–Br4/);
       assert.match(await text(), /2 → 1/);
       assert.equal(((await text()).match(/0 → 1/g) || []).length, 2);
-      if (isApp && process.env.OCG_SCREENSHOTS) {
-        await page.mouse.move(1, 1);
-        await page.locator('#main').evaluate(el => { el.scrollTop = 0; });
-        const box = await panel.boundingBox();
-        const height = Math.ceil(box.y + box.height + 16);
-        assert.ok(height <= desktop.height, 'The reaction panel no longer fits the capture');
-        await page.screenshot({ path: process.env.OCG_SCREENSHOTS + '/mapping-290-' + lang + '.png', animations: 'disabled',
-          clip: { x: 0, y: 0, width: desktop.width, height } });
-      }
       await input.fill(ester);
       assert.equal(await panel.getByRole('combobox', { name: zh ? '比较映射' : 'Compare mappings' }).count(), 1);
       assert.equal(await choice.locator('option').count(), 2);
@@ -204,10 +195,50 @@ try {
       await choice.selectOption('2');
       assert.notEqual(await output.inputValue(), rearranged);
       await checkChain(zh);
+      await examples.filter({ hasText: zh ? '2048 原子' : '2,048 atoms' }).click();
+      assert.match(await text(), zh ? /匹配 2048 个原子/ : /2048 matched atoms/);
+      assert.match(await text(), /C2046–O2048/);
+      assert.equal(await panel.locator('svg[data-local-view="2048"]').count(), 2);
+      assert.match(await panel.locator('.rx-local').innerText(), zh ? /局部结构/ : /Local view/);
+      assert.equal(await halos.count(), 6);
+      assert.equal(((await output.inputValue()).match(/:\d+\]/g) || []).length, 4096);
+      const jump = panel.locator('.rx-number');
+      await jump.fill('1024');
+      await jump.press('Enter');
+      assert.equal(await panel.locator('[data-map-hit="1024"].rx-traced').count(), 2);
+      assert.equal(await halos.count(), 0);
+      await trace.selectOption('2048');
+      assert.equal(await jump.inputValue(), '2048');
+      assert.equal(await panel.locator('[data-map-hit="2048"].rx-traced').count(), 2);
+      assert.equal(await halos.count(), 6);
+      await page.evaluate(() => document.activeElement.blur());
+      if (isApp && process.env.OCG_SCREENSHOTS) {
+        await page.locator('#toasts .toast').first().waitFor({ state: 'detached' });
+        await page.mouse.move(1, 1);
+        await page.locator('#main').evaluate(el => { el.scrollTop = 0; });
+        const box = await panel.boundingBox();
+        const height = Math.ceil(box.y + box.height + 16);
+        assert.ok(height <= desktop.height, 'The reaction panel no longer fits the capture');
+        await page.screenshot({ path: process.env.OCG_SCREENSHOTS + '/mapping-2100-' + lang + '.png', animations: 'disabled',
+          clip: { x: 0, y: 0, width: desktop.width, height } });
+      }
+      await panel.locator('.rx-simulate').click();
+      assert.match(await trial.inputValue(), /\[18OH-\]/);
+      const downloadLarge = page.waitForEvent('download');
+      await panel.locator('.rx-export').click();
+      const exported = JSON.parse(fs.readFileSync(await (await downloadLarge).path(), 'utf8'));
+      assert.equal(exported.mapping.pairs.length, 2048);
+      assert.equal(exported.mapping.analysis.probe.center.matched, 2048);
+      assert.equal(exported.tracedMap, 2048);
+      await input.fill('CC(=O)O.' + 'C'.repeat(300) + 'O>>CC(=O)O' + 'C'.repeat(300) + '.O');
+      await trace.selectOption('260');
+      await choice.selectOption('1');
+      assert.equal(await panel.locator('[data-map-hit="260"].rx-traced').count(), 2);
+      assert.equal(await trace.inputValue(), '260');
       for (const [rxn, msg] of [
         ['CCO>>CC', zh ? /请先配平/ : /Balance the reaction first/],
         ['[H]O[H]>>O', zh ? /氢原子/ : /hydrogen atoms/],
-        [large + '>>' + large, zh ? /256 个显式原子/ : /256 explicit atoms/],
+        [large + '>>' + large, zh ? /2048 个显式原子/ : /2048 explicit atoms/],
         ['[CH4:1]>>[CH4:2]', zh ? /没有可匹配/ : /No map numbers match/],
       ]) {
         await input.fill(rxn);
@@ -229,6 +260,10 @@ try {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await input.fill(sn2);
     assert.equal(await output.count(), 1);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await input.fill('C'.repeat(2046) + 'Br.[OH-]>>' + 'C'.repeat(2046) + 'O.[Br-]');
+    await trace.selectOption('1536');
+    assert.equal(await panel.locator('[data-map-hit="1536"].rx-traced').count(), 2);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await input.fill('[CH3:1][Br:2].[OH-:3]>>[CH3:1][OH:3].[Br-]');
     assert.equal(await trace.count(), 0);

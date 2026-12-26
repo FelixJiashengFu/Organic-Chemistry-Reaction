@@ -461,7 +461,7 @@ class MappingAnalysis:
     The scores cannot identify an experimental mechanism or atom origin.
     """
 
-    method: Literal["branch_and_bound", "ring_projection"]
+    method: Literal["branch_and_bound", "ring_projection", "chain_projection"]
     truncated: bool
     candidates: Tuple[MappingCandidate, ...]
     common_maps: Tuple[int, ...]
@@ -807,8 +807,8 @@ def check(
         raise ChemInputError("explain_mapping must be a boolean", "TypeError")
     options: dict[str, Any] = {"autoMap": auto_map, "explainMapping": explain_mapping}
     if probe_map is not None:
-        if type(probe_map) is not int or not 1 <= probe_map <= 256 or not auto_map:
-            raise ChemInputError("probe_map requires auto_map=True and an integer map from 1 to 256", "TypeError")
+        if type(probe_map) is not int or not 1 <= probe_map <= 2048 or not auto_map:
+            raise ChemInputError("probe_map requires auto_map=True and an integer map from 1 to 2048", "TypeError")
         options["probeMap"] = probe_map
     if probe_index is not None:
         if type(probe_index) is not int or not 0 <= probe_index <= 3 or probe_map is None:
@@ -839,7 +839,7 @@ def map_reaction(
 
     Supplied numbers, including partial maps, are preserved. Inference requires
     balanced sides with matching explicit atom inventories, including isotopes.
-    Each side can have at most 256 graph atoms, counting explicit hydrogen atoms.
+    Each side can have at most 2048 graph atoms, counting explicit hydrogen atoms.
     Larger inputs return ``size_limit``. A bounded search that cannot confirm the
     best score returns ``search_limit``. Both leave ``reaction`` unset.
     For a reaction already checked, use ``result.center.mapping`` to reuse it.

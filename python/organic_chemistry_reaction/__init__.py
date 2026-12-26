@@ -34,7 +34,7 @@ from .api import (
     to_cdxml, verify,
 )
 
-__version__ = "2.9.0"
+__version__ = "2.10.0"
 
 __all__ = [
     "__version__",

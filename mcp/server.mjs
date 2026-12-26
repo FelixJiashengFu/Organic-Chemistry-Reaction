@@ -81,6 +81,7 @@ const ANY_PATH = process.env.OCG_ALLOW_ANY_PATH === '1';
 // 每单位 n² 约 13–28 µs）校准：单个 150 原子的分子不到 0.4 s，一份顶到上限的规格不到 1.4 s。布局算法变慢时要重新校准。
 const LIMITS = {
   smiles: 500,          // 单个 SMILES 的字符数
+  checkReaction: 65536,  // 允许 2048 个显式原子两侧的带编号 SMILES 回读
   reaction: 2000,       // 反应 SMILES 的字符数
   chain: 20000,         // draft_mechanism 的一串反应 SMILES 的字符数
   draftFrames: 40,      // draft_mechanism 的帧数（core/suggest.js 的上限）
@@ -157,14 +158,14 @@ const TOOLS = [
   {
     name: 'check_reaction',
     title: '反应守恒检查',
-    description: `检查反应 SMILES（"反应物>>产物" 或 "反应物>试剂>产物"）两侧的元素、同位素、电荷、电子总数与原子映射号。center 列出净成键、断键、键级与原子状态变化。complete 仅表示映射完整且守恒。center.mapping.source 为 inferred 时是近似推断，请复核原子去向，不能据此推定机理或构型。最长 ${LIMITS.reaction} 个字符。`,
+    description: `检查反应 SMILES（"反应物>>产物" 或 "反应物>试剂>产物"）两侧的元素、同位素、电荷、电子总数与原子映射号。center 列出净成键、断键、键级与原子状态变化。complete 仅表示映射完整且守恒。center.mapping.source 为 inferred 时是近似推断，请复核原子去向，不能据此推定机理或构型。最长 ${LIMITS.checkReaction} 个字符。`,
     inputSchema: {
       type: 'object',
       properties: {
         reaction: { type: 'string', description: '如 CBr.[OH-]>>CO.[Br-]' },
-        auto_map: { type: 'boolean', description: '默认 true。只对守恒且两侧均无编号的反应尝试离线映射，每侧最多 256 个显式原子。超出规模或搜索预算时请查看 center.mapping.reason。false 时仅使用输入中的编号。始终保留已有的完整或部分编号。' },
+        auto_map: { type: 'boolean', description: '默认 true。只对守恒且两侧均无编号的反应尝试离线映射，每侧最多 2048 个显式原子。超出规模或搜索预算时请查看 center.mapping.reason。false 时仅使用输入中的编号。始终保留已有的完整或部分编号。' },
         explain_mapping: { type: 'boolean', description: '默认 false。自动映射成功时附上 center.mapping.analysis，比较已返回的候选代价、共同变化、可变位点与原子去向。代价不代表能量或概率。' },
-        probe_map: { type: 'integer', description: '模拟指定自动编号（1 到 256）的同位素去向，自动附上解释。按所选方案给两端加标后清除编号重新计算。模拟不能验证该假设。' },
+        probe_map: { type: 'integer', description: '模拟指定自动编号（1 到 2048）的同位素去向，自动附上解释。按所选方案给两端加标后清除编号重新计算。模拟不能验证该假设。' },
         probe_index: { type: 'integer', description: '与 probe_map 配合使用。0 为首选，1 到 3 为已显示的备选下标。默认 0。' },
       },
       required: ['reaction'],
@@ -1160,7 +1161,7 @@ const HANDLERS = {
     if (out) { writeOut(out, res.svg, a.overwrite === true); res.saved = out; }
     return ok(res);
   },
-  check_reaction: a => ok(checkReaction(strArg(a, 'reaction', LIMITS.reaction),
+  check_reaction: a => ok(checkReaction(strArg(a, 'reaction', LIMITS.checkReaction),
     { autoMap: a.auto_map !== false, explainMapping: a.explain_mapping === true,
       probeMap: a.probe_map, probeIndex: a.probe_index })),
   balance_reaction: a => ok(balanceReaction(strArg(a, 'reaction', LIMITS.reaction), { medium: a.medium ?? null, extra: a.extra !== false })),

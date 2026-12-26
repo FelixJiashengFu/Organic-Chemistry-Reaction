@@ -33,6 +33,7 @@ const fischer = JSON.parse(readFileSync(new URL('../topics/fischer-esterificatio
 const substitution = chain + 'Br.[OH-]>>' + chain + 'O.[Br-]';
 const center = current.reactionCenter(substitution);
 const sides = center.mapping.reaction.split('>>');
+const long = 'C'.repeat(2046), spectator = '.c1ccccc1'.repeat(340);
 const workloads = [
   { name: 'descriptors-aspirin', run: e => e.descriptors(ring) },
   { name: 'descriptors-chain-256', run: e => e.descriptors(chain + 'CC') },
@@ -54,6 +55,11 @@ const workloads = [
   { name: 'multi-branch-32', rx: 'C'.repeat(32) + '>>' + 'CC(C)'.repeat(10) + 'CC', changed: true },
   { name: 'linked-rings-48', rx: 'C1CCCCC1'.repeat(8) + '>>' + 'C1CCCC1C'.repeat(8), changed: true },
   { name: 'linked-rings-252', rx: 'C1CCCCC1'.repeat(42) + '>>' + 'C1CCCC1C'.repeat(42), changed: true },
+  { name: 'substitution-2048', rx: long + 'Br.[OH-]>>' + long + 'O.[Br-]', changed: true },
+  { name: 'esterification-2048', rx: long.slice(4) + 'C(=O)O.CCO>>' + long.slice(4) + 'C(=O)OCC.O', changed: true },
+  { name: 'rearrangement-2048', rx: rearrange(2048), changed: true },
+  { name: 'spectators-2044', rx: 'CCBr.[OH-]' + spectator + '>>CCO.[Br-]' + spectator, changed: true },
+  { name: 'linked-rings-2046', rx: 'C1CCCCC1'.repeat(341) + '>>' + 'C1CCCC1C'.repeat(341), changed: true },
   { name: 'mixed-branches-budget', rx: 'C'.repeat(12) + 'C(C)'.repeat(12) + 'CC>>' + 'CC(C)'.repeat(12) + 'CC', changed: true },
 ];
 
@@ -79,12 +85,22 @@ for (const { name, rx, run = e => e.checkReaction(rx), changed } of workloads) {
   if (name.startsWith('linked-rings-')) {
     assert.deepEqual([value.center.mapping.alternatives.length, value.center.mapping.truncated], [1, false]);
   }
-  if (name === 'repeated-rings') assert.equal(value.center.mapping.ambiguous, false);
+  if (name === 'repeated-rings' || name === 'spectators-2044') assert.equal(value.center.mapping.ambiguous, false);
   if (name.startsWith('family-batch-')) assert.ok(value.every(result => result.center.status === 'complete'));
   if (name === 'verify-draw-fischer') assert.ok(value.every(svg => svg?.startsWith('<svg')));
   if (name === 'suggest-arrows-256') assert.ok(value.ok && value.arrows.length === 2);
   const before = baseline && run(baseline);
-  if (baseline && !changed) assert.deepEqual(value, before, name);
+  // The teaching set now includes a re-ranked cyclic ether opening.
+  if (baseline && !changed && !name.startsWith('family-batch-')) assert.deepEqual(value, before, name);
+  if (baseline && name.startsWith('family-batch-')) value.forEach((report, k) => {
+    const solutions = c => [c.reaction, ...c.alternatives].sort();
+    const prev = before[k];
+    assert.deepEqual(report.left, prev.left);
+    assert.deepEqual(report.right, prev.right);
+    assert.equal(report.balanced, prev.balanced);
+    assert.equal(report.center.status, prev.center.status);
+    assert.deepEqual(solutions(report.center.mapping), solutions(prev.center.mapping), families[k]);
+  });
   const engines = baseline ? { baseline, current } : { current };
   const keys = Object.keys(engines), samples = {};
   for (const key of keys) {
@@ -113,10 +129,20 @@ if (controls) {
   function check(engine) {
     const maps = controls.cases.map(({ reaction }) => engine.mapReaction(reaction));
     const rings = (controls.rings || []).map(({ reaction }) => engine.mapReaction(reaction));
+    const transfer = (controls.transfer || []).map(({ reaction, sites }) => {
+      const c = engine.reactionCenter(reaction);
+      const edge = (x, y, kind) => c.bonds.some(b => b.kind === kind && b.maps.includes(x) && b.maps.includes(y));
+      const h = (x, d) => c.atoms.some(a => a.map === x && a.after.h - a.before.h === d);
+      const hit = c.bonds.length === 2 && c.atoms.length === 2 && sites.some(([x, leaving, incoming]) =>
+        edge(x, leaving, 'broken') && edge(x, incoming, 'formed') && h(leaving, 1) && h(incoming, -1));
+      return { hit, tie: c.mapping.ambiguous, mapped: c.status === 'complete' };
+    });
     const falseCenters = controls.stereo.filter(({ smiles, center }) =>
       engine.stereocenters(smiles).chiralCandidates.includes(center));
     return { cases: maps.length, mapped: maps.filter(m => m.source === 'inferred').length,
       ambiguous: maps.filter(m => m.ambiguous).length, truncated: maps.filter(m => m.truncated).length,
+      transferCases: transfer.length, primaryTransferHits: transfer.filter(r => r.hit).length,
+      transferMapped: transfer.filter(r => r.mapped).length, transferTies: transfer.filter(r => r.tie).length,
       stereoCases: controls.stereo.length, falseCenters: falseCenters.length,
       ringCases: rings.length, ringMapped: rings.filter(m => m.source === 'inferred').length,
       ringTruncated: rings.filter(m => m.truncated).length };

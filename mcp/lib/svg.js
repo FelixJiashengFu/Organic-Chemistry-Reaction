@@ -267,6 +267,10 @@ export function prepare(input, opts = {}) {
   }
   const atoms = mol.atoms.map((a, i) => {
     const e = states[i], nb = adjacent[i];
+    if (a[CONTINUATION]) {
+      return { i, el: '…', x: a.x * L, y: a.y * L, h: 0, charge: 0, nb,
+        e: { unpaired: 0, lonePairs: 0 }, showLabel: true };
+    }
     const isC = a.el === 'C';
     // 累积双键中间的碳（O=C=O、C=C=C）两条双键共线，不写 C 就看不见这个原子
     const cumulated = isC && nb.length === 2 && nb.every(x => x.order === 2);
@@ -366,13 +370,15 @@ export function prepare(input, opts = {}) {
     if (A.charge) {
       const n = Math.abs(A.charge);
       const shape = r => { const c = pol(A, A.chargeAngle, r); return n > 1 ? [{ p: c, r: CHG_R }, { p: P(c.x + 8.5, c.y - 1), r: 3.6 }] : [{ p: c, r: CHG_R }]; };
-      A.chargeR = push(A.chargeAngle, A.showLabel ? exitDist(A, A.chargeAngle) + CHG_R + 2 : 10, shape, 1.8, 16);
+      const r = A.showLabel ? exitDist(A, A.chargeAngle) + CHG_R + 2 : 10;
+      A.chargeR = push(A.chargeAngle, opts.cropped ? Math.max(r, L * 0.39 + CHG_R + 2) : r, shape, 1.8, 16);
       placed.push(...shape(A.chargeR));
     }
     if (A.mapAngle != null) {
       const rr = 2.2 + 2.4 * String(A.map).length;
       const shape = r => [{ p: pol(A, A.mapAngle, r), r: rr }];
-      A.mapR = push(A.mapAngle, A.showLabel ? exitDist(A, A.mapAngle) + rr + 1.5 : rr + 2.5, shape, 1.8, 14);
+      const r = A.showLabel ? exitDist(A, A.mapAngle) + rr + 1.5 : rr + 2.5;
+      A.mapR = push(A.mapAngle, opts.cropped ? Math.max(r, L * 0.39 + rr) : r, shape, 1.8, 14);
       placed.push(...shape(A.mapR));
     }
   }
@@ -763,16 +769,55 @@ function endpoint(ref, resolve, role) {
   return { p: P(r.A.x, r.A.y), atom: r.A, ref: r };
 }
 
+// Internal markers never enter the chemical graph, exported mapping or
+// electron ledger. Each cropped bond keeps its original order and a terminal
+// ellipsis, so clipping a chain does not turn CH2 into a methyl or radical.
+const CONTINUATION = Symbol('omitted neighbor');
+function focusRegion(mol, center, focus) {
+  const sites = focus && !center.maps.includes(focus) ? [focus] :
+    center.maps.length <= 8 ? center.maps : [focus || center.maps[0]];
+  const keep = new Set(), adjacent = neighborTable(mol);
+  mol.atoms.forEach((a, i) => { if (a.map != null && sites.includes(a.map)) keep.add(i); });
+  if (!keep.size) keep.add(0);
+  let layer = [...keep];
+  const radius = keep.size > 1 ? 3 : 4;
+  for (let r = 0; r < radius && layer.length; r++) {
+    const next = [];
+    for (const x of layer) for (const { j } of adjacent[x]) if (!keep.has(j) && keep.size < 64) {
+      keep.add(j); next.push(j);
+    }
+    layer = next;
+  }
+  const ids = [...keep].sort((a, b) => a - b);
+  const local = subMol(mol, ids);
+  ids.forEach((x, i) => {
+    for (const { j, bond } of adjacent[x]) if (!keep.has(j)) {
+      const end = local.atoms.length;
+      if (end >= 192) throw new ChemError('局部结构连接过多。');
+      local.atoms.push({ idx: end, el: mol.atoms[j].el, h: 0, charge: 0, [CONTINUATION]: true });
+      local.bonds.push({ ...bond, a: i, b: end });
+    }
+  });
+  local.coords = false;
+  for (const a of local.atoms) { delete a.x; delete a.y; }
+  return local;
+}
+
 // Split connected components, not the SMILES string: ring closures may cross dots.
 // Small mapped species need the carbon label so a terminal carbon is not just a halo.
 export function renderReactionSide(input, center, opts = {}) {
-  const mol = toMol(input), mapped = center.status === 'complete' || center.status === 'partial';
+  const full = toMol(input), mapped = center.status === 'complete' || center.status === 'partial';
+  const local = opts.localView && full.atoms.length > 256;
+  if (local && !mapped) return '';
+  const mol = local ? focusRegion(full, center, opts.focusMap) : full;
   const items = components(mol).map((indices, i) => ({
     id: String(i), mol: subMol(mol, indices),
     showCarbons: opts.showCarbons ?? (mapped && indices.length <= 3),
   }));
   const highlight = Object.fromEntries(center.maps.map(id => [id, 'teal']));
-  return scene(items, [], { bondLength: 38, showMaps: mapped, scale: mapped ? 1.7 : 1.2, highlight, ...opts }).svg;
+  const svg = scene(items, [], { bondLength: local ? 49 : 38, showMaps: mapped,
+    scale: local ? 1.22 : mapped ? 1.7 : 1.2, highlight, ...opts, cropped: local }).svg;
+  return local ? svg.replace('<svg ', '<svg data-local-view="' + full.atoms.length + '" ') : svg;
 }
 
 // 单个分子 → SVG

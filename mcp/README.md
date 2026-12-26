@@ -60,7 +60,7 @@ Windows PowerShell 里把 `--` 写成带引号的 `'--'`：npm 装的 `claude.ps
 
 在 `C=C.BrBr>>BrCCBr` 中，交换对称等价原子的编号可以得到多种写法。引擎将它们合并，因此 `center.mapping.symmetryCollapsed` 为真，`ambiguous` 为假，`alternatives` 为空。
 
-开发版的 `check_reaction` 可按需返回 `center.mapping.analysis`。传入 `{"reaction":"CC(=O)O.CCO>>CC(=O)OCC.O","explain_mapping":true}`，在 `commonMaps` 查看各方案都会涉及的位点，在 `commonBonds` 和 `commonAtoms` 查看完全相同的变化。`destinations` 按首选、备选顺序列出原子的产物组分和位置，均从 0 计数。若 `truncated` 为真，这些比较只覆盖已列出的候选。
+`check_reaction` 可按需返回 `center.mapping.analysis`。传入 `{"reaction":"CC(=O)O.CCO>>CC(=O)OCC.O","explain_mapping":true}`，在 `commonMaps` 查看各方案都会涉及的位点，在 `commonBonds` 和 `commonAtoms` 查看完全相同的变化。`destinations` 按首选、备选顺序列出原子的产物组分和位置，均从 0 计数。若 `truncated` 为真，这些比较只覆盖已列出的候选。
 
 传入 `{"reaction":"CC(=O)O.CCO>>CC(=O)OCC.O","probe_map":4,"probe_index":1}` 可按第二个候选假设 O4 的去向。`analysis.probe` 含加标后的无编号反应及重新计算的反应中心。模拟使用了这个假设，不能独立证明它。
 
@@ -68,7 +68,7 @@ Windows PowerShell 里把 `--` 写成带引号的 `'--'`：npm 装的 `claude.ps
 
 **规模与搜索预算**
 
-自动推断每侧最多支持 256 个分子图原子。单独写出的氢原子也计入，隐含氢和中间试剂栏不计入。超过上限时，`center.mapping.reason` 为 `size_limit`。预算内无法确认最低代价配对时，原因为 `search_limit`。两种情况下仍返回守恒检查结果，`center.mapping.reaction` 为 `null`，可以手动补充编号后重新检查。
+自动推断每侧最多支持 2048 个分子图原子。单独写出的氢原子也计入，隐含氢和中间试剂栏不计入。超过上限时，`center.mapping.reason` 为 `size_limit`。预算内无法确认最低代价配对时，原因为 `search_limit`。两种情况下仍返回守恒检查结果，`center.mapping.reaction` 为 `null`，可以手动补充编号后重新检查。
 
 `center.status` 为 `complete` 仅表示映射覆盖两侧分子图且反应守恒，不能证明该对应关系唯一，也不能确定机理或构型。`partial` 时变化可能遗漏，`unmapped` 或 `invalid` 时不要把空的变化列表解读为没有反应。此功能独立于 `research_reaction` 的可选 Chython 映射。
 
@@ -165,7 +165,7 @@ Windows PowerShell 里把 `--` 写成带引号的 `'--'`：npm 装的 `claude.ps
 
 写文件：`build_mechanism_page` / `render_structure` / `export_cdxml` 遇到同名文件默认报错、原文件不动，确认覆盖要传 `overwrite: true`。
 
-输入上限（超出时工具直接返回错误）：SMILES ≤ 500 字符、反应 SMILES ≤ 2000 字符、`render_structure` 与机理规格里的单个分子 ≤ 150 个原子（`analyze_molecule`、`check_reaction` 只限字符数）；机理规格 ≤ 1,000,000 字符、≤ 60 帧、每帧各类物种 ≤ 30 个、弯箭头 ≤ 60 根、原子总数 ≤ 4000、绘制规模 Σn² ≤ 50,000；HTTP 请求体 ≤ 4 MB（413）、批量请求 ≤ 50 条；HTTP 模式下排队等计算的调用 > 64 个时回“服务器正忙”；`draft_mechanism` ≤ 20,000 字符、≤ 40 帧；`read_structure_file` 的文本 ≤ 2,000,000 字符。
+输入上限（超出时工具直接返回错误）：SMILES ≤ 500 字符、`check_reaction` ≤ 65,536 个字符，其他单条反应 SMILES ≤ 2000 字符、`render_structure` 与机理规格里的单个分子 ≤ 150 个原子（`analyze_molecule`、`check_reaction` 不受绘图上限约束）；机理规格 ≤ 1,000,000 字符、≤ 60 帧、每帧各类物种 ≤ 30 个、弯箭头 ≤ 60 根、原子总数 ≤ 4000、绘制规模 Σn² ≤ 50,000；HTTP 请求体 ≤ 4 MB（413）、批量请求 ≤ 50 条；HTTP 模式下排队等计算的调用 > 64 个时回“服务器正忙”；`draft_mechanism` ≤ 20,000 字符、≤ 40 帧；`read_structure_file` 的文本 ≤ 2,000,000 字符。
 
 支持的协议版本：2025-11-25、2025-06-18、2025-03-26、2024-11-05（按客户端请求协商）。
 

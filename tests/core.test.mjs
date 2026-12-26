@@ -529,3 +529,21 @@ test('core/index.js：导出新增的辅助函数，并覆盖仓库里各处从�
       for (const name of m[1].split(',').map(x => x.trim().split(/\s+as\s+/)[0]).filter(Boolean)) assert.ok(name in core, `${f} 从入口导入的 ${name}，core/index.js 没有导出`);
   }
 });
+
+test('大反应按编号绘制局部邻域，保留跨界键，完整映射不受视图裁剪影响', () => {
+  const chain = 'C'.repeat(2046);
+  const c = checkReaction(chain + 'Br.[OH-]>>' + chain + 'O.[Br-]').center;
+  const original = JSON.stringify(c);
+  for (const side of c.mapping.reaction.split('>>')) {
+    const svg = renderReactionSide(side, c, { localView: true, atomTargets: true });
+    assert.match(svg, /data-local-view="2048"/);
+    assert.match(svg, /data-map-hit="2048"/);
+    assert.equal((svg.match(/>…<\/text>/g) || []).length, 1);
+    const mid = renderReactionSide(side, c, { localView: true, focusMap: 1024, atomTargets: true });
+    assert.equal((mid.match(/data-map-hit=/g) || []).length, 9);
+    assert.match(mid, /data-map-hit="1024"/);
+    assert.doesNotMatch(mid, /data-map-hit="2048"|NaN|Infinity/);
+    assert.equal((mid.match(/>…<\/text>/g) || []).length, 2);
+  }
+  assert.equal(JSON.stringify(c), original);
+});

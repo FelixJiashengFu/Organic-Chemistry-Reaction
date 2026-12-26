@@ -1,6 +1,6 @@
 // Shared by the bilingual app and the standalone playground. All comparisons
 // are between displayed mappings, never between presumed reaction pathways.
-function mappingInspector(root, { esc, download, probe, T = (s, params) => s.replace(/\{(\w+)\}/g, (_, k) => params[k]) }) {
+function mappingInspector(root, { esc, download, probe, refocus, source, T = (s, params) => s.replace(/\{(\w+)\}/g, (_, k) => params[k]) }) {
   let mapping, reaction, choice, trial, trace = 0, expanded = false, simulate = false;
   const label = d => (d.isotope ? '[' + d.isotope + d.el + ']' : d.el) + d.map;
   const formula = s => esc(s).replace(/\[\d+[A-Za-z]+\]|\d+/g, value =>
@@ -47,7 +47,8 @@ function mappingInspector(root, { esc, download, probe, T = (s, params) => s.rep
     const c = a.candidates[choice].cost;
     const terms = { broken: T('断键'), formed: T('成键'), order: T('键级变化'), hydrogen: T('附带氢数'),
       charge: T('形式电荷'), unpaired: T('未配对电子'), aromatic: T('芳香标记') };
-    const method = a.method === 'ring_projection' ? T('环片段匹配') : T('分支定界搜索');
+    const method = a.method === 'ring_projection' ? T('环片段匹配') :
+      a.method === 'chain_projection' ? T('碳链重排') : T('分支定界搜索');
     const rows = Object.keys(terms).filter(key => c[key]).map(key =>
       '<span>' + esc(terms[key]) + ' <b>' + c[key] + '</b></span>').join(' + ');
     return '<details class="rx-score"' + (expanded ? ' open' : '') + '><summary>' +
@@ -66,6 +67,13 @@ function mappingInspector(root, { esc, download, probe, T = (s, params) => s.rep
       (maps.length > 8 ? '<span>+' + (maps.length - 8) + '</span>' : '') + '</div>';
   }
 
+  // Reveal the reaction separator in lengthy examples without moving the
+  // caret or modifying what the user typed. Keep edits in progress alone.
+  function revealSeparator(input) {
+    if (!input || input.value.length < 500 || input.ownerDocument.activeElement === input) return;
+    const index = input.value.indexOf('>');
+    if (index > 0) input.scrollLeft = input.scrollWidth * index / input.value.length - input.clientWidth / 2;
+  }
   function paint() {
     const host = root.querySelector('.rx-inspector');
     if (!host || !mapping?.analysis) return;
@@ -75,9 +83,13 @@ function mappingInspector(root, { esc, download, probe, T = (s, params) => s.rep
       siteList(T('部分方案涉及'), a.variableMaps) + '</div>';
     const options = a.destinations.map(row => '<option value="' + row.map + '"' + (row.map === trace ? ' selected' : '') +
       '>' + esc(label(row)) + (varies(row.right) ? ' · ' + T('去向不同') : '') + '</option>').join('');
+    const jump = a.destinations.length > 256 ? '<label class="rx-jump">' + T('跳至编号') +
+      '<input type="number" inputmode="numeric" class="rx-number" min="1" max="' + a.destinations.length +
+      '" step="1" placeholder="1–' + a.destinations.length + '" value="' + (trace || '') + '"></label>' : '';
+    if (jump && refocus) refocus(trace);
     host.innerHTML = (a.truncated ? '<p class="rx-limited">' + T('以下仅比较已列出的方案，其他同分方案可能不同。') + '</p>' : '') +
       sites + '<div class="rx-track"><label>' + T('追踪原子') + '<select class="rx-trace"><option value="0">' +
-      T('选择编号') + '</option>' + options + '</select></label><span class="rx-tip">' +
+      T('选择编号') + '</option>' + options + '</select></label>' + jump + '<span class="rx-tip">' +
       (d ? T('紫圈标记所选原子') : T('也可以点选结构图中的原子')) + '</span></div>' +
       route(d) + isotopePanel(d) + '<div class="rx-tools">' + scoreBreakdown(a) +
       '<button type="button" class="rx-export">' + T('导出映射 JSON') + '</button></div>';
@@ -104,7 +116,17 @@ function mappingInspector(root, { esc, download, probe, T = (s, params) => s.rep
     paint();
     if (focus) root.querySelector(focus)?.focus({ preventScroll: true });
   }
+  function jumpTo(input) {
+    if (input.reportValidity()) pick(input.valueAsNumber || 0, '.rx-number');
+  }
+  root.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && event.target.matches('.rx-number')) {
+      event.preventDefault();
+      jumpTo(event.target);
+    }
+  });
   root.addEventListener('change', event => {
+    if (event.target.matches('.rx-number')) jumpTo(event.target);
     if (event.target.matches('.rx-trace')) pick(+event.target.value, '.rx-trace');
   });
   root.addEventListener('click', event => {
@@ -142,5 +164,9 @@ function mappingInspector(root, { esc, download, probe, T = (s, params) => s.rep
     }
     reaction = raw; mapping = m; choice = index;
     paint();
+    if (m?.pairs.length > 256) {
+      revealSeparator(source);
+      revealSeparator(root.querySelector('.rx-mapped input'));
+    }
   };
 }

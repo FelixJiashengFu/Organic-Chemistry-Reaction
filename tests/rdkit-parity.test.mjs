@@ -110,7 +110,7 @@ test('随机改写 SMILES 后反应中心和等价取代基的判断不变', opt
     encoding: 'utf8', windowsHide: true,
   });
   assert.equal(p.status, 0, p.stderr);
-  const { rdkit, cases, stereo, rings } = JSON.parse(p.stdout);
+  const { rdkit, cases, stereo, rings, transfer } = JSON.parse(p.stdout);
   assert.equal(cases.length, 570);
   const edge = (a, b, before, after) => [Math.min(a, b), Math.max(a, b), before, after].join('/');
   for (const { kind, reaction, sites: [c, x, a, b] } of cases) {
@@ -142,6 +142,18 @@ test('随机改写 SMILES 后反应中心和等价取代基的判断不变', opt
     assert.ok(!stereocenters(mol).chiralCandidates.includes(center), smiles);
   }
   t.diagnostic(stereo.length + ' symmetric CHF controls, 15 arm pairs × 50 traversals');
+  assert.equal(transfer.length, 576);
+  for (const { reaction, sites } of transfer) {
+    const c = reactionCenter(reaction);
+    assert.equal(c.status, 'complete', reaction);
+    const bonds = c.bonds.map(e => edge(...e.maps, e.before, e.after)).sort();
+    const changes = c.atoms.map(v => [v.map, v.after.h - v.before.h]).sort();
+    assert.ok(sites.some(([x, leaving, incoming]) =>
+      bonds.join() === [edge(x, leaving, 1, 0), edge(x, incoming, 0, 1)].sort().join() &&
+      changes.join() === [[leaving, 1], [incoming, -1]].sort().join()), reaction);
+    assert.ok(!c.mapping.truncated);
+  }
+  t.diagnostic(transfer.length + ' acyl transfer and cyclic ether opening controls');
   assert.equal(rings.length, 168);
   for (const { size, count, reaction } of rings) {
     const c = reactionCenter(reaction, { explainMapping: true }), a = c.mapping.analysis;

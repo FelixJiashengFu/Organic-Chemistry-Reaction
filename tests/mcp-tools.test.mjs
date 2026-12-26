@@ -98,7 +98,7 @@ test('check_reaction：结果 schema 区分对称等价与剩余歧义，两种�
     assert.equal(trial.index, 1);
     assert.equal(trial.center.mapping.ambiguous, false);
     assert.match(trial.reaction.split('>>')[1], /\[18O\]/);
-    for (const args of [{ probe_map: 0 }, { probe_map: 257 }, { probe_index: 1 }, { probe_map: 1, probe_index: 4 }]) {
+    for (const args of [{ probe_map: 0 }, { probe_map: 2049 }, { probe_index: 1 }, { probe_map: 1, probe_index: 4 }]) {
       const bad = await call('check_reaction', { reaction: 'C>>C', ...args });
       assert.equal(bad.isError, true);
       assert.match(textOf(bad), /probe(Map|Index)/);
@@ -112,7 +112,12 @@ test('check_reaction：结果 schema 区分对称等价与剩余歧义，两种�
     assert.deepEqual(long.bonds.map(b => b.maps), [[80, 81], [80, 82]]);
     const branch = (await check(chain + '>>' + 'C'.repeat(39) + '(C)' + 'C'.repeat(40))).center;
     assert.deepEqual([branch.status, branch.matched, branch.mapping.ambiguous], ['complete', 80, true]);
-    const huge = 'C'.repeat(257);
+    const tail = 'C'.repeat(2046);
+    const big = (await check(tail + 'Br.[OH-]>>[Br-].O' + tail)).center;
+    assert.equal(big.matched, 2048);
+    assert.deepEqual(big.maps, [2046, 2047, 2048]);
+    assert.equal((await check(big.mapping.reaction)).center.matched, 2048);
+    const huge = 'C'.repeat(2049);
     const skipped = await check(huge + '>>' + huge);
     assert.deepEqual([skipped.balanced, skipped.center.mapping.reason, skipped.center.mapping.symmetryCollapsed],
       [true, 'size_limit', false]);

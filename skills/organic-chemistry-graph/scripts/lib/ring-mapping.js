@@ -7,12 +7,16 @@ function ringBlocks(g) {
   const level = new Int16Array(g.atoms.length).fill(-1), path = [], blocks = [];
   const taken = new Uint8Array(level.length);
   let all = true;
-  function dfs(i, parent) {
-    level[i] = path.length;
-    path.push(i);
-    for (const j of g.adjacent[i]) {
-      if (level[j] < 0) { dfs(j, i); continue; }
-      if (j === parent || level[j] >= level[i]) continue;
+  const cursor = new Uint16Array(level.length);
+  for (let i = 0; i < level.length; i++) {
+    if (level[i] >= 0) continue;
+    path.push(i); level[i] = 0;
+    while (path.length) {
+      const x = path[path.length - 1];
+      if (cursor[x] === g.adjacent[x].length) { path.pop(); continue; }
+      const j = g.adjacent[x][cursor[x]++];
+      if (level[j] < 0) { level[j] = path.length; path.push(j); continue; }
+      if (j === path[path.length - 2] || level[j] >= level[x]) continue;
       if (path.length - level[j] > 10) { all = false; continue; }
       const ring = path.slice(level[j]);
       if (ring.some(v => taken[v] || g.adjacent[v].filter(u => ring.includes(u)).length !== 2)) {
@@ -21,9 +25,7 @@ function ringBlocks(g) {
       for (const v of ring) taken[v] = 1;
       blocks.push(ring);
     }
-    path.pop();
   }
-  for (let i = 0; i < level.length; i++) if (level[i] < 0) dfs(i, -1);
   return { blocks, taken, all, covered: blocks.reduce((s, c) => s + c.length, 0) };
 }
 
@@ -76,7 +78,8 @@ export function ringProjection(L, R, { gap, edit, atom, hWeight, accept }, budge
     const external = block.map(x => A.adjacent[x].filter(v => !block.includes(v))
       .map(v => gap(A.labels[x], A.labels[v])).sort((a, b) => a - b));
     const lightest = external.flat().sort((a, b) => a - b);
-    const outside = new Uint8Array(n);
+    const outside = new Uint32Array(n);
+    let tick = 0;
     let min = twoCuts, needsLoss = false;
     const rows = [];
     function walk(start, step, cost) {
@@ -91,12 +94,12 @@ export function ringProjection(L, R, { gap, edit, atom, hWeight, accept }, budge
         // unavoidable missing incidences once per endpoint (at most twice
         // per lost external edge), ignoring identities for this relaxation.
         let missing = 0, distinct = 0;
-        outside.fill(0);
+        tick++;
         for (let s = 0; s < m; s++) if (external[s].length) {
           let available = 0;
           for (const v of B.adjacent[trail[s]]) if (!used[v]) {
             available++;
-            if (!outside[v]) { outside[v] = 1; distinct++; }
+            if (outside[v] !== tick) { outside[v] = tick; distinct++; }
           }
           for (let k = 0; k < external[s].length - available; k++) missing += external[s][k];
         }
@@ -163,6 +166,7 @@ export function ringProjection(L, R, { gap, edit, atom, hWeight, accept }, budge
     return keys;
   }
 
+  let collapsed = false;
   const blocks = [], cache = new Map();
   for (const cycle of selected.blocks) {
     // The relaxation only reads atom environments and cyclic edge orders.
@@ -177,7 +181,21 @@ export function ringProjection(L, R, { gap, edit, atom, hWeight, accept }, budge
     if (!cache.has(key)) {
       const proof = project(ring, outside.size);
       if (!proof) return null;
-      if (!A.stereoIgnored && !B.stereoIgnored && !outside.size) proof.keys = wholeComponents(ring, proof.rows);
+      if (!A.stereoIgnored && !B.stereoIgnored && !outside.size) {
+        proof.keys = wholeComponents(ring, proof.rows);
+        // Identical whole-component images consume the same vertices in
+        // every orientation. Keep one orientation per proven orbit here,
+        // but defer swapping different copies until checking availability.
+        const seen = new Set();
+        proof.rows = proof.rows.filter(row => {
+          const key = proof.keys.get(row);
+          if (!key) return true;
+          const id = Math.min(...row) + key;
+          if (seen.has(id)) { collapsed = true; return false; }
+          seen.add(id);
+          return true;
+        });
+      }
       cache.set(key, proof);
     }
     const proof = cache.get(key);
@@ -195,91 +213,154 @@ export function ringProjection(L, R, { gap, edit, atom, hWeight, accept }, budge
   // At the sum of local minima every block must attain its own minimum
   // and all external bonds must survive with unchanged orders. Join only
   // disjoint images satisfying those constraints, checking each link once.
-  const placed = new Uint8Array(n), order = [];
+  const order = [], blockOf = new Array(n);
+  for (const [id, block] of blocks.entries()) {
+    block.id = id;
+    block.links = [];
+    block.vertices.forEach((x, t) => { blockOf[x] = { block, t }; });
+  }
   for (const block of blocks) block.degree = block.vertices.reduce((d, i) =>
-    d + A.adjacent[i].filter(j => !block.vertices.includes(j)).length, 0);
-  const queue = new Uint16Array(n), seen = new Uint32Array(n);
+    d + A.adjacent[i].filter(j => blockOf[j].block !== block).length, 0);
+  const compare = (a, b) => b.links.length - a.links.length || a.degree - b.degree ||
+    a.rows.length - b.rows.length || a.id - b.id;
+  const seed = blocks.slice().sort(compare), frontier = new Set(), indexes = new Map();
+  let first = 0, remaining = n;
+  while (order.length < blocks.length) {
+    let block;
+    if (!frontier.size) {
+      while (seed[first].placed) first++;
+      block = seed[first++];
+    } else {
+      for (const next of frontier) if (!block || compare(next, block) < 0) block = next;
+      frontier.delete(block);
+    }
+    block.placed = true;
+    remaining -= block.vertices.length;
+    block.remaining = remaining;
+    for (const y of block.vertices) for (const x of A.adjacent[y]) {
+      const { block: other, t } = blockOf[x];
+      if (other.placed) continue;
+      other.links.push({ t, y, order: A.edges[x][y] });
+      frontier.add(other);
+    }
+    // A repeated environment shares both its path rows and its lookup by
+    // entry vertex. Never materialize a rows x copies lookup table.
+    if (block.links.length) {
+      const t = block.links[0].t;
+      if (!indexes.has(block.rows)) indexes.set(block.rows, []);
+      const byPort = indexes.get(block.rows);
+      if (!byPort[t]) {
+        const index = byPort[t] = [];
+        for (const row of block.rows) (index[row[t]] ??= []).push(row);
+      }
+      block.index = byPort[t];
+    }
+    order.push(block);
+  }
+  // Add vertices in reverse order to determine which source suffixes are
+  // connected. Each component in such a suffix must retain a spanning path.
+  const parent = new Int16Array(n).fill(-1);
+  function root(x) {
+    while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; }
+    return x;
+  }
+  let pieces = 0;
+  for (let k = order.length - 1; k >= 0; k--) {
+    order[k].connectedRest = pieces <= 1;
+    for (const x of order[k].vertices) {
+      parent[x] = x; pieces++;
+      for (const y of A.adjacent[x]) if (parent[y] >= 0) {
+        const a = root(x), b = root(y);
+        if (a !== b) { parent[b] = a; pieces--; }
+      }
+    }
+  }
+  const queue = new Uint16Array(n), seen = new Uint32Array(n), cycle = new Uint16Array(n);
+  if (target.all) target.blocks.forEach((block, i) => block.forEach(x => { cycle[x] = i + 1; }));
   let stamp = 0;
-  function connected(graph, occupied, remaining) {
+  function connected(row, remaining, previouslyConnected) {
     if (!remaining) return true;
-    let root = 0;
-    while (occupied[root]) root++;
-    queue[0] = root;
-    seen[root] = ++stamp;
+    let first = -1, multiple = false, bridge = false;
+    for (const x of row) for (const y of B.adjacent[x]) if (!used[y]) {
+      if (first < 0) first = y;
+      if (first !== y) multiple = true;
+      // With a disjoint cycle basis, edges outside those cycles are
+      // bridges. Two outside neighbors cannot reconnect around a bridge
+      // after the connected row is removed.
+      if (target.all && (!cycle[x] || cycle[x] !== cycle[y])) bridge = true;
+      if (bridge && multiple) return false;
+    }
+    if (previouslyConnected && !multiple) return true;
+    let start = 0;
+    while (used[start]) start++;
+    queue[0] = start;
+    seen[start] = ++stamp;
     let end = 1;
-    for (let t = 0; t < end; t++) for (const j of graph.adjacent[queue[t]]) {
-      if (occupied[j] || seen[j] === stamp) continue;
+    for (let t = 0; t < end; t++) for (const j of B.adjacent[queue[t]]) {
+      if (used[j] || seen[j] === stamp) continue;
       queue[end++] = j;
       seen[j] = stamp;
     }
     return end === remaining;
   }
-  let remaining = n;
-  while (blocks.length) {
-    let best = -1, links;
-    for (let k = 0; k < blocks.length; k++) {
-      const next = [];
-      blocks[k].vertices.forEach((x, t) => {
-        for (const y of A.adjacent[x]) if (placed[y]) next.push({ t, y, order: A.edges[x][y] });
-      });
-      if (best < 0 || next.length > links.length || (next.length === links.length &&
-        (blocks[k].degree < blocks[best].degree || (blocks[k].degree === blocks[best].degree &&
-        blocks[k].rows.length < blocks[best].rows.length)))) {
-        best = k; links = next;
-      }
-    }
-    const [block] = blocks.splice(best, 1);
-    for (const x of block.vertices) placed[x] = 1;
-    remaining -= block.vertices.length;
-    const index = [];
-    if (links.length) for (const row of block.rows) (index[row[links[0].t]] ??= []).push(row);
-    order.push({ ...block, links, index, remaining, connectedRest: connected(A, placed, remaining) });
-  }
   const p = new Int16Array(n), inverse = new Int16Array(n).fill(-1);
   const allowSymmetry = !A.stereoIgnored && !B.stereoIgnored;
   const fragmentBudget = { left: 100000 };
   let interchangeable;
-  let found = false, stopped = false, collapsed = false;
-  function join(k) {
-    if (k === order.length) {
-      found = true;
-      stopped = accept(invert ? inverse : p, floor);
-      return;
-    }
-    const { vertices, rows, links, index, remaining, connectedRest, keys } = order[k];
-    const options = links.length ? B.adjacent[p[links[0].y]] : [-1];
-    const tried = keys && new Set();
-    const singletons = vertices.length === 1 && allowSymmetry && new Map();
-    for (const port of options) {
-      if (port >= 0 && (used[port] || !index[port])) continue;
-      outer: for (const row of (port < 0 ? rows : index[port])) {
-        if (--budget.left < 0) return;
-        for (const e of links) if (B.edges[row[e.t]][p[e.y]] !== e.order) continue outer;
-        for (const j of row) if (used[j]) continue outer;
-        if (keys?.has(row)) {
-          const key = keys.get(row);
-          if (tried.has(key)) { collapsed = true; continue; }
-          tried.add(key);
-        }
-        if (singletons && fragmentBudget.left > 0) {
-          const group = B.group[row[0]], prev = singletons.get(group);
-          if (prev !== undefined) {
-            interchangeable ??= fragmentSymmetry(B, inverse, fragmentBudget);
-            if (interchangeable(prev, row[0])) { collapsed = true; continue; }
-          }
-          singletons.set(group, row[0]);
-        }
-        for (let t = 0; t < row.length; t++) {
-          used[row[t]] = 1; p[vertices[t]] = row[t]; inverse[row[t]] = vertices[t];
-        }
-        // Each remaining ring keeps at least a spanning path. A connected
-        // remainder of A must therefore have a connected image in B.
-        if (!connectedRest || connected(B, used, remaining)) join(k + 1);
-        for (const j of row) { used[j] = 0; inverse[j] = -1; }
-        if (stopped || budget.left < 0) return;
+  let found = false, stopped = false;
+  function prepare(block) {
+    block.ports = block.links.length ? B.adjacent[p[block.links[0].y]] : [-1];
+    block.cursor = block.port = 0;
+    block.tried = block.keys && new Set();
+    block.singletons = block.vertices.length === 1 && allowSymmetry && new Map();
+  }
+  function nextRow(block) {
+    const { ports, rows, links, index, keys, tried, singletons } = block;
+    while (block.port < ports.length) {
+      const port = ports[block.port], list = port < 0 ? rows : index[port];
+      if (!list || block.cursor === list.length || (port >= 0 && used[port])) {
+        block.port++; block.cursor = 0;
+        continue;
       }
+      if (--budget.left < 0) return;
+      const row = list[block.cursor++];
+      if (links.some(e => B.edges[row[e.t]][p[e.y]] !== e.order) || row.some(j => used[j])) continue;
+      if (keys?.has(row)) {
+        const key = keys.get(row);
+        if (tried.has(key)) { collapsed = true; continue; }
+        tried.add(key);
+      }
+      if (singletons && fragmentBudget.left > 0) {
+        const group = B.group[row[0]], prev = singletons.get(group);
+        if (prev !== undefined) {
+          interchangeable ??= fragmentSymmetry(B, inverse, fragmentBudget);
+          if (interchangeable(prev, row[0])) { collapsed = true; continue; }
+        }
+        singletons.set(group, row[0]);
+      }
+      return row;
     }
   }
-  join(0);
+  prepare(order[0]);
+  for (let k = 0; k >= 0 && budget.left >= 0 && !stopped;) {
+    const block = order[k];
+    if (block.selected) {
+      for (const j of block.selected) { used[j] = 0; inverse[j] = -1; }
+      block.selected = null;
+    }
+    const row = nextRow(block);
+    if (!row) { k--; continue; }
+    block.selected = row;
+    for (let t = 0; t < row.length; t++) {
+      const x = block.vertices[t], y = row[t];
+      used[y] = 1; p[x] = y; inverse[y] = x;
+    }
+    if (k + 1 === order.length) {
+      found = true;
+      stopped = accept(invert ? inverse : p, floor);
+    } else if (!block.connectedRest || connected(row, block.remaining, k && order[k - 1].connectedRest)) {
+      prepare(order[++k]);
+    }
+  }
   return found ? { truncated: stopped || budget.left < 0, collapsed } : null;
 }

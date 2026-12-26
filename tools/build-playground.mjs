@@ -259,7 +259,7 @@ ${lf(fs.readFileSync(path.join(root, 'app/mapping-inspector.css'), 'utf8'))}
 <div class="card" id="mecho"></div>
 </section>
 </main>
-<footer><div class="wrap">Organic Chemistry Graph 机理引擎 v2.9.0 · 与 MCP 服务器、Agent Skill 共用同一份代码（core/）</div></footer>
+<footer><div class="wrap">Organic Chemistry Graph 机理引擎 v2.10.0 · 与 MCP 服务器、Agent Skill 共用同一份代码（core/）</div></footer>
 <script>
 ${lib}
 ${lf(fs.readFileSync(path.join(root, 'app/mapping-inspector.js'), 'utf8')).replace(/<\/script/gi, '<\\/script')}
@@ -327,6 +327,7 @@ ${lf(fs.readFileSync(path.join(root, 'app/mapping-inspector.js'), 'utf8')).repla
     ['SN2 · 原子映射','[CH3:1][Br:2].[OH-:3]>>[CH3:1][OH:3].[Br-:2]'],
     ['¹⁸O 示踪酯化','CC(=O)[18OH].OCC>>CC(=O)OCC.[18OH2]'],
     ['多环缩环 · 结构示例','C1CCCCC1'.repeat(3)+'>>'+'C1CCCC1C'.repeat(3)],
+    ['2048 原子 · 长链取代','C'.repeat(2046)+'Br.[OH-]>>'+'C'.repeat(2046)+'O.[Br-]'],
     ['羟醛缩合','CC=O.CC=O>>CC=CC=O.O'],
     ['Diels–Alder [4+2]','C=CC=C.C=CC=O>>O=CC1CC=CCC1'],
     ['烯烃 + HBr','C=CC.Br>>CC(Br)C'],
@@ -362,14 +363,23 @@ ${lf(fs.readFileSync(path.join(root, 'app/mapping-inspector.js'), 'utf8')).repla
     catch{field.select();button.textContent='请手动复制'}
   });
   // 只更新对应的结构、可复制文本和净变化。保留选择框焦点与原映射的推断提示。
-  var primaryCenter;
-  var inspectMapping=mappingInspector($('rxo'),{esc:esc,download:dlFile,probe:isotopeProbe});
+  var primaryCenter,displayCenter;
+  var inspectMapping=mappingInspector($('rxo'),{esc:esc,download:dlFile,probe:isotopeProbe,source:$('rx'),
+    refocus:function(map){
+      var host=$('rx-figure');
+      if((+host.dataset.focus||0)===map)return;
+      host.dataset.focus=map;
+      host.innerHTML=reactionFigure(displayCenter,$('rx').value.trim(),map);
+      if(!map)revealReactionCenter();
+    }});
   $('rxo').addEventListener('change',function(e){
     if(e.target.id!=='rx-choice')return;
     var n=+e.target.value;
     var c=n?checkReaction(primaryCenter.mapping.alternatives[n-1],{autoMap:false}).center:primaryCenter;
     $('rx-mapped').value=c.mapping.reaction;
     $('rx-copy').textContent='复制';
+    displayCenter=c;
+    $('rx-figure').dataset.focus=0;
     $('rx-figure').innerHTML=reactionFigure(c);
     revealReactionCenter();
     $('rx-changes').innerHTML=centerChanges(c);
@@ -382,7 +392,7 @@ ${lf(fs.readFileSync(path.join(root, 'app/mapping-inspector.js'), 'utf8')).repla
         provided:'两侧没有可匹配的映射号。请给同一原子使用相同编号。',
         unbalanced:'反应式不守恒，已跳过自动映射。请先配平。',
         atom_inventory:'两侧单独列出的原子无法一一对应。请统一两侧氢原子的显式写法。',
-        size_limit:'自动映射每侧最多支持 256 个显式原子。请提供原子映射号。',
+        size_limit:'自动映射每侧最多支持 2048 个显式原子。请提供原子映射号。',
         search_limit:'达到搜索上限，未找到映射。请提供原子映射号。'
       };
       return '<p class="rx-center muted">'+(reasons[m.reason]||'请提供原子映射号以比较反应中心。')+'</p>';
@@ -427,12 +437,15 @@ ${lf(fs.readFileSync(path.join(root, 'app/mapping-inspector.js'), 'utf8')).repla
     notes.push('净变化不能证明反应机理或立体化学。');
     return (rows.length?'<table aria-label="原子与键的净变化">'+rows.join('')+'</table>':'')+'<p class="muted">'+esc(notes.join(' '))+'</p>';
   }
-  function reactionFigure(c,raw){
+  function reactionFigure(c,raw,focusMap){
     try{
       var p=parseReaction(c.mapping.reaction||raw);
       var view=c.matched>12||(raw||'').length>96?'rx-side wide':'rx-side';
-      function side(s,label){return '<div class="'+view+'" role="group" aria-label="'+label+'">'+renderReactionSide(s,c,{atomTargets:!!primaryCenter.mapping.analysis})+'</div>'}
-      if(p.left&&p.right)return '<div class="rx-vis">'+side(p.left,'反应物')+'<div class="rx-arrow">→</div>'+side(p.right,'产物')+'</div>';
+      function side(s,label){return '<div class="'+view+'" role="group" aria-label="'+label+'">'+renderReactionSide(s,c,{atomTargets:!!primaryCenter.mapping.analysis,localView:true,focusMap:focusMap})+'</div>'}
+      if(!p.left||!p.right||(!c.matched&&(raw||'').length>2000))return '';
+      var l=side(p.left,'反应物'),r=side(p.right,'产物');
+      var hint=l.includes('data-local-view=')||r.includes('data-local-view=')?'<p class="rx-local">局部结构 · 省略号表示结构向外延伸，计算仍覆盖全部原子。</p>':'';
+      if(l&&r)return hint+'<div class="rx-vis">'+l+'<div class="rx-arrow">→</div>'+r+'</div>';
     }catch(e){}
     return '';
   }
@@ -455,7 +468,7 @@ ${lf(fs.readFileSync(path.join(root, 'app/mapping-inspector.js'), 'utf8')).repla
     try{
       var raw=$('rx').value.trim();
       var r=checkReaction(raw,{explainMapping:true});
-      primaryCenter=r.center;
+      displayCenter=primaryCenter=r.center;
       var vis='<div id="rx-figure">'+reactionFigure(primaryCenter,raw)+'</div>';
       $('rxo').innerHTML='<ul class="is"><li class="'+(r.balanced?'pass':'error')+'">'+(r.balanced?'守恒':'不守恒')+'：左 '+esc(r.left.formula)+'（电荷 '+r.left.charge+'，电子 '+r.left.electrons+'） → 右 '+esc(r.right.formula)+'（电荷 '+r.right.charge+'，电子 '+r.right.electrons+'）</li>'+r.issues.map(function(x){return '<li class="'+x.level+'">'+esc(x.msg)+'</li>'}).join('')+'</ul>'+vis+centerPanel(r.center);
       revealReactionCenter();
@@ -563,6 +576,7 @@ ${lf(fs.readFileSync(path.join(root, 'app/mapping-inspector.js'), 'utf8')).repla
   if($('cmpB'))$('cmpB').addEventListener('input',runCmp);
   var section=['#molecules','#reactions','#mechanisms'].includes(location.hash);
   if(!section&&location.hash.length>1){try{$('smi').value=decodeURIComponent(location.hash.slice(1))}catch(e){}}
+  if(location.search==='?example=large')$('rx').value='C'.repeat(2046)+'Br.[OH-]>>'+'C'.repeat(2046)+'O.[Br-]';
   if(location.search==='?example=ethene')$('rx').value='C=C.BrBr>>BrCCBr';
   if(location.search==='?example=sn2')$('rx').value='CCBr.[OH-]>>CCO.[Br-]';
   if(location.search==='?example=rings')$('rx').value='C1CCCCC1'.repeat(3)+'>>'+'C1CCCC1C'.repeat(3);

@@ -506,7 +506,7 @@ test('输入上限：超大 SMILES / 规格立即报错，不卡住事件循环'
       ['render_structure', { smiles: 'C'.repeat(151) }],
       ['render_structure', { smiles: 'C'.repeat(12000) }],
       ['analyze_molecule', { smiles: 'C'.repeat(501) }],
-      ['check_reaction', { reaction: 'C'.repeat(1000) + '>>' + 'C'.repeat(1001) }],
+      ['check_reaction', { reaction: 'C'.repeat(32767) + '>>' + 'C'.repeat(32768) }],
     ]) {
       const { r, ms } = await timed(name, args);
       assert.equal(r.isError, true, name);

@@ -105,6 +105,39 @@ def ring_controls():
                     yield dict(size=size, count=count, reaction=a + ">>" + b)
 
 
+def transfer_controls():
+    """Known bond rewrites, generated without invoking a mapping algorithm.
+
+    An acyl transfer retains both alkyl arms. Opening a symmetric cyclic
+    ether exchanges a ring C-O bond for a C-X bond. Either end of that ring
+    is a valid equivalent reference. These are graph controls, not yields.
+    """
+    rng = random.Random(575321)
+    # Different acyl groups, leaving groups and incoming fragments. Both
+    # directions are tested in two independent SMILES traversals each.
+    for acyl in ("C", "CC", "C(C)(C)C", "c1ccccc1", "C1CC1", "C=C"):
+        carbonyl = acyl + "C(=O)"
+        carbon = Chem.MolFromSmiles(acyl).GetNumAtoms()
+        for x in ("O", "N", "S"):
+            for small, large in (("C", "CC"), ("C", "C(C)C"), ("CC", "CCC"), ("CC", "Cc1ccccc1")):
+                for old, new in ((small, large), (large, small)):
+                    for _ in range(2):
+                        left, ids = shuffled([carbonyl + x + old, x + new], rng)
+                        right, _ = shuffled([carbonyl + x + new, x + old], rng)
+                        sites = [ids[0, carbon], ids[0, carbon + 2], ids[1, 0]]
+                        yield dict(kind="acyl-" + x, reaction=left + ">>" + right, sites=[sites])
+
+    for length in range(2, 6):
+        ring = "O1" + "C" * length + "1"
+        for x in ("O", "N", "S"):
+            for arm in ("C", "CC", "C(C)C", "CCC", "Cc1ccccc1", "C(C)(C)C"):
+                for _ in range(4):
+                    left, ids = shuffled([ring, x + arm], rng)
+                    right, _ = shuffled(["O" + "C" * length + x + arm], rng)
+                    sites = [[ids[0, i], ids[0, 0], ids[1, 0]] for i in (1, length)]
+                    yield dict(kind="ring-" + x, reaction=left + ">>" + right, sites=sites)
+
+
 if __name__ == "__main__":
     print(json.dumps(dict(rdkit=rdBase.rdkitVersion, cases=list(generate()), stereo=list(stereo_controls()),
-                          rings=list(ring_controls()))))
+                          rings=list(ring_controls()), transfer=list(transfer_controls()))))

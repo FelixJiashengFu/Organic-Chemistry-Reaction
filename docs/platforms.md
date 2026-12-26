@@ -62,7 +62,7 @@ node tools/install.mjs            # 安装 skill，并打印本机绝对路径�
 ### 写文件与输入上限
 
 - **不覆盖已有文件**：`build_mechanism_page` 与 `render_structure`（`save_path`）遇到同名文件默认报错、原文件不动；确认要覆盖时传 `overwrite: true`（先写同目录临时文件再改名替换，不会顺着符号链接改到别处，也不会留下写了一半的文件）。输出路径的限制见上表 `OCG_OUTPUT_DIR`。
-- **输入上限**（超出时工具直接返回错误，不开始计算）：单个 SMILES ≤ 500 个字符、反应 SMILES ≤ 2000 个字符；`render_structure` 与机理规格里的单个分子 ≤ 150 个原子（含显式写出的 H；`analyze_molecule`、`check_reaction` 只限字符数）；机理规格 JSON ≤ 1,000,000 个字符、≤ 60 帧，每帧 `species` / `hidden` / `enter` / `exit` 各 ≤ 30 个、弯箭头 ≤ 60 根，整份规格的原子总数 ≤ 4000，绘制规模 Σ（每帧每个物种每个连通分量的原子数²）≤ 50,000（Fischer 示例约 400）。HTTP 模式另有：请求体 ≤ 4 MB（超出返回 413），JSON-RPC 批量请求 ≤ 50 条。输入不大但算起来慢的（如很多稠合芳环）由 `OCG_TOOL_TIMEOUT_MS` 兜底；等着算的重计算调用超过 64 个时直接返回“服务器正忙”。
+- **输入上限**（超出时工具直接返回错误，不开始计算）：单个 SMILES ≤ 500 个字符、`check_reaction` ≤ 65,536 个字符，其他单条反应 SMILES ≤ 2000 个字符；`render_structure` 与机理规格里的单个分子 ≤ 150 个原子（含显式写出的 H；`analyze_molecule`、`check_reaction` 不受绘图上限约束）；机理规格 JSON ≤ 1,000,000 个字符、≤ 60 帧，每帧 `species` / `hidden` / `enter` / `exit` 各 ≤ 30 个、弯箭头 ≤ 60 根，整份规格的原子总数 ≤ 4000，绘制规模 Σ（每帧每个物种每个连通分量的原子数²）≤ 50,000（Fischer 示例约 400）。HTTP 模式另有：请求体 ≤ 4 MB（超出返回 413），JSON-RPC 批量请求 ≤ 50 条。输入不大但算起来慢的（如很多稠合芳环）由 `OCG_TOOL_TIMEOUT_MS` 兜底；等着算的重计算调用超过 64 个时直接返回“服务器正忙”。
 
 ### 通用 JSON（大多数客户端都是这个形状）
 
@@ -297,7 +297,7 @@ claude.ai、ChatGPT、Dify 等的连接器从它们自己的服务器发请求�
 | `search` / `fetch` | 专题检索（ChatGPT 连接器 / 深度研究要求的接口） |
 | `get_style_guide` | 绘图约定 + 规格格式 + 完整示例 |
 
-对两侧都没有编号的守恒反应，如 `{"reaction":"CBr.[OH-]>>CO.[Br-]"}`，`check_reaction` 会尝试在本地计算原子对应关系。已有编号即使不完整也会保留。读取 `center.mapping.source` 区分输入给定的 `provided`、近似推断的 `inferred` 和缺少映射的 `none`。`center.status: "complete"` 只说明两侧图中的全部原子都有对应且反应守恒。每侧最多 256 个显式原子，仍受输入长度与搜索预算限制。`symmetryCollapsed` 表示已合并对称等价方案。推断结果仍需复核，尤其要留意 `ambiguous` 和 `truncated`。参见 [反应中心与原子映射](../mcp/README.md#反应中心与原子映射)。
+对两侧都没有编号的守恒反应，如 `{"reaction":"CBr.[OH-]>>CO.[Br-]"}`，`check_reaction` 会尝试在本地计算原子对应关系。已有编号即使不完整也会保留。读取 `center.mapping.source` 区分输入给定的 `provided`、近似推断的 `inferred` 和缺少映射的 `none`。`center.status: "complete"` 只说明两侧图中的全部原子都有对应且反应守恒。每侧最多 2048 个显式原子，仍受输入长度与搜索预算限制。`symmetryCollapsed` 表示已合并对称等价方案。推断结果仍需复核，尤其要留意 `ambiguous` 和 `truncated`。参见 [反应中心与原子映射](../mcp/README.md#反应中心与原子映射)。
 
 另有 3 个内置 prompts（`draw_mechanism`、`spectroscopy_and_structure`、`lab_safety_prep`）与资源 `ocg://guide/*`、`ocg://topics/{id}`。工具参数只用最基本的 JSON Schema（无 `oneOf` / `$ref` / `default`），机理规格既可以传对象 `spec`，也可以传字符串 `spec_json`，适配对嵌套参数支持不好的平台。
 

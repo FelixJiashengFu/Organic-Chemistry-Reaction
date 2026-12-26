@@ -246,7 +246,15 @@ class Results(unittest.TestCase):
         center = ocr.reaction_center(f"{chain}Br.[OH-]>>{chain}O.[Br-]")
         self.assertEqual((center.status, center.matched), ("complete", 256))
         self.assertEqual([(b.kind, b.maps) for b in center.bonds], [("broken", (254, 255)), ("formed", (254, 256))])
-        larger = "C" * 255
+        with ocr.Engine() as engine:
+            for n in (257, 512, 1024, 2048):
+                tail = "C" * (n - 2)
+                m = ocr.map_reaction(f"{tail}Br.[OH-]>>[Br-].O{tail}", probe_map=n, engine=engine)
+                self.assertEqual(len(m.pairs), n)
+                self.assertEqual(m.analysis.probe.center.matched, n)
+                self.assertEqual(m.analysis.probe.isotope, 18)
+                self.assertEqual(ocr.reaction_center(m.reaction, engine=engine).matched, n)
+        larger = "C" * 2047
         skipped = ocr.check(f"{larger}Br.[OH-]>>{larger}O.[Br-]")
         self.assertTrue(skipped.balanced)
         self.assertEqual((skipped.center.status, skipped.center.mapping.reason), ("unmapped", "size_limit"))

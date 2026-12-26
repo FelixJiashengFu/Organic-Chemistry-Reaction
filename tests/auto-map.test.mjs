@@ -103,8 +103,8 @@ test('自由基链增长：保留旁观溴自由基，区别于同时偶联和�
   assert.ok(c.mapping.symmetryCollapsed);
 });
 
-test('65–256 个显式原子的长链取代、加成、酯化和重排输入顺序', () => {
-  for (const n of [65, 80, 128, 256]) {
+test('65–2048 个显式原子的长链取代、加成、酯化和重排输入顺序', () => {
+  for (const n of [65, 80, 128, 256, 257, 512, 1024, 2048]) {
     const tail = 'C'.repeat(n - 2);
     for (const raw of [tail + 'Br.[OH-]>>' + tail + 'O.[Br-]', '[OH-].Br' + tail + '>>[Br-].' + tail + 'O']) {
       const c = reactionCenter(raw);
@@ -123,7 +123,7 @@ test('65–256 个显式原子的长链取代、加成、酯化和重排输入�
 });
 
 test('直链变成单支链能在预算内证实最低代价，保留各自不同的断键选择', () => {
-  for (const n of [40, 80, 128, 256]) {
+  for (const n of [40, 80, 128, 256, 512, 2048]) {
     const raw = 'C'.repeat(n) + '>>' + 'C'.repeat(n / 2 - 1) + '(C)' + 'C'.repeat(n / 2);
     const m = mapReaction(raw);
     assert.deepEqual([m.source, m.ambiguous, m.truncated, m.alternatives.length], ['inferred', true, true, 3]);
@@ -187,8 +187,74 @@ test('多个不相邻的分支各自需要一次断键和成键，双向都能�
   }
 });
 
+test('烷基和碳骨架保留只影响同分排序，外加同位素仍优先', () => {
+  for (const x of ['O', 'N', 'S']) {
+    const raw = 'C' + x + '.CC(=O)' + x + 'CC>>CC(=O)' + x + 'C.CC' + x;
+    const c = reactionCenter(raw, { explainMapping: true });
+    assert.deepEqual(c.bonds.map(b => b.maps), [[2, 4], [4, 6]], raw);
+    assert.deepEqual(c.mapping.analysis.candidates.map(k => k.cost.total), [34, 34]);
+    assert.ok(c.mapping.ambiguous && !c.mapping.truncated);
+    assert.ok(reactionCenter(c.mapping.alternatives[0]).bonds.some(b => b.elements.join('') === 'CC'));
+  }
+  const opening = reactionCenter('C1CO1.CO>>OCCOC');
+  assert.ok(opening.mapping.ambiguous);
+  assert.deepEqual(opening.bonds.map(b => b.elements), [['C', 'O'], ['C', 'O']]);
+  assert.deepEqual(opening.atoms.map(a => a.el), ['O', 'O']);
+  // An isotope forces a carbon transfer that would otherwise rank second.
+  const tagged = reactionCenter('C1CO1.[13CH3]O>>O[13CH2]COC');
+  assert.equal(tagged.status, 'complete');
+  assert.ok(tagged.bonds.some(b => b.elements.join('') === 'CC'));
+  assert.ok(tagged.mapping.reaction.includes('[13CH2:4]'));
+});
+
+test('单分支重排按等长臂归类，双向与全排列一致，带环和同位素的图不走该捷径', () => {
+  for (const y of ['CC(C)C', 'CC(C)CC', 'CCC(CC)CC', 'CC(CC)CCC']) {
+    const path = y.replace(/[()]/g, '');
+    for (const raw of [path + '>>' + y, y + '>>' + path]) {
+      const c = reactionCenter(raw, { explainMapping: true });
+      assert.equal(c.mapping.analysis.method, 'chain_projection');
+      assert.ok(c.mapping.analysis.candidates.every(k => k.cost.total === 34));
+      checkOptimum(raw);
+    }
+  }
+  for (const raw of ['C1CC1.CCCC>>C1CC1.CC(C)C', '[13CH3]CCC>>[13CH3]C(C)C',
+    'C1CC1.CC>>C1CC1CC', 'C=CCC>>C=C(C)C']) {
+    assert.notEqual(mapReaction(raw, { explainMapping: true }).analysis?.method, 'chain_projection', raw);
+  }
+});
+
+test('2048 原子探针、反向编号、重复离子和带编号回读', () => {
+  const tail = 'C'.repeat(2046);
+  const c = reactionCenter(tail + 'Br.[OH-]>>[Br-].O' + tail, { probeMap: 2048 });
+  const { probe } = c.mapping.analysis;
+  assert.deepEqual(c.maps, [2046, 2047, 2048]);
+  assert.deepEqual([probe.isotope, probe.center.status, probe.center.matched], [18, 'complete', 2048]);
+  assert.ok(probe.reaction.includes('[18OH-]'));
+  assert.deepEqual(net(reactionCenter(c.mapping.reaction)), net(c));
+  assert.throws(() => mapReaction('C>>C', { probeMap: 2049 }), /probeMap/);
+  for (const copies of ['.[Na+]'.repeat(2044), '.c1ccccc1'.repeat(340), '.COCC'.repeat(511)]) {
+    const raw = 'CCBr.[OH-]' + copies + '>>' + copies.slice(1) + '.CCO.[Br-]';
+    const m = reactionCenter(raw);
+    assert.deepEqual([m.maps, m.mapping.symmetryCollapsed, m.mapping.ambiguous, m.mapping.truncated],
+      [[2, 3, 4], true, false, false]);
+    assert.deepEqual(net(reactionCenter(m.mapping.reaction)), net(m));
+  }
+  // The size guard is for inference. Already numbered molecules still replay.
+  const explicit = Array.from({ length: 2049 }, (_, i) => '[OH2:' + (i+1) + ']').join('.');
+  const user = reactionCenter(explicit + '>>' + explicit);
+  assert.deepEqual([user.matched, user.mapping.source], [2049, 'provided']);
+});
+
+test('大量不同电荷的人工输入触发表格保护，不能耗尽内存或报告近似答案', () => {
+  const salts = Array.from({ length: 1000 }, (_, i) => '[Fe-' + (i + 1) + ']').join('.');
+  const r = checkReaction(salts + '>>' + salts);
+  assert.equal(r.balanced, true);
+  assert.equal(r.center.mapping.reason, 'search_limit');
+  assert.equal(r.center.mapping.reaction, null);
+});
+
 test('不守恒、氢表达不同、过大或超预算的反应不输出未经确认的对应', () => {
-  const large = 'C'.repeat(257);
+  const large = 'C'.repeat(2049);
   for (const [raw, reason] of [
     ['CCBr.[OH-]>>CCO', 'unbalanced'], ['[H]O[H]>>O', 'atom_inventory'],
     [large + '>>' + large, 'size_limit'],
@@ -226,6 +292,23 @@ test('多环缩扩环，互换方向后仍只列两个可复算的最优方案',
   const independent = mapReaction(copies('C1CCCCC1') + '>>' + copies('C1CCCC1C'));
   assert.deepEqual([independent.pairs.length, independent.symmetryCollapsed, independent.ambiguous, independent.truncated],
     [252, true, false, false]);
+});
+
+test('2048 原子连接环与独立环的完整候选可双向复算', () => {
+  for (const separator of ['', '.']) {
+    const copies = s => Array(256).fill(s).join(separator);
+    const a = copies('C1CCCCCCC1'), b = copies('C1CCCCCC1C');
+    for (const raw of [a + '>>' + b, b + '>>' + a]) {
+      const c = reactionCenter(raw, { explainMapping: true });
+      assert.deepEqual([c.matched, c.mapping.analysis.method, c.mapping.truncated, c.mapping.ambiguous],
+        [2048, 'ring_projection', false, !separator]);
+      for (const item of c.mapping.analysis.candidates) {
+        assert.equal(item.cost.total, 8704);
+        assert.equal(item.bonds.length, 512);
+      }
+      assert.deepEqual(net(reactionCenter(c.mapping.reaction)), net(c));
+    }
+  }
 });
 
 test('重复的线性或同尺寸环状旁观组分不占用其他环的原子，也不额外制造并列结果', () => {

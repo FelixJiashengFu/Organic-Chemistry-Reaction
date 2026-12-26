@@ -70,15 +70,17 @@ ReShiki 导入需要含单个反应方案的原生文件。再次生成时会重
 
 `ochem check "CCBr.[OH-]>>CCO.[Br-]"` 和 Python 的 `reaction_center` 默认使用内置映射。上文 `ochem research --map` 仍走独立的 Chython 流程。两条路径各自保留来源，结果可以不同。
 
-- 反应两端完全无编号、价键通过检查、守恒且两侧图中显式原子的元素与同位素清单一致时才搜索。试剂栏原样保留。每侧至多 256 个原子节点，附带氢数不单独编号。
+- 反应两端完全无编号、价键通过检查、守恒且两侧图中显式原子的元素与同位素清单一致时才搜索。试剂栏原样保留。每侧至多 2048 个原子节点，附带氢数不单独编号。
 - 只在相同元素和同位素之间建立一一对应。增删一根含显式氢的键计 5，其他键计 12。已有键每改变一级计 4，附带氢数每变 1 计 5，形式电荷计 1，未配对电子计 2。芳香标记变化计 6，芳香键与显式键之间变化计 2。小写芳香键之间忽略凯库勒式单双键位置。分值只用于排列候选，不代表能量或概率。
-- 分支定界使用不同元素组合的键数差、原子状态分布和已固定的连接计算下界。先查窄分数范围，再逐步放宽。每个方向最多考察 1,000,000 次原子配对。必要时改从产物侧搜索，反转后仍按原反应物编号。未能证实最低代价时返回 `search_limit`，复杂的小分子也可能触发限制。详见[开发版搜索方法和性能对照](engine-performance.md)。
-- 只在能同时保留反应前后元素、同位素、氢数、电荷、原子状态及键连接的置换下合并候选。无法证明等价时保留候选，包括涉及立体标记的情况。先合并后限为四个同分方案。对称代表优先使用较小的变化位点编号，同分候选优先展示保留较多烷基 C–O 键的方案。这些显示规则不能证明原子来源。
-- 由左侧原子在输入中的顺序从 1 开始编号。输出沿用原子顺序、支链、环号及立体标记，重新读入所得 SMILES 核对映射与守恒。用 `--no-map` 或 Python 的 `auto_map=False` 可只看输入编号。
+- 分支定界使用不同元素组合的键数差、原子状态分布和已固定的连接计算下界。先查窄分数范围，再逐步放宽。每个方向的主搜索预算为 `max(1,000,000, 1200 × n)`，n 为每侧显式原子数。环匹配会扣减同一个预算。必要时改从产物侧搜索，反转后仍按原反应物编号。未能证实最低代价时返回 `search_limit`，复杂的小分子也可能触发限制。详见[v2.10.0 搜索方法和性能对照](mapping-210.md)。
+- 只在能同时保留反应前后元素、同位素、氢数、电荷、原子状态及键连接的置换下合并候选。无法证明等价时保留候选，包括涉及立体标记的情况。先合并后限为四个同分方案。对称代表优先使用较小的变化位点编号，同分候选依次比较碳骨架、饱和 C–O、C–N、C–S 连接的保留程度和碳上氢数变化。这些显示规则不能证明原子来源。
+- 由左侧原子在输入中的顺序从 1 开始编号。输出沿用原子顺序、支链、环号及立体标记，复用已检查的状态表，若编号会影响芳香体系的凯库勒式则重新读入核对。用 `--no-map` 或 Python 的 `auto_map=False` 可只看输入编号。
 
-开发版会在适用时尝试匹配互不重叠的环。使用 `--explain` 可查看求解方法、评分和已列出候选之间的分歧。`--probe` 根据指定假设给两端加入同位素，再去掉编号重新做映射。只在已知真实标记数据时才能据此约束原子来源。[方法、样例和复现](mapping-inspector.md)
+v2.10.0 会在适用时匹配互不重叠的环或枚举碳链重排。使用 `--explain` 可查看求解方法、评分和已列出候选之间的分歧。`--probe` 根据指定假设给两端加入同位素，再去掉编号重新做映射。只在已知真实标记数据时才能据此约束原子来源。[方法、样例和复现](mapping-inspector.md)
 
-### 2.9.0 对照检查 · Internal mapping benchmark
+### 2.9.0 历史对照 · Historical mapping benchmark
+
+[查看 v2.10.0 实测与局限 · Latest comparison](mapping-210.md)
 
 从 19 份专题的 68 个相邻步骤中选出 17 个专题的 60 步。排除 1 个无箭头步骤、2 个自定义分子图步骤和 5 个进出场物种变化步骤。每侧 5–28 个显式原子。去掉原子映射号后预测，再按原反应物编号比较所有变化键及原子状态（电荷、附带氢、非键电子和未配对电子）。只要有一处不同，整步就不算严格命中。未返回映射也算未命中。
 
@@ -95,7 +97,7 @@ RDKit 2026.09.3 独立枚举反应物自身匹配，保留显式氢和手性约�
 
 These are internal regression cases used during development. Exact agreement depends on the chosen atom numbering. The RDKit check allows a single symmetry operation to reconcile all edits in one step. Neither result estimates experimental accuracy on unseen or large reactions.
 
-在仓库根目录运行以下命令复现。基线目录应为新路径，最后一步需要 RDKit。
+在 v2.9.0 仓库根目录运行以下命令复现该历史对照。基线目录应为新路径，对称复核需要 RDKit。
 
 ```bash
 git clone --local --branch v2.8.0 --single-branch . ../baseline280
@@ -139,7 +141,7 @@ MCP 的 `classify_reaction` 可用于 stdio、HTTP 与 SSE。`research_reaction`
 python -m pip install build ".[mapping,reshiki,train]"
 python -m build --outdir dist/packages
 python tests/test_research.py -v
-python tools/build-research-kit.py dist/packages/organic_chemistry_reaction-2.9.0-py3-none-any.whl
+python tools/build-research-kit.py dist/packages/organic_chemistry_reaction-2.10.0-py3-none-any.whl
 ```
 
 开发参考还包括 Kassis, T., Agarwal, V., He, Y., Patel, D., & Brueckner, A. M. (2026). [Scientific Agent Skills](https://doi.org/10.48550/arXiv.2609.00065) 中的 RDKit 操作指南。

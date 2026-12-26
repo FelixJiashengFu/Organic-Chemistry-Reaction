@@ -867,7 +867,8 @@ function fragmentSymmetry(g, reverse, budget) {
   const image = new Uint16Array(n), inverse = new Uint16Array(n);
   const seen = new Uint32Array(n), used = new Uint32Array(n);
   let stamp = 0;
-  function match(x, y, head, end) {
+  const parent = new Uint16Array(n), cursor = new Uint16Array(n), discovered = new Uint32Array(n);
+  function match(x, y) {
     budget.left -= 1 + g.adjacent[x].length + g.adjacent[y].length;
     if (budget.left < 0 || g.group[x] !== g.group[y] || g.adjacent[x].length !== g.adjacent[y].length) return false;
     for (const a of g.adjacent[x]) {
@@ -880,27 +881,40 @@ function fragmentSymmetry(g, reverse, budget) {
     }
     seen[x] = used[y] = stamp;
     image[x] = y; inverse[y] = x;
-    queue[end++] = x;
-    // Input order may differ even for identical fragments. Try each
-    // possible image of the next free neighbor. On budget exhaustion
-    // fail closed: the assignment search retains both candidates.
-    for (; head < end; head++) {
-      const from = queue[head];
-      for (const a of g.adjacent[from]) {
-        if (reverse[a] !== -1 || seen[a] === stamp) continue;
-        for (const b of g.adjacent[image[from]]) {
-          if (budget.left <= 0) break;
-          if (reverse[b] === -1 && used[b] !== stamp && match(a, b, head, end)) return true;
-        }
-        seen[x] = used[y] = 0;
-        return false;
-      }
-    }
     return true;
   }
   return (u, v) => {
     stamp++;
-    return !g.stereoIgnored && reverse[u] === -1 && reverse[v] === -1 && match(u, v, 0, 0);
+    if (g.stereoIgnored || reverse[u] !== -1 || reverse[v] !== -1 || !match(u, v)) return false;
+    // Discover the source component in BFS order, lazily. Every vertex
+    // after the root must map next to the known image of its parent.
+    queue[0] = u;
+    if (n > 1) cursor[1] = 0;
+    discovered[u] = stamp;
+    let head = 0, end = 1, depth = 1;
+    while (depth > 0 && budget.left > 0) {
+      if (depth === end) {
+        while (head < end) {
+          const from = queue[head++];
+          for (const x of g.adjacent[from]) if (reverse[x] === -1 && discovered[x] !== stamp) {
+            discovered[x] = stamp;
+            parent[end] = from;
+            queue[end++] = x;
+          }
+          if (depth < end) break;
+        }
+        if (depth === end) return true;
+      }
+      const x = queue[depth], domain = g.adjacent[image[parent[depth]]];
+      if (seen[x] === stamp) { seen[x] = 0; used[image[x]] = 0; }
+      if (cursor[depth] === domain.length) { depth--; continue; }
+      const y = domain[cursor[depth]++];
+      if (reverse[y] === -1 && used[y] !== stamp && match(x, y)) {
+        depth++;
+        if (depth < n) cursor[depth] = 0;
+      }
+    }
+    return false;
   };
 }
 
@@ -986,33 +1000,41 @@ function equivalentMappings(L, R, p, q, budget) {
   // so most incompatible branches fail as soon as a vertex is considered.
   const choices = a.labels.map(color => bins[color]), order = [], seen = new Set();
   const priority = (i, j) => choices[i].length - choices[j].length || a.adj[j].length - a.adj[i].length;
-  function grow(i) {
-    if (seen.has(i)) return;
-    seen.add(i); order.push(i);
-    a.adj[i].sort(priority).forEach(grow);
+  const stack = [];
+  for (const seed of [...choices.keys()].sort(priority)) {
+    if (seen.has(seed)) continue;
+    stack.push(seed);
+    while (stack.length) {
+      const i = stack.pop();
+      if (seen.has(i)) continue;
+      seen.add(i); order.push(i);
+      a.adj[i].sort(priority);
+      for (let k = a.adj[i].length - 1; k >= 0; k--) if (!seen.has(a.adj[i][k])) stack.push(a.adj[i][k]);
+    }
   }
-  [...choices.keys()].sort(priority).forEach(grow);
   const f = new Int32Array(n).fill(-1), rev = new Int32Array(n).fill(-1);
-  function match(depth) {
-    if (depth === n) return true;
+  const cursor = new Uint32Array(n);
+  let depth = 0;
+  while (depth >= 0 && depth < n) {
     const i = order[depth];
-    // A matched neighbor is also an exact constraint. In long chains
-    // it has a much smaller domain than a whole repeated color class.
+    if (f[i] >= 0) { rev[f[i]] = -1; f[i] = -1; }
+    // Earlier assignments stay fixed while this cursor is active.
     let domain = choices[i];
     for (const k of a.adj[i]) if (f[k] >= 0 && b.adj[f[k]].length < domain.length) domain = b.adj[f[k]];
-    for (const j of domain) {
+    while (cursor[depth] < domain.length) {
+      const j = domain[cursor[depth]++];
       if (!spend(1)) return false;
       if (rev[j] !== -1 || a.labels[i] !== b.labels[j]) continue;
       if (!spend(1 + a.adj[i].length + b.adj[j].length)) return false;
       if (a.adj[i].some(k => f[k] >= 0 && edge(p, i, k) !== edge(q, j, f[k]))) continue;
       if (b.adj[j].some(k => rev[k] >= 0 && edge(q, j, k) !== edge(p, i, rev[k]))) continue;
       f[i] = j; rev[j] = i;
-      if (match(depth + 1)) return true;
-      f[i] = rev[j] = -1;
+      break;
     }
-    return false;
+    if (f[i] < 0) depth--;
+    else if (++depth < n) cursor[depth] = 0;
   }
-  return match(0);
+  return depth === n;
 }
 
 return { fragmentSymmetry, equivalentMappings };
@@ -1028,12 +1050,16 @@ function ringBlocks(g) {
   const level = new Int16Array(g.atoms.length).fill(-1), path = [], blocks = [];
   const taken = new Uint8Array(level.length);
   let all = true;
-  function dfs(i, parent) {
-    level[i] = path.length;
-    path.push(i);
-    for (const j of g.adjacent[i]) {
-      if (level[j] < 0) { dfs(j, i); continue; }
-      if (j === parent || level[j] >= level[i]) continue;
+  const cursor = new Uint16Array(level.length);
+  for (let i = 0; i < level.length; i++) {
+    if (level[i] >= 0) continue;
+    path.push(i); level[i] = 0;
+    while (path.length) {
+      const x = path[path.length - 1];
+      if (cursor[x] === g.adjacent[x].length) { path.pop(); continue; }
+      const j = g.adjacent[x][cursor[x]++];
+      if (level[j] < 0) { level[j] = path.length; path.push(j); continue; }
+      if (j === path[path.length - 2] || level[j] >= level[x]) continue;
       if (path.length - level[j] > 10) { all = false; continue; }
       const ring = path.slice(level[j]);
       if (ring.some(v => taken[v] || g.adjacent[v].filter(u => ring.includes(u)).length !== 2)) {
@@ -1042,9 +1068,7 @@ function ringBlocks(g) {
       for (const v of ring) taken[v] = 1;
       blocks.push(ring);
     }
-    path.pop();
   }
-  for (let i = 0; i < level.length; i++) if (level[i] < 0) dfs(i, -1);
   return { blocks, taken, all, covered: blocks.reduce((s, c) => s + c.length, 0) };
 }
 
@@ -1097,7 +1121,8 @@ function ringProjection(L, R, { gap, edit, atom, hWeight, accept }, budget) {
     const external = block.map(x => A.adjacent[x].filter(v => !block.includes(v))
       .map(v => gap(A.labels[x], A.labels[v])).sort((a, b) => a - b));
     const lightest = external.flat().sort((a, b) => a - b);
-    const outside = new Uint8Array(n);
+    const outside = new Uint32Array(n);
+    let tick = 0;
     let min = twoCuts, needsLoss = false;
     const rows = [];
     function walk(start, step, cost) {
@@ -1112,12 +1137,12 @@ function ringProjection(L, R, { gap, edit, atom, hWeight, accept }, budget) {
         // unavoidable missing incidences once per endpoint (at most twice
         // per lost external edge), ignoring identities for this relaxation.
         let missing = 0, distinct = 0;
-        outside.fill(0);
+        tick++;
         for (let s = 0; s < m; s++) if (external[s].length) {
           let available = 0;
           for (const v of B.adjacent[trail[s]]) if (!used[v]) {
             available++;
-            if (!outside[v]) { outside[v] = 1; distinct++; }
+            if (outside[v] !== tick) { outside[v] = tick; distinct++; }
           }
           for (let k = 0; k < external[s].length - available; k++) missing += external[s][k];
         }
@@ -1184,6 +1209,7 @@ function ringProjection(L, R, { gap, edit, atom, hWeight, accept }, budget) {
     return keys;
   }
 
+  let collapsed = false;
   const blocks = [], cache = new Map();
   for (const cycle of selected.blocks) {
     // The relaxation only reads atom environments and cyclic edge orders.
@@ -1198,7 +1224,21 @@ function ringProjection(L, R, { gap, edit, atom, hWeight, accept }, budget) {
     if (!cache.has(key)) {
       const proof = project(ring, outside.size);
       if (!proof) return null;
-      if (!A.stereoIgnored && !B.stereoIgnored && !outside.size) proof.keys = wholeComponents(ring, proof.rows);
+      if (!A.stereoIgnored && !B.stereoIgnored && !outside.size) {
+        proof.keys = wholeComponents(ring, proof.rows);
+        // Identical whole-component images consume the same vertices in
+        // every orientation. Keep one orientation per proven orbit here,
+        // but defer swapping different copies until checking availability.
+        const seen = new Set();
+        proof.rows = proof.rows.filter(row => {
+          const key = proof.keys.get(row);
+          if (!key) return true;
+          const id = Math.min(...row) + key;
+          if (seen.has(id)) { collapsed = true; return false; }
+          seen.add(id);
+          return true;
+        });
+      }
       cache.set(key, proof);
     }
     const proof = cache.get(key);
@@ -1216,92 +1256,155 @@ function ringProjection(L, R, { gap, edit, atom, hWeight, accept }, budget) {
   // At the sum of local minima every block must attain its own minimum
   // and all external bonds must survive with unchanged orders. Join only
   // disjoint images satisfying those constraints, checking each link once.
-  const placed = new Uint8Array(n), order = [];
+  const order = [], blockOf = new Array(n);
+  for (const [id, block] of blocks.entries()) {
+    block.id = id;
+    block.links = [];
+    block.vertices.forEach((x, t) => { blockOf[x] = { block, t }; });
+  }
   for (const block of blocks) block.degree = block.vertices.reduce((d, i) =>
-    d + A.adjacent[i].filter(j => !block.vertices.includes(j)).length, 0);
-  const queue = new Uint16Array(n), seen = new Uint32Array(n);
+    d + A.adjacent[i].filter(j => blockOf[j].block !== block).length, 0);
+  const compare = (a, b) => b.links.length - a.links.length || a.degree - b.degree ||
+    a.rows.length - b.rows.length || a.id - b.id;
+  const seed = blocks.slice().sort(compare), frontier = new Set(), indexes = new Map();
+  let first = 0, remaining = n;
+  while (order.length < blocks.length) {
+    let block;
+    if (!frontier.size) {
+      while (seed[first].placed) first++;
+      block = seed[first++];
+    } else {
+      for (const next of frontier) if (!block || compare(next, block) < 0) block = next;
+      frontier.delete(block);
+    }
+    block.placed = true;
+    remaining -= block.vertices.length;
+    block.remaining = remaining;
+    for (const y of block.vertices) for (const x of A.adjacent[y]) {
+      const { block: other, t } = blockOf[x];
+      if (other.placed) continue;
+      other.links.push({ t, y, order: A.edges[x][y] });
+      frontier.add(other);
+    }
+    // A repeated environment shares both its path rows and its lookup by
+    // entry vertex. Never materialize a rows x copies lookup table.
+    if (block.links.length) {
+      const t = block.links[0].t;
+      if (!indexes.has(block.rows)) indexes.set(block.rows, []);
+      const byPort = indexes.get(block.rows);
+      if (!byPort[t]) {
+        const index = byPort[t] = [];
+        for (const row of block.rows) (index[row[t]] ??= []).push(row);
+      }
+      block.index = byPort[t];
+    }
+    order.push(block);
+  }
+  // Add vertices in reverse order to determine which source suffixes are
+  // connected. Each component in such a suffix must retain a spanning path.
+  const parent = new Int16Array(n).fill(-1);
+  function root(x) {
+    while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; }
+    return x;
+  }
+  let pieces = 0;
+  for (let k = order.length - 1; k >= 0; k--) {
+    order[k].connectedRest = pieces <= 1;
+    for (const x of order[k].vertices) {
+      parent[x] = x; pieces++;
+      for (const y of A.adjacent[x]) if (parent[y] >= 0) {
+        const a = root(x), b = root(y);
+        if (a !== b) { parent[b] = a; pieces--; }
+      }
+    }
+  }
+  const queue = new Uint16Array(n), seen = new Uint32Array(n), cycle = new Uint16Array(n);
+  if (target.all) target.blocks.forEach((block, i) => block.forEach(x => { cycle[x] = i + 1; }));
   let stamp = 0;
-  function connected(graph, occupied, remaining) {
+  function connected(row, remaining, previouslyConnected) {
     if (!remaining) return true;
-    let root = 0;
-    while (occupied[root]) root++;
-    queue[0] = root;
-    seen[root] = ++stamp;
+    let first = -1, multiple = false, bridge = false;
+    for (const x of row) for (const y of B.adjacent[x]) if (!used[y]) {
+      if (first < 0) first = y;
+      if (first !== y) multiple = true;
+      // With a disjoint cycle basis, edges outside those cycles are
+      // bridges. Two outside neighbors cannot reconnect around a bridge
+      // after the connected row is removed.
+      if (target.all && (!cycle[x] || cycle[x] !== cycle[y])) bridge = true;
+      if (bridge && multiple) return false;
+    }
+    if (previouslyConnected && !multiple) return true;
+    let start = 0;
+    while (used[start]) start++;
+    queue[0] = start;
+    seen[start] = ++stamp;
     let end = 1;
-    for (let t = 0; t < end; t++) for (const j of graph.adjacent[queue[t]]) {
-      if (occupied[j] || seen[j] === stamp) continue;
+    for (let t = 0; t < end; t++) for (const j of B.adjacent[queue[t]]) {
+      if (used[j] || seen[j] === stamp) continue;
       queue[end++] = j;
       seen[j] = stamp;
     }
     return end === remaining;
   }
-  let remaining = n;
-  while (blocks.length) {
-    let best = -1, links;
-    for (let k = 0; k < blocks.length; k++) {
-      const next = [];
-      blocks[k].vertices.forEach((x, t) => {
-        for (const y of A.adjacent[x]) if (placed[y]) next.push({ t, y, order: A.edges[x][y] });
-      });
-      if (best < 0 || next.length > links.length || (next.length === links.length &&
-        (blocks[k].degree < blocks[best].degree || (blocks[k].degree === blocks[best].degree &&
-        blocks[k].rows.length < blocks[best].rows.length)))) {
-        best = k; links = next;
-      }
-    }
-    const [block] = blocks.splice(best, 1);
-    for (const x of block.vertices) placed[x] = 1;
-    remaining -= block.vertices.length;
-    const index = [];
-    if (links.length) for (const row of block.rows) (index[row[links[0].t]] ??= []).push(row);
-    order.push({ ...block, links, index, remaining, connectedRest: connected(A, placed, remaining) });
-  }
   const p = new Int16Array(n), inverse = new Int16Array(n).fill(-1);
   const allowSymmetry = !A.stereoIgnored && !B.stereoIgnored;
   const fragmentBudget = { left: 100000 };
   let interchangeable;
-  let found = false, stopped = false, collapsed = false;
-  function join(k) {
-    if (k === order.length) {
-      found = true;
-      stopped = accept(invert ? inverse : p, floor);
-      return;
-    }
-    const { vertices, rows, links, index, remaining, connectedRest, keys } = order[k];
-    const options = links.length ? B.adjacent[p[links[0].y]] : [-1];
-    const tried = keys && new Set();
-    const singletons = vertices.length === 1 && allowSymmetry && new Map();
-    for (const port of options) {
-      if (port >= 0 && (used[port] || !index[port])) continue;
-      outer: for (const row of (port < 0 ? rows : index[port])) {
-        if (--budget.left < 0) return;
-        for (const e of links) if (B.edges[row[e.t]][p[e.y]] !== e.order) continue outer;
-        for (const j of row) if (used[j]) continue outer;
-        if (keys?.has(row)) {
-          const key = keys.get(row);
-          if (tried.has(key)) { collapsed = true; continue; }
-          tried.add(key);
-        }
-        if (singletons && fragmentBudget.left > 0) {
-          const group = B.group[row[0]], prev = singletons.get(group);
-          if (prev !== undefined) {
-            interchangeable ??= fragmentSymmetry(B, inverse, fragmentBudget);
-            if (interchangeable(prev, row[0])) { collapsed = true; continue; }
-          }
-          singletons.set(group, row[0]);
-        }
-        for (let t = 0; t < row.length; t++) {
-          used[row[t]] = 1; p[vertices[t]] = row[t]; inverse[row[t]] = vertices[t];
-        }
-        // Each remaining ring keeps at least a spanning path. A connected
-        // remainder of A must therefore have a connected image in B.
-        if (!connectedRest || connected(B, used, remaining)) join(k + 1);
-        for (const j of row) { used[j] = 0; inverse[j] = -1; }
-        if (stopped || budget.left < 0) return;
+  let found = false, stopped = false;
+  function prepare(block) {
+    block.ports = block.links.length ? B.adjacent[p[block.links[0].y]] : [-1];
+    block.cursor = block.port = 0;
+    block.tried = block.keys && new Set();
+    block.singletons = block.vertices.length === 1 && allowSymmetry && new Map();
+  }
+  function nextRow(block) {
+    const { ports, rows, links, index, keys, tried, singletons } = block;
+    while (block.port < ports.length) {
+      const port = ports[block.port], list = port < 0 ? rows : index[port];
+      if (!list || block.cursor === list.length || (port >= 0 && used[port])) {
+        block.port++; block.cursor = 0;
+        continue;
       }
+      if (--budget.left < 0) return;
+      const row = list[block.cursor++];
+      if (links.some(e => B.edges[row[e.t]][p[e.y]] !== e.order) || row.some(j => used[j])) continue;
+      if (keys?.has(row)) {
+        const key = keys.get(row);
+        if (tried.has(key)) { collapsed = true; continue; }
+        tried.add(key);
+      }
+      if (singletons && fragmentBudget.left > 0) {
+        const group = B.group[row[0]], prev = singletons.get(group);
+        if (prev !== undefined) {
+          interchangeable ??= fragmentSymmetry(B, inverse, fragmentBudget);
+          if (interchangeable(prev, row[0])) { collapsed = true; continue; }
+        }
+        singletons.set(group, row[0]);
+      }
+      return row;
     }
   }
-  join(0);
+  prepare(order[0]);
+  for (let k = 0; k >= 0 && budget.left >= 0 && !stopped;) {
+    const block = order[k];
+    if (block.selected) {
+      for (const j of block.selected) { used[j] = 0; inverse[j] = -1; }
+      block.selected = null;
+    }
+    const row = nextRow(block);
+    if (!row) { k--; continue; }
+    block.selected = row;
+    for (let t = 0; t < row.length; t++) {
+      const x = block.vertices[t], y = row[t];
+      used[y] = 1; p[x] = y; inverse[y] = x;
+    }
+    if (k + 1 === order.length) {
+      found = true;
+      stopped = accept(invert ? inverse : p, floor);
+    } else if (!block.connectedRest || connected(row, block.remaining, k && order[k - 1].connectedRest)) {
+      prepare(order[++k]);
+    }
+  }
   return found ? { truncated: stopped || budget.left < 0, collapsed } : null;
 }
 
@@ -1315,7 +1418,8 @@ __ocg["mapping"] = (function () {
 const { equivalentMappings, fragmentSymmetry } = __ocg["map-equivalence"];
 const { ringProjection } = __ocg["ring-mapping"];
 
-const MAP_ATOM_LIMIT = 256, MAP_SEARCH_LIMIT = 1000000, MAP_KEEP = 4;
+const MAP_ATOM_LIMIT = 2048;
+const MAP_SEARCH_LIMIT = 1000000, MAP_KEEP = 4;
 const mappingWeights = [5, 1, 2, 6]; // attached H, charge, unpaired, aromatic
 const mappingNotes = {
   provided: '',
@@ -1323,7 +1427,7 @@ const mappingNotes = {
   invalid: '原子价态或已有映射号无效，未自动映射。',
   unbalanced: '反应式不守恒，请先补齐反应物和产物。',
   atom_inventory: '两侧显式原子的元素或同位素清单不同，请统一氢原子的写法。',
-  size_limit: '自动映射每侧最多支持 256 个显式原子。',
+  size_limit: '自动映射每侧最多支持 2048 个显式原子。',
   search_limit: '在搜索预算内无法确定最低代价的配对，请提供原子映射号。',
 };
 
@@ -1338,7 +1442,8 @@ function mappingGraph(mol, states, kinds) {
     if (!kinds.has(label)) kinds.set(label, kinds.size);
     return kinds.get(label);
   });
-  const edges = labels.map(() => new Uint8Array(labels.length));
+  const matrix = new ArrayBuffer(labels.length * labels.length);
+  const edges = labels.map((_, i) => new Uint8Array(matrix, i * labels.length, labels.length));
   const adjacent = labels.map(() => []);
   for (const { a, b, order, aromatic } of mol.bonds) {
     // Ignore the arbitrary single/double placement of a lowercase aromatic ring.
@@ -1544,24 +1649,157 @@ function compareLocants(a, b) {
   return a.length - b.length;
 }
 
+// Classify whole, untouched product fragments by a *complete* rooted
+// adjacency list. Identical codes exhibit an explicit bijection, including
+// all atom states and bonds. Different traversal orders can miss a symmetry,
+// in which case the ordinary free-fragment check still runs.
+function componentClasses(g) {
+  const n = g.atoms.length, owner = new Uint16Array(n), orbit = new Uint16Array(n);
+  const local = new Int16Array(n).fill(-1), ids = new Map();
+  const count = new Uint16Array(n), tried = new Uint32Array(n);
+  let repeats = false;
+  for (let i = 0; i < n; i++) {
+    if (!g.adjacent[i].length || owner[i]) continue;
+    const component = [i];
+    owner[i] = i + 1;
+    for (const x of component) for (const y of g.adjacent[x]) if (!owner[y]) {
+      owner[y] = i + 1;
+      component.push(y);
+    }
+    if (component.length > 32) continue;
+    for (const root of component) {
+      const queue = [root];
+      local[root] = 0;
+      let key = '';
+      for (const x of queue) {
+        key += '/' + g.group[x].id;
+        for (const y of g.adjacent[x]) {
+          if (local[y] < 0) { local[y] = queue.length; queue.push(y); }
+          if (local[y] < local[x]) key += ',' + (8 * local[y] + g.edges[x][y]);
+        }
+      }
+      for (const x of queue) local[x] = -1;
+      if (!ids.has(key)) ids.set(key, ids.size + 1);
+      else repeats = true;
+      orbit[root] = ids.get(key);
+    }
+  }
+  return repeats ? { owner, orbit, count, tried, stamp: 0 } : null;
+}
+
+// Follow a connected frontier. For long chains, scanning only the frontier
+// avoids a full scan of n priorities at every depth. Preserve index ties.
+function assignmentOrder(L, R) {
+  const priority = L.group.map((g, i) => -Math.min(100, R.byKind[g.kind].length) * 4
+    - Math.min(160, g.count * 2) + L.adjacent[i].length);
+  const n = priority.length, order = [];
+  if (n < 64) {
+    while (order.length < n) {
+      let next = 0;
+      for (let i = 1; i < n; i++) if (priority[i] > priority[next]) next = i;
+      order.push(next);
+      priority[next] = -Infinity;
+      for (const x of L.adjacent[next]) priority[x] += 4096;
+    }
+    return order;
+  }
+  const seeds = priority.map((_, i) => i).sort((a, b) => priority[b] - priority[a] || a - b);
+  const frontier = new Set();
+  let first = 0;
+  while (order.length < n) {
+    let next = -1;
+    if (!frontier.size) {
+      while (priority[seeds[first]] === -Infinity) first++;
+      next = seeds[first++];
+    } else {
+      for (const i of frontier) if (next < 0 || priority[i] > priority[next] ||
+        (priority[i] === priority[next] && i < next)) next = i;
+      frontier.delete(next);
+    }
+    order.push(next);
+    priority[next] = -Infinity;
+    for (const x of L.adjacent[next]) if (priority[x] !== -Infinity) {
+      priority[x] += 4096;
+      frontier.add(x);
+    }
+  }
+  return order;
+}
+
+// An all-carbon path and an acyclic skeleton with a single three-way
+// branch need at least one transferred edge and two changes of H count.
+// At that bound the lost and gained bonds must share one endpoint. Cut an
+// arm next to the junction and attach it at either remaining leaf: these
+// are all possible optimal paths. Reversal of the path and permutations
+// of arms of equal length are precisely the endpoint automorphisms.
+function chainProjection(L, R) {
+  const n = L.atoms.length;
+  if (n < 4 || L.stereoIgnored || R.stereoIgnored || L.byKind.length !== 1 || L.labels[0] !== 'C') return null;
+  function skeleton(g) {
+    let branch = -1;
+    const leaves = [];
+    for (let i = 0; i < n; i++) {
+      const a = g.atoms[i], ns = g.adjacent[i];
+      if (!ns.length || ns.length > 3 || a.h !== 4 - ns.length || a.charge || a.aromatic ||
+        a.radical || ns.some(j => g.edges[i][j] !== 1)) return null;
+      if (ns.length === 1) leaves.push(i);
+      if (ns.length === 3) {
+        if (branch >= 0) return null;
+        branch = i;
+      }
+    }
+    if (leaves.length !== (branch < 0 ? 2 : 3)) return null;
+    return { branch, leaves };
+  }
+  const left = skeleton(L), right = left && skeleton(R);
+  if (!right || (left.branch < 0) === (right.branch < 0)) return null;
+  const invert = left.branch >= 0;
+  const [path, tree, end, junction] = invert ? [R, L, right.leaves[0], left.branch]
+    : [L, R, left.leaves[0], right.branch];
+  function walk(g, first, prev) {
+    const arm = [first];
+    for (let x = first; g.adjacent[x].length === 2;) {
+      const [u, v] = g.adjacent[x];
+      [prev, x] = [x, u === prev ? v : u];
+      arm.push(x);
+    }
+    return arm;
+  }
+  const second = path.adjacent[end][0];
+  const ids = [end, ...walk(path, second, end)];
+  const arms = tree.adjacent[junction].map(x => walk(tree, x, junction));
+  // Exclude disconnected cycles and a path back into the junction.
+  if (ids.length !== n || arms.some(arm => arm[arm.length - 1] === junction) ||
+    arms.reduce((sum, arm) => sum + arm.length, 1) !== n) return null;
+  const reps = new Map();
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) if (i !== j) {
+    const k = 3 - i - j;
+    const key = arms[i].length + '/' + arms[j].length;
+    const route = [...arms[i]].reverse().concat(junction, arms[j], arms[k]);
+    for (const flip of [false, true]) {
+      const p = Array(n);
+      for (let t = 0; t < n; t++) {
+        const x = ids[t], y = route[flip ? n - t - 1 : t];
+        if (invert) p[y] = x;
+        else p[x] = y;
+      }
+      const edits = mappingLocants(L, R, p);
+      if (!reps.has(key) || compareLocants(edits, reps.get(key).edits) < 0) reps.set(key, { p, edits });
+    }
+  }
+  const ranked = [...reps.values()].sort((a, b) => compareLocants(a.edits, b.edits));
+  return { solutions: ranked.slice(0, MAP_KEEP).map(r => r.p), best: 2 * (mappingGap('C', 'C') + mappingWeights[0]),
+    method: 'chain_projection', truncated: ranked.length > MAP_KEEP, collapsed: true };
+}
+
 function assignmentSearch(L, R, projectRings) {
   const n = L.atoms.length;
   const { base, floor, pool, rows, rowMin, columnMin } = mappingBounds(L, R);
   const allowSymmetry = !L.stereoIgnored && !R.stereoIgnored;
   const twins = allowSymmetry ? mappingTwins(R) : Array(n).fill(-1);
-  let hasSymmetry = twins.some(j => j >= 0);
-  // Grow a connected frontier, starting with rare labels. This makes bond
-  // disagreements visible early. Ties always follow the input atom order.
-  const priority = L.group.map((g, i) => -Math.min(100, R.byKind[g.kind].length) * 4
-    - Math.min(160, g.count * 2) + L.adjacent[i].length);
-  const order = [];
-  while (order.length < n) {
-    let next = 0;
-    for (let i = 1; i < n; i++) if (priority[i] > priority[next]) next = i;
-    order.push(next);
-    priority[next] = -Infinity;
-    for (const x of L.adjacent[next]) priority[x] += 4096;
-  }
+  const classes = allowSymmetry && n >= 48 && R.adjacent.some(ns => ns.length) ? componentClasses(R) : null;
+  let hasSymmetry = !!classes || twins.some(j => j >= 0);
+  const order = assignmentOrder(L, R);
   const star = Array(n + 1).fill(0);
   for (let k = n - 1; k >= 0; k--) star[k] = star[k + 1] + rowMin[order[k]];
   // The traversal order is fixed across branches. Cache its earlier
@@ -1570,16 +1808,18 @@ function assignmentSearch(L, R, projectRings) {
   order.forEach((i, k) => { depth[i] = k; });
   const earlier = L.adjacent.map((ns, i) => ns.filter(x => depth[x] < depth[i]).map(x =>
     ({ x, order: L.edges[i][x], gap: pool[L.kind[i]][L.kind[x]].gap, y: -1, penalty: 0 })));
-  const buffers = order.map(() => []);
+  const frames = order.map(() => ({ choices: [], cursor: 0, count: 0, selected: null, representatives: null }));
   const byRank = (a, b) => a.rank - b.rank || a.j - b.j;
   const columnTotal = columnMin.reduce((s, c) => s + c, 0);
   const rootBound = Math.ceil(Math.max(floor, star[0] / 2, columnTotal / 2));
   const forward = new Int16Array(n).fill(-1), reverse = new Int16Array(n).fill(-1);
   let best = Infinity, solutions = [], overflow = false, exhausted = false, collapsed = false;
-  const symmetryBudget = { left: 400000 };
+  const symmetryBudget = { left: Math.max(400000, n * 1200) };
   const fragmentBudget = { left: 400000 };
   let interchangeable;
-  let budget = MAP_SEARCH_LIMIT;
+  // Scale the finite work envelope linearly only for large inputs. A
+  // projection debits this same per-direction budget before general search.
+  let budget = Math.max(MAP_SEARCH_LIMIT, n * 1200);
   function record(solution, cost) {
     if (!solutions.length || cost < best) { best = cost; solutions = []; overflow = false; collapsed = hasSymmetry; }
     // Compare before applying the four-candidate cap. Never collapse on
@@ -1597,7 +1837,7 @@ function assignmentSearch(L, R, projectRings) {
     return overflow;
   }
   if (projectRings) {
-    const limit = Math.floor(MAP_SEARCH_LIMIT / 4), projectionBudget = { left: limit };
+    const limit = Math.max(Math.floor(MAP_SEARCH_LIMIT / 4), n * 800), projectionBudget = { left: limit };
     const projected = ringProjection(L, R, {
       gap: mappingGap, edit: mappingEdgeCost, atom: (i, j) => rows[i][R.group[j].id].atomCost,
       hWeight: mappingWeights[0], accept: record,
@@ -1606,9 +1846,10 @@ function assignmentSearch(L, R, projectRings) {
       truncated: projected.truncated, collapsed: projected.collapsed || collapsed };
     budget -= limit - Math.max(0, projectionBudget.left);
   }
-  function visit(k, cost, lower, columns, atomExcess) {
-    if (k === n) { record(forward, cost); return; }
-    const i = order[k], kind = L.kind[i], choices = buffers[k], fixed = earlier[i];
+  function expand(k, cost, lower, columns, atomExcess) {
+    const frame = frames[k], i = order[k], kind = L.kind[i], choices = frame.choices, fixed = earlier[i];
+    frame.cursor = frame.count = 0;
+    frame.representatives = null;
     let count = 0;
     // If a missing bond at a fixed endpoint would exceed the whole
     // remaining allowance, only its product neighbors are candidates.
@@ -1619,10 +1860,16 @@ function assignmentSearch(L, R, projectRings) {
       edge.penalty = L.open[x][kind] <= R.open[y][kind] ? 2 * edge.gap : 0;
       if (cost + edge.penalty > best && R.adjacent[y].length < domain.length) domain = R.adjacent[y];
     }
+    const stamp = classes && ++classes.stamp;
     for (const j of domain) {
       if (reverse[j] !== -1 || R.kind[j] !== kind) continue;
-      if (--budget < 0) { exhausted = true; return; }
       if (twins[j] >= 0 && reverse[twins[j]] === -1) continue;
+      if (classes && classes.orbit[j] && !classes.count[classes.owner[j] - 1]) {
+        const id = classes.orbit[j] - 1;
+        if (classes.tried[id] === stamp) continue;
+        classes.tried[id] = stamp;
+      }
+      if (--budget < 0) { exhausted = true; return; }
       const entry = rows[i][R.group[j].id];
       let links = 0, next = cost + entry.direct, incident = 0;
       for (const { cut, d } of entry.moves) if (cut.surplus * d <= 0) next += 2 * cut.weight;
@@ -1675,12 +1922,27 @@ function assignmentSearch(L, R, projectRings) {
       while (s && byRank(choices[s - 1], saved) > 0) { choices[s] = choices[s - 1]; s--; }
       choices[s] = saved;
     }
-    let representatives;
-    for (let t = 0; t < count; t++) {
-      const c = choices[t];
+    frame.count = count;
+  }
+  // A frame holds only its candidates and the assignment to undo. The
+  // caller's JS stack stays flat for large inputs, including the cold path.
+  function visit() {
+    let k = 0;
+    expand(0, base, 0, columnTotal, 0);
+    while (k >= 0) {
+      const frame = frames[k], i = order[k], prev = frame.selected;
+      if (prev) {
+        mappingUpdate(L, R, i, prev.j, prev.entry, -1);
+        if (classes && classes.orbit[prev.j]) classes.count[classes.owner[prev.j] - 1]--;
+        reverse[prev.j] = -1; forward[i] = -1;
+        frame.selected = null;
+      }
+      if (exhausted || (overflow && best === rootBound) || (allowSymmetry && !best && collapsed)) return;
+      if (frame.cursor === frame.count) { k--; continue; }
+      const c = frame.choices[frame.cursor++];
       if (c.min > best || (overflow && c.min === best)) continue;
-      if (allowSymmetry && count > 1 && fragmentBudget.left > 0) {
-        representatives ??= new Map();
+      if (allowSymmetry && frame.count > 1 && fragmentBudget.left > 0) {
+        const representatives = frame.representatives ??= new Map();
         const group = R.group[c.j], previous = representatives.get(group);
         if (previous !== undefined) {
           interchangeable ??= fragmentSymmetry(R, reverse, fragmentBudget);
@@ -1691,15 +1953,15 @@ function assignmentSearch(L, R, projectRings) {
         }
         representatives.set(group, c.j);
       }
+      frame.selected = c;
       forward[i] = c.j; reverse[c.j] = i;
+      if (classes && classes.orbit[c.j]) classes.count[classes.owner[c.j] - 1]++;
       mappingUpdate(L, R, i, c.j, c.entry, 1);
-      visit(k + 1, c.next, c.bound, columns - columnMin[c.j], c.extra);
-      mappingUpdate(L, R, i, c.j, c.entry, -1);
-      reverse[c.j] = -1; forward[i] = -1;
-      if (exhausted || (overflow && best === rootBound)) return;
-      // Any zero-cost mapping is an isomorphism. Once a second permutation
-      // is known, every other zero-cost solution is equivalent to it.
-      if (allowSymmetry && !best && collapsed) return;
+      if (k + 1 === n) record(forward, c.next);
+      else {
+        frame.columns = (k ? frames[k - 1].columns : columnTotal) - columnMin[c.j];
+        expand(++k, c.next, c.bound, frame.columns, c.extra);
+      }
     }
   }
   // First search narrow score bands. For a local reaction at the end of a
@@ -1707,7 +1969,7 @@ function assignmentSearch(L, R, projectRings) {
   // Widen only when the band has no solution. All passes share one budget.
   for (const allowance of [8, 20, 32, Infinity]) {
     best = rootBound + allowance;
-    visit(0, base, 0, columnTotal, 0);
+    visit();
     if (solutions.length || exhausted) break;
   }
   // On budget exhaustion the best traversal seen may still be suboptimal.
@@ -1743,17 +2005,30 @@ function mappingScore(L, R, p) {
 }
 
 function rankMappings(L, R, solutions) {
-  // Rank equally good assignments without masking the tie. Prefer preserving
-  // alkyl C–O bonds (e.g. alcohol oxygen retained in Fischer esterification).
-  // An isotope label always wins, because it is a hard constraint above.
-  const alkoxy = [];
-  L.atoms.forEach((a, i) => {
-    if (a.el !== 'C' || L.adjacent[i].some(j => L.edges[i][j] !== 1)) return;
-    for (const j of L.adjacent[i]) if (L.atoms[j].el === 'O') alkoxy.push([i, j]);
-  });
-  const retained = ids => alkoxy.filter(([i, j]) => R.edges[ids[i]][ids[j]] === 1).length;
-  solutions.sort((p, q) => retained(q) - retained(p) ||
-    compareLocants(mappingLocants(L, R, p), mappingLocants(L, R, q)));
+  if (solutions.length < 2) return;
+  // Order minimum-cost ties only. Prefer an intact carbon skeleton, then
+  // keep saturated C-X bonds on the alkyl side of acyl transfers, then
+  // avoid moving H between carbons in a heteroatom exchange. These are
+  // preferences, not constraints. The alternatives remain inspectable.
+  const saturated = g => g.atoms.map((a, i) => a.el === 'C' &&
+    g.adjacent[i].every(j => g.edges[i][j] === 1));
+  const left = saturated(L), right = saturated(R);
+  const ranks = new Map();
+  for (const p of solutions) {
+    let skeleton = 0, alkyl = 0, h = 0;
+    for (let i = 0; i < p.length; i++) if (L.atoms[i].el === 'C') {
+      const j = p[i];
+      h += Math.abs(L.atoms[i].h - R.atoms[j].h);
+      for (const x of L.adjacent[i]) {
+        const after = R.edges[j][p[x]];
+        if (L.atoms[x].el === 'C') {
+          if (i < x && !after) skeleton++;
+        } else if (left[i] && right[j] && after === 1 && ['O', 'N', 'S'].includes(L.atoms[x].el)) alkyl++;
+      }
+    }
+    ranks.set(p, [skeleton, -alkyl, h, ...mappingLocants(L, R, p)]);
+  }
+  solutions.sort((p, q) => compareLocants(ranks.get(p), ranks.get(q)));
 }
 
 // Preserve original atom order, branching, ring digits, isotopes, @/@@ and
@@ -1769,7 +2044,7 @@ function numberSide(mol, numbers) {
   });
 }
 
-function inferAtomMapping(left, right, agents, leftStates, rightStates, explanation, projectRings = true) {
+function inferAtomMapping(left, right, agents, leftStates, rightStates, details = {}, projectRings = true) {
   const n = left.atoms.length;
   if (n !== right.atoms.length) return mappingInfo('atom_inventory');
   if (n > MAP_ATOM_LIMIT) return mappingInfo('size_limit');
@@ -1777,7 +2052,16 @@ function inferAtomMapping(left, right, agents, leftStates, rightStates, explanat
   const a = mappingGraph(left, leftStates, kinds), b = mappingGraph(right, rightStates, kinds);
   const inventory = g => [...g.labels].sort().join('|');
   if (inventory(a) !== inventory(b)) return mappingInfo('atom_inventory');
-  let found = assignmentSearch(a, b, projectRings);
+  // Bound the cost table *before* allocating it. Highly artificial inputs
+  // can assign thousands of distinct charge environments to the same kind.
+  if (n > 256) {
+    const sizes = new Uint16Array(kinds.size);
+    for (const group of a.groups) sizes[group.kind]++;
+    let cells = 0;
+    for (const group of b.groups) cells += sizes[group.kind];
+    if (cells > 131072) return mappingInfo('search_limit');
+  }
+  let found = chainProjection(a, b) || assignmentSearch(a, b, projectRings);
   // Scores are symmetric. If the first frontier stalls, a product-side
   // anchor may be much more selective. Invert back to reactant numbering.
   if (!found) {
@@ -1791,15 +2075,16 @@ function inferAtomMapping(left, right, agents, leftStates, rightStates, explanat
   }
   if (!found || !found.solutions.length || !Number.isSafeInteger(found.best)) return mappingInfo('search_limit');
   rankMappings(a, b, found.solutions);
-  if (explanation || found.method === 'ring_projection') {
+  details.left = a;
+  details.right = b;
+  details.solutions = found.solutions;
+  if (details.explain || found.method !== 'branch_and_bound') {
     const costs = found.solutions.map(p => mappingScore(a, b, p));
     if (costs.some(c => !c || !Number.isSafeInteger(c.total) || c.total !== found.best)) {
       return mappingInfo('search_limit');
     }
-    if (explanation) {
-      explanation.method = found.method;
-      explanation.costs = costs;
-    }
+    details.method = found.method;
+    details.costs = costs;
   }
   const lhs = numberSide(left, a.atoms.map((_, i) => i + 1));
   const reactions = found.solutions.map(solution => {
@@ -1819,7 +2104,7 @@ function inferAtomMapping(left, right, agents, leftStates, rightStates, explanat
   };
 }
 
-return { mappingInfo, inferAtomMapping };
+return { MAP_ATOM_LIMIT, mappingInfo, inferAtomMapping };
 })();
 // ── core/chem.js ──
 __ocg["chem"] = (function () {
@@ -1827,7 +2112,7 @@ __ocg["chem"] = (function () {
 // 反应两侧的元素 / 同位素标记 / 电荷 / 电子守恒与原子映射号守恒。
 const { ELEMENTS, valenceElectrons, standardValence, isotopeMass } = __ocg["elements"];
 const { toMol, components, ChemError } = __ocg["smiles"];
-const { inferAtomMapping, mappingInfo } = __ocg["mapping"];
+const { inferAtomMapping, mappingInfo, MAP_ATOM_LIMIT } = __ocg["mapping"];
 
 function neighbors(mol, i) {
   const out = [];
@@ -2294,7 +2579,7 @@ function mappedChanges(left, right, L, R, balanced) {
   if (!L.valid || !R.valid) return result('invalid', 'invalid_valence');
   if (!common.length) return result('unmapped', a.size || b.size ? 'no_shared_maps' : 'no_maps');
 
-  const active = new Set(), edges = new Map();
+  const edges = new Map();
   for (const [mol, side] of [[left, 'before'], [right, 'after']]) {
     for (const edge of mol.bonds) {
       const x = mol.atoms[edge.a].map, y = mol.atoms[edge.b].map;
@@ -2307,6 +2592,50 @@ function mappedChanges(left, right, L, R, balanced) {
     }
   }
   const changes = [...edges.values()].filter(x => x.before !== x.after);
+  finishCenter(center, changes, a, b, common);
+  if (!balanced) return result('partial', 'not_conserved');
+  if (common.length !== left.atoms.length || common.length !== right.atoms.length) return result('partial', 'incomplete_mapping');
+  return result('complete', 'mapped');
+}
+
+// The inferred assignment is a dense permutation in input order. Reuse
+// the validated states and adjacency tables instead of parsing and checking
+// thousands of newly bracketed tokens once for every tied solution.
+// Lowercase aromatic blocks take the original replay path: map numbers can
+// affect Kekulé placement there, even when no graph edges were edited.
+function inferredChanges(left, right, L, R, graph, permutation) {
+  const n = permutation.length, inverse = new Int16Array(n).fill(-1), changes = [], common = [];
+  for (let i = 0; i < n; i++) {
+    const j = permutation[i];
+    if (inverse[j] !== -1 || graph.left.labels[i] !== graph.right.labels[j]) return { status: 'invalid' };
+    inverse[j] = i;
+    const x = left.atoms[i], y = right.atoms[j], a = L.states[i], b = R.states[j];
+    if (x.charge !== y.charge || x.h !== y.h || a.unpaired !== b.unpaired || a.lonePairs !== b.lonePairs) {
+      common.push(i + 1);
+    }
+  }
+  const pair = (x, y) => x < y ? [x + 1, y + 1] : [y + 1, x + 1];
+  for (const { a, b, order } of left.bonds) {
+    const after = graph.right.edges[permutation[a]][permutation[b]];
+    if (order !== after) changes.push({ maps: pair(a, b), before: order, after });
+  }
+  for (const { a, b, order } of right.bonds) {
+    const x = inverse[a], y = inverse[b];
+    if (!graph.left.edges[x][y]) changes.push({ maps: pair(x, y), before: 0, after: order });
+  }
+  const center = { status: 'complete', reason: 'mapped', matched: n, maps: [], missingLeft: [], missingRight: [],
+    bonds: [], atoms: [], ignoredKekuleBonds: 0 };
+  const a = { get: map => reportAtom(left.atoms[map - 1], map - 1, L.states[map - 1]) };
+  const b = { get: map => {
+    const j = permutation[map - 1];
+    return reportAtom(right.atoms[j], j, R.states[j]);
+  } };
+  finishCenter(center, changes, a, b, common);
+  return center;
+}
+
+function finishCenter(center, changes, a, b, common) {
+  const active = new Set();
   const equivalent = kekuleShifts(changes, a, b);
   center.ignoredKekuleBonds = equivalent.size;
   for (const edge of changes) {
@@ -2329,10 +2658,7 @@ function mappedChanges(left, right, L, R, balanced) {
       active.add(map);
     }
   }
-  center.maps = [...active].sort(numeric);
-  if (!balanced) return result('partial', 'not_conserved');
-  if (common.length !== left.atoms.length || common.length !== right.atoms.length) return result('partial', 'incomplete_mapping');
-  return result('complete', 'mapped');
+  center.maps = [...active].sort((x, y) => x - y);
 }
 
 // Ignore only a closed alternating 1↔2 cycle. A path (e.g. de-aromatization)
@@ -2383,13 +2709,17 @@ function explainAssignments(left, right, centers, details, truncated) {
   // Components need not coincide with dot-separated text (a ring digit
   // may span a dot). All product indices below are zero-based.
   const owner = [], position = [];
-  components(right).forEach((ids, part) => ids.forEach((id, k) => {
+  const parts = components(right);
+  parts.forEach((ids, part) => ids.forEach((id, k) => {
     owner[id] = part; position[id] = k;
   }));
-  const products = analyze(right).species.map(s => s.display);
+  const products = parts.map(part => {
+    const m = { atoms: part.map(i => right.atoms[i]) };
+    return withCharge(hill(elementCounts(m), isotopeCounts(m)), m.atoms.reduce((q, atom) => q + atom.charge, 0));
+  });
   const labels = new Set(left.atoms.filter(a => a.isotope != null).map(a => a.isotope + a.el));
   const destinations = left.atoms.map((a, i) => {
-    const indices = centers.map(c => c.mapping.pairs[i].right);
+    const indices = details.solutions.map(p => p[i]);
     const tracer = a.isotope == null && tracerMasses[a.el]?.find(mass => !labels.has(mass + a.el));
     return { map: i + 1, el: a.el, ...(a.isotope != null && { isotope: a.isotope }),
       ...(tracer && { tracer }),
@@ -2438,8 +2768,8 @@ function checkReaction(rxn, { autoMap = true, explainMapping = false, probeMap, 
   if (typeof autoMap !== 'boolean') throw new ChemError('autoMap 应为布尔值');
   if (typeof explainMapping !== 'boolean') throw new ChemError('explainMapping 应为布尔值');
   if (probeIndex !== undefined && probeMap === undefined) throw new ChemError('probeIndex 需与 probeMap 一同使用。');
-  if (probeMap !== undefined && (!autoMap || !Number.isSafeInteger(probeMap) || probeMap < 1 || probeMap > 256)) {
-    throw new ChemError('probeMap 需要启用自动映射并给出 1 到 256 的整数编号。');
+  if (probeMap !== undefined && (!autoMap || !Number.isSafeInteger(probeMap) || probeMap < 1 || probeMap > MAP_ATOM_LIMIT)) {
+    throw new ChemError('probeMap 需要启用自动映射并给出 1 到 2048 的整数编号。');
   }
   if (probeIndex !== undefined && (!Number.isInteger(probeIndex) || probeIndex < 0 || probeIndex > 3)) {
     throw new ChemError('probeIndex 需要给出 0 到 3 的整数下标。');
@@ -2465,18 +2795,21 @@ function checkReaction(rxn, { autoMap = true, explainMapping = false, probeMap, 
   } else if (!autoMap) mapping = mappingInfo('disabled');
   else if (!out.balanced || !left || !right) mapping = mappingInfo('unbalanced');
   else {
-    const details = explainMapping || probeMap !== undefined ? {} : null;
+    const explain = explainMapping || probeMap !== undefined;
+    const details = { explain };
     // Two disjoint rings require cycle rank >= 2 on at least one side.
     const rank = Math.max(left.bonds.length + reactants, right.bonds.length + products) - left.atoms.length;
     mapping = inferAtomMapping(left, right, r.agents, L.states, R.states, details, rank >= 2);
     if (mapping.reaction) {
-      // Reparse the materialized reaction through the normal verifier. This
-      // also makes replaying its SMILES reproduce the same aromatic placement.
-      const replay = text => checkReaction(text, { autoMap: false }).center;
-      const centers = [replay(mapping.reaction)];
-      if (details) for (const alt of mapping.alternatives) centers.push(replay(alt));
+      const replay = left.bonds.some(b => b.aromatic) || right.bonds.some(b => b.aromatic);
+      const centers = [];
+      for (let k = 0; k < (explain ? details.solutions.length : 1); k++) {
+        centers.push(replay
+          ? checkReaction(k ? mapping.alternatives[k - 1] : mapping.reaction, { autoMap: false }).center
+          : inferredChanges(left, right, L, R, details, details.solutions[k]));
+      }
       if (centers.every(c => c.status === 'complete')) {
-        if (details) mapping.analysis = explainAssignments(left, right, centers, details, mapping.truncated);
+        if (explain) mapping.analysis = explainAssignments(left, right, centers, details, mapping.truncated);
         out.center = centers[0];
       } else mapping = mappingInfo('invalid');
     }
@@ -3814,6 +4147,10 @@ function prepare(input, opts = {}) {
   }
   const atoms = mol.atoms.map((a, i) => {
     const e = states[i], nb = adjacent[i];
+    if (a[CONTINUATION]) {
+      return { i, el: '…', x: a.x * L, y: a.y * L, h: 0, charge: 0, nb,
+        e: { unpaired: 0, lonePairs: 0 }, showLabel: true };
+    }
     const isC = a.el === 'C';
     // 累积双键中间的碳（O=C=O、C=C=C）两条双键共线，不写 C 就看不见这个原子
     const cumulated = isC && nb.length === 2 && nb.every(x => x.order === 2);
@@ -3913,13 +4250,15 @@ function prepare(input, opts = {}) {
     if (A.charge) {
       const n = Math.abs(A.charge);
       const shape = r => { const c = pol(A, A.chargeAngle, r); return n > 1 ? [{ p: c, r: CHG_R }, { p: P(c.x + 8.5, c.y - 1), r: 3.6 }] : [{ p: c, r: CHG_R }]; };
-      A.chargeR = push(A.chargeAngle, A.showLabel ? exitDist(A, A.chargeAngle) + CHG_R + 2 : 10, shape, 1.8, 16);
+      const r = A.showLabel ? exitDist(A, A.chargeAngle) + CHG_R + 2 : 10;
+      A.chargeR = push(A.chargeAngle, opts.cropped ? Math.max(r, L * 0.39 + CHG_R + 2) : r, shape, 1.8, 16);
       placed.push(...shape(A.chargeR));
     }
     if (A.mapAngle != null) {
       const rr = 2.2 + 2.4 * String(A.map).length;
       const shape = r => [{ p: pol(A, A.mapAngle, r), r: rr }];
-      A.mapR = push(A.mapAngle, A.showLabel ? exitDist(A, A.mapAngle) + rr + 1.5 : rr + 2.5, shape, 1.8, 14);
+      const r = A.showLabel ? exitDist(A, A.mapAngle) + rr + 1.5 : rr + 2.5;
+      A.mapR = push(A.mapAngle, opts.cropped ? Math.max(r, L * 0.39 + rr) : r, shape, 1.8, 14);
       placed.push(...shape(A.mapR));
     }
   }
@@ -4310,16 +4649,55 @@ function endpoint(ref, resolve, role) {
   return { p: P(r.A.x, r.A.y), atom: r.A, ref: r };
 }
 
+// Internal markers never enter the chemical graph, exported mapping or
+// electron ledger. Each cropped bond keeps its original order and a terminal
+// ellipsis, so clipping a chain does not turn CH2 into a methyl or radical.
+const CONTINUATION = Symbol('omitted neighbor');
+function focusRegion(mol, center, focus) {
+  const sites = focus && !center.maps.includes(focus) ? [focus] :
+    center.maps.length <= 8 ? center.maps : [focus || center.maps[0]];
+  const keep = new Set(), adjacent = neighborTable(mol);
+  mol.atoms.forEach((a, i) => { if (a.map != null && sites.includes(a.map)) keep.add(i); });
+  if (!keep.size) keep.add(0);
+  let layer = [...keep];
+  const radius = keep.size > 1 ? 3 : 4;
+  for (let r = 0; r < radius && layer.length; r++) {
+    const next = [];
+    for (const x of layer) for (const { j } of adjacent[x]) if (!keep.has(j) && keep.size < 64) {
+      keep.add(j); next.push(j);
+    }
+    layer = next;
+  }
+  const ids = [...keep].sort((a, b) => a - b);
+  const local = subMol(mol, ids);
+  ids.forEach((x, i) => {
+    for (const { j, bond } of adjacent[x]) if (!keep.has(j)) {
+      const end = local.atoms.length;
+      if (end >= 192) throw new ChemError('局部结构连接过多。');
+      local.atoms.push({ idx: end, el: mol.atoms[j].el, h: 0, charge: 0, [CONTINUATION]: true });
+      local.bonds.push({ ...bond, a: i, b: end });
+    }
+  });
+  local.coords = false;
+  for (const a of local.atoms) { delete a.x; delete a.y; }
+  return local;
+}
+
 // Split connected components, not the SMILES string: ring closures may cross dots.
 // Small mapped species need the carbon label so a terminal carbon is not just a halo.
 function renderReactionSide(input, center, opts = {}) {
-  const mol = toMol(input), mapped = center.status === 'complete' || center.status === 'partial';
+  const full = toMol(input), mapped = center.status === 'complete' || center.status === 'partial';
+  const local = opts.localView && full.atoms.length > 256;
+  if (local && !mapped) return '';
+  const mol = local ? focusRegion(full, center, opts.focusMap) : full;
   const items = components(mol).map((indices, i) => ({
     id: String(i), mol: subMol(mol, indices),
     showCarbons: opts.showCarbons ?? (mapped && indices.length <= 3),
   }));
   const highlight = Object.fromEntries(center.maps.map(id => [id, 'teal']));
-  return scene(items, [], { bondLength: 38, showMaps: mapped, scale: mapped ? 1.7 : 1.2, highlight, ...opts }).svg;
+  const svg = scene(items, [], { bondLength: local ? 49 : 38, showMaps: mapped,
+    scale: local ? 1.22 : mapped ? 1.7 : 1.2, highlight, ...opts, cropped: local }).svg;
+  return local ? svg.replace('<svg ', '<svg data-local-view="' + full.atoms.length + '" ') : svg;
 }
 
 // 单个分子 → SVG
@@ -5045,7 +5423,7 @@ function summarize(checks) {
 return { LAYERS, svgHasBadNumbers, validateSpec, verifyMechanism };
 })();
 var OCGLib = Object.assign({}, __ocg["elements"], __ocg["smiles"], __ocg["map-equivalence"], __ocg["ring-mapping"], __ocg["mapping"], __ocg["chem"], __ocg["layout"], __ocg["svg"], __ocg["mechanism"]);
-OCGLib.VERSION = "2.9.0";
+OCGLib.VERSION = "2.10.0";
 (function () {
 'use strict';
 // A move uses atom-map numbers as strings, or a canonical pair such as "1-4".

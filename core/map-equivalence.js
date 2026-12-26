@@ -8,7 +8,8 @@ export function fragmentSymmetry(g, reverse, budget) {
   const image = new Uint16Array(n), inverse = new Uint16Array(n);
   const seen = new Uint32Array(n), used = new Uint32Array(n);
   let stamp = 0;
-  function match(x, y, head, end) {
+  const parent = new Uint16Array(n), cursor = new Uint16Array(n), discovered = new Uint32Array(n);
+  function match(x, y) {
     budget.left -= 1 + g.adjacent[x].length + g.adjacent[y].length;
     if (budget.left < 0 || g.group[x] !== g.group[y] || g.adjacent[x].length !== g.adjacent[y].length) return false;
     for (const a of g.adjacent[x]) {
@@ -21,27 +22,40 @@ export function fragmentSymmetry(g, reverse, budget) {
     }
     seen[x] = used[y] = stamp;
     image[x] = y; inverse[y] = x;
-    queue[end++] = x;
-    // Input order may differ even for identical fragments. Try each
-    // possible image of the next free neighbor. On budget exhaustion
-    // fail closed: the assignment search retains both candidates.
-    for (; head < end; head++) {
-      const from = queue[head];
-      for (const a of g.adjacent[from]) {
-        if (reverse[a] !== -1 || seen[a] === stamp) continue;
-        for (const b of g.adjacent[image[from]]) {
-          if (budget.left <= 0) break;
-          if (reverse[b] === -1 && used[b] !== stamp && match(a, b, head, end)) return true;
-        }
-        seen[x] = used[y] = 0;
-        return false;
-      }
-    }
     return true;
   }
   return (u, v) => {
     stamp++;
-    return !g.stereoIgnored && reverse[u] === -1 && reverse[v] === -1 && match(u, v, 0, 0);
+    if (g.stereoIgnored || reverse[u] !== -1 || reverse[v] !== -1 || !match(u, v)) return false;
+    // Discover the source component in BFS order, lazily. Every vertex
+    // after the root must map next to the known image of its parent.
+    queue[0] = u;
+    if (n > 1) cursor[1] = 0;
+    discovered[u] = stamp;
+    let head = 0, end = 1, depth = 1;
+    while (depth > 0 && budget.left > 0) {
+      if (depth === end) {
+        while (head < end) {
+          const from = queue[head++];
+          for (const x of g.adjacent[from]) if (reverse[x] === -1 && discovered[x] !== stamp) {
+            discovered[x] = stamp;
+            parent[end] = from;
+            queue[end++] = x;
+          }
+          if (depth < end) break;
+        }
+        if (depth === end) return true;
+      }
+      const x = queue[depth], domain = g.adjacent[image[parent[depth]]];
+      if (seen[x] === stamp) { seen[x] = 0; used[image[x]] = 0; }
+      if (cursor[depth] === domain.length) { depth--; continue; }
+      const y = domain[cursor[depth]++];
+      if (reverse[y] === -1 && used[y] !== stamp && match(x, y)) {
+        depth++;
+        if (depth < n) cursor[depth] = 0;
+      }
+    }
+    return false;
   };
 }
 
@@ -127,31 +141,39 @@ export function equivalentMappings(L, R, p, q, budget) {
   // so most incompatible branches fail as soon as a vertex is considered.
   const choices = a.labels.map(color => bins[color]), order = [], seen = new Set();
   const priority = (i, j) => choices[i].length - choices[j].length || a.adj[j].length - a.adj[i].length;
-  function grow(i) {
-    if (seen.has(i)) return;
-    seen.add(i); order.push(i);
-    a.adj[i].sort(priority).forEach(grow);
+  const stack = [];
+  for (const seed of [...choices.keys()].sort(priority)) {
+    if (seen.has(seed)) continue;
+    stack.push(seed);
+    while (stack.length) {
+      const i = stack.pop();
+      if (seen.has(i)) continue;
+      seen.add(i); order.push(i);
+      a.adj[i].sort(priority);
+      for (let k = a.adj[i].length - 1; k >= 0; k--) if (!seen.has(a.adj[i][k])) stack.push(a.adj[i][k]);
+    }
   }
-  [...choices.keys()].sort(priority).forEach(grow);
   const f = new Int32Array(n).fill(-1), rev = new Int32Array(n).fill(-1);
-  function match(depth) {
-    if (depth === n) return true;
+  const cursor = new Uint32Array(n);
+  let depth = 0;
+  while (depth >= 0 && depth < n) {
     const i = order[depth];
-    // A matched neighbor is also an exact constraint. In long chains
-    // it has a much smaller domain than a whole repeated color class.
+    if (f[i] >= 0) { rev[f[i]] = -1; f[i] = -1; }
+    // Earlier assignments stay fixed while this cursor is active.
     let domain = choices[i];
     for (const k of a.adj[i]) if (f[k] >= 0 && b.adj[f[k]].length < domain.length) domain = b.adj[f[k]];
-    for (const j of domain) {
+    while (cursor[depth] < domain.length) {
+      const j = domain[cursor[depth]++];
       if (!spend(1)) return false;
       if (rev[j] !== -1 || a.labels[i] !== b.labels[j]) continue;
       if (!spend(1 + a.adj[i].length + b.adj[j].length)) return false;
       if (a.adj[i].some(k => f[k] >= 0 && edge(p, i, k) !== edge(q, j, f[k]))) continue;
       if (b.adj[j].some(k => rev[k] >= 0 && edge(q, j, k) !== edge(p, i, rev[k]))) continue;
       f[i] = j; rev[j] = i;
-      if (match(depth + 1)) return true;
-      f[i] = rev[j] = -1;
+      break;
     }
-    return false;
+    if (f[i] < 0) depth--;
+    else if (++depth < n) cursor[depth] = 0;
   }
-  return match(0);
+  return depth === n;
 }

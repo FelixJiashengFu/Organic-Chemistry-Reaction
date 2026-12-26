@@ -37,6 +37,7 @@
 
 | 你想怎么用 | 入口 | 需要什么 |
 | --- | --- | --- |
+| **练习推电子** | [离线练习页](practice/index.html) · [从 SN2 开始](practice/index.html#sn2-azide-inversion) | 下载 HTML 后双击打开。19 个专题、67 道题，支持中英文 |
 | **从案例开始改图** | [六案例研究包](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.5.0/Organic-Chemistry-Studio-2.5.0.zip) | 解压后打开 `index.html`，在任一案例上点「编辑反应图」 |
 | **自己画结构和反应** | [单文件 HTML](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.5.0/Organic-Chemistry-Graph-2.5.0.html) · [macOS App](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.5.0/Organic-Chemistry-Graph-2.5.0-macOS.dmg) | 支持 WebGL 2 或 WebGPU 的桌面浏览器，或 macOS 13+ 原生应用 |
 | **直接看反应机理与动画** | [在线专题目录](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/)（[本地索引](index.html)） | 现代浏览器即可，单文件下载后离线可看 |
@@ -53,6 +54,18 @@
 - **分层标注清楚**：明确区分用户原图、脚本精确核验、文献依据与教学理想化示意，不把教学示意写成实测数据。
 
 ---
+
+## 推电子练习
+
+打开 [`practice/index.html`](practice/index.html)，先在图上选提供电子的原子或键，再选电子去向。键上的电子要去成新键时，先选新伙伴，再点原键中保留的那一端。也可以用键盘操作图旁的原子和键按钮。
+
+- **先试 SN2。** 点 N5，再点 C1，画出亲核进攻。点 C1–Br2 键的中点，再点 Br2，让离去基团带走电子。两根箭头可按任意顺序输入，属于同一步。
+- **检查自己的画法。** 展开「对照目标帧」比较结构。完成后点任一箭头，单独看它的贡献，再核对键级和形式电荷。题库共 143 根参考箭头，其中 10 根是单电子鱼钩。
+- **重做错题。** 答错、使用提示或看答案都会加入错题本。独立完成后移出。进度保存在当前浏览器，存储不可用时只在本次打开期间保留。
+
+判题使用专题中已核验的电子来源与去向，也接受通过同一核验器的其他配对。电子账相符不能证明实际机理或立体化学。三个手绘专题及无箭头的构象调整不出题。
+
+练习也已接入源码构建的 App。修改专题或界面后运行 `npm run build:practice` 和 `npm run build:app`。运行 `npm test` 检查题库及页面是否同步。装有 Playwright 和 Chromium 时，运行 `node tools/check-practice-browser.mjs` 断网遍历题库并测试 App 跳转。
 
 ## 在画布上修改并核对反应
 

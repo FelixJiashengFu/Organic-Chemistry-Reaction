@@ -63,7 +63,7 @@ footer{margin-top:30px;border-top:1px solid var(--rule);padding-block:22px 44px;
 @media(max-width:680px){
   .topline{padding:20px 0;gap:16px}
   .identity svg{width:36px;height:36px}
-  .links{font-size:13px;gap:20px}
+  .links{font-size:13px;gap:6px clamp(10px,4vw,20px)}
   .links a{padding-block:4px}
   header p{font-size:15px}
   .card,.pane,.toolbar,.codebox,.tw.box{border-radius:20px}
@@ -143,7 +143,7 @@ summary{font-size:14px;font-weight:550;cursor:pointer;color:var(--link)}
       <rect x="45" y="45" width="934" height="934" rx="246" fill="url(#ocg-tile)"/><path d="M57 300Q53 57 300 57H724Q936 57 963 249Q787 135 569 300T57 495Z" fill="#e2ffff" opacity=".21"/>
       <path d="M499 231 742 371 742 652 499 793 256 652 256 371Z" stroke="white" stroke-width="64"/><path d="M348 425V600M459 664l84 48M560 353l80 46M389 554Q457 381 647 487L598 489M647 487l-24-47" stroke="white" stroke-width="35"/><circle cx="742" cy="371" r="105" fill="url(#ocg-glow)" stroke="white" stroke-width="14"/>
     </svg><span>Organic Chemistry Graph<small>有机化学图解</small></span></a>
-    <nav class="links" aria-label="主导航"><a href="../index.html">专题库</a><a href="../playground/index.html" aria-current="page">结构工作台</a><a href="../mcp/index.html">MCP 工具</a></nav>
+    <nav class="links" aria-label="主导航"><a href="../index.html">专题库</a><a href="../practice/index.html">推电子练习</a><a href="../playground/index.html" aria-current="page">结构工作台</a><a href="../mcp/index.html">MCP 工具</a></nav>
   </div>
   <h1>结构式与机理工作台</h1>
   <p>输入 SMILES 或选取示例，查看结构式与分子性质。反应守恒、分类与机理核验均在本页计算。</p>
@@ -182,6 +182,7 @@ summary{font-size:14px;font-weight:550;cursor:pointer;color:var(--link)}
   <strong id="family-name" aria-live="polite"></strong>
   <p class="muted" id="family-detail"></p>
   <div class="opts">
+    <a id="rx-practice" hidden>练习同类反应的推电子 →</a>
     <button type="button" class="btn btn-pri" id="rx-workflow">下载工作流 JSON</button>
     <button type="button" class="btn" id="rx-command">复制本地分析命令</button>
     <span class="muted" role="status" id="rx-message"></span>
@@ -5266,8 +5267,10 @@ function externalResources(html) {
       }catch(e2){}
       $('rxo').innerHTML='<ul class="is"><li class="'+(r.balanced?'pass':'error')+'">'+(r.balanced?'守恒':'不守恒')+'：左 '+esc(r.left.formula)+'（电荷 '+r.left.charge+'，电子 '+r.left.electrons+'） → 右 '+esc(r.right.formula)+'（电荷 '+r.right.charge+'，电子 '+r.right.electrons+'）</li>'+r.issues.map(function(x){return '<li class="'+x.level+'">'+esc(x.msg)+'</li>'}).join('')+'</ul>'+vis;
       try{
-        var pred=classifyReaction(raw,model);
-        $('family-name').textContent='离线分类 · '+families[pred.label||pred.reason][0];
+        var pred=classifyReaction(raw,model),family=families[pred.label||pred.reason];
+        $('family-name').textContent='离线分类 · '+family[0];
+        $('rx-practice').hidden=!family[2];
+        if(family[2])$('rx-practice').href='../practice/index.html#'+family[2];
         $('family-detail').textContent='教学模型仅对已知反应分类，相似度不能预测反应成功率。'+pred.neighbors.map(function(n){return '\n'+Math.round(n.similarity*100)+'%  '+n.reaction}).join('');
         $('family').hidden=false;
       }catch(ignored){}

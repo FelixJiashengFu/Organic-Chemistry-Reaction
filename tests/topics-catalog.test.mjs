@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { checkReaction, externalResources, verifyMechanism } from '../core/index.js';
@@ -33,6 +34,30 @@ test('每个专题的文件齐全，首页各有一张卡片，数字都与核�
     for (const [, n] of intro.matchAll(/(\d+) 根(?=成对|弯| \*\*单)/g)) assert.equal(+n, f.arrows, `${f.id} 导语的箭头数`);
     assert.ok(fs.existsSync(path.join(root, `topics/${f.id}/${f.id}.cdxml`)), `${f.id}.cdxml`);
   }
+});
+
+test('首页与工作台能进入推电子练习，分类只链接到有规格的同类专题', () => {
+  const home = read('index.html'), workbench = read('playground/index.html');
+  assert.match(home, /href="\.\/practice\/index\.html">推电子练习<\/a>/);
+  assert.match(home, /<a class="card" data-cat="tools"[^>]+href="\.\/practice\/index\.html">/);
+  assert.match(workbench, /href="\.\.\/practice\/index\.html">推电子练习<\/a>/);
+  const ids = [...home.matchAll(/href="\.\/practice\/index\.html#([^"]+)"/g)].map(m => m[1]);
+  assert.ok(ids.length);
+  for (const [, , id] of Object.values(JSON.parse(read('app/reaction-labels.json')))) if (id) ids.push(id);
+  for (const id of ids) assert.ok(SPECS.includes(id), id);
+
+  const els = {};
+  const el = id => els[id] ??= { value: '', addEventListener(event, fn) { this[event] = fn; } };
+  el('rx').value = 'CC(=O)O.OCC>>CC(=O)OCC.O';
+  vm.runInNewContext(workbench.slice(workbench.indexOf('<script>') + 8, workbench.lastIndexOf('</script>')), {
+    document: { getElementById: el }, location: { hash: '#reactions' },
+  });
+  assert.equal(el('family').hidden, false);
+  assert.equal(el('rx-practice').hidden, false);
+  assert.equal(el('rx-practice').href, '../practice/index.html#fischer-esterification');
+  el('rx').value = 'CC>>CC';
+  el('rx').input();
+  assert.equal(el('rx-practice').hidden, true, '无法分类时不能继续推荐前一题');
 });
 
 test('核验报告、页面与规格是同一版本', () => {

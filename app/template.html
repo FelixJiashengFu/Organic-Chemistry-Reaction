@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="有机化学图解（Organic Chemistry Graph）独立 App：__TOPICS__ 个逐帧核验的反应机理专题、分子工作台、反应守恒与结构对比、机理工作室与 CDXML 可编辑导出。单文件，离线可用。">
+<meta name="description" content="有机化学图解（Organic Chemistry Graph）独立 App：__TOPICS__ 个逐帧核验的反应机理专题、推电子练习、分子工作台、反应守恒与结构对比、机理工作室与 CDXML 可编辑导出。单文件，离线可用。">
 <title>有机化学图解 · Organic Chemistry Graph</title>
 <link rel="icon" href="__FAVICON__">
 <script>if(window.__OCG_SHELL__==='mac')document.documentElement.classList.add('mac')</script>
@@ -21,6 +21,7 @@
       <p class="nav-h">浏览</p>
       <a href="#home" data-view="home">__I_HOME__<span>概览</span></a>
       <a href="#library" data-view="library">__I_HEX__<span>机理专题</span><em id="nav-count"></em></a>
+      <a href="#practice" data-view="practice">__I_PRACTICE__<span>推电子练习</span></a>
       <p class="nav-h">工具</p>
       <a href="#molecule" data-view="molecule">__I_ATOM__<span>分子工作台</span></a>
       <a href="#reaction" data-view="reaction">__I_RXN__<span>反应与对比</span></a>
@@ -83,11 +84,18 @@
       <p class="empty" id="lib-empty" hidden>没有匹配的专题。</p>
     </section>
 
+    <!-- 推电子练习 -->
+    <section class="view" id="view-practice" aria-labelledby="practice-title">
+      <div class="page-h"><h1 id="practice-title">推电子练习</h1></div>
+      <div id="practice-host" data-i18n-skip></div>
+    </section>
+
     <!-- 专题阅读 -->
     <section class="view reader" id="view-topic" aria-label="专题">
       <div class="reader-bar">
         <a class="btn ghost icon-btn" href="#library" aria-label="返回专题列表" title="返回专题列表">__I_LEFT__</a>
         <div class="t"><b id="rd-title"></b><span id="rd-meta"></span></div>
+        <button class="btn" type="button" id="rd-practice" hidden>__I_PRACTICE__练习本专题</button>
         <button class="btn" type="button" id="rd-studio" hidden>__I_ARROW__在工作室打开</button>
         <button class="btn" type="button" id="rd-cdxml" hidden>__I_DOWN__CDXML</button>
         <button class="btn" type="button" id="rd-html">__I_DOWN__HTML</button>

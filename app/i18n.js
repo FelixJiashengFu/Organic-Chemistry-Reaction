@@ -14,6 +14,8 @@
     '浏览': 'Browse',
     '概览': 'Overview',
     '机理专题': 'Mechanisms',
+    '推电子练习': 'Arrow practice',
+    '练习本专题': 'Practice this topic',
     '工具': 'Tools',
     '分子工作台': 'Molecule Workbench',
     '反应与对比': 'Reactions & Similarity',
@@ -410,7 +412,7 @@
       memo[a] = source(memo[a], el.getAttribute(a));
       if (has(memo[a])) el.setAttribute(a, T(memo[a]));
     }
-    if (SKIP.test(el.tagName)) return;
+    if (SKIP.test(el.tagName) || el.hasAttribute('data-i18n-skip')) return;
     if (el.hasAttribute('data-i18n')) {
       const memo = el.__i18n || (el.__i18n = {});
       memo.html = source(memo.html, el.innerHTML.trim());

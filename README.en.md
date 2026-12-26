@@ -37,6 +37,7 @@ Draw a reaction, check its atoms and electrons, then save the editable scheme or
 
 | How you want to use it | Entry point | Requirements |
 | --- | --- | --- |
+| **Practice arrow pushing** | [Offline trainer](practice/index.html) · [Start with SN2](practice/index.html#sn2-azide-inversion) | Download the HTML and open it in a browser. 67 exercises across 19 topics, in English and Chinese |
 | **Edit one of six worked examples** | [Research kit](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.5.0/Organic-Chemistry-Studio-2.5.0.zip) | Extract the ZIP and open `index.html`. Choose a reaction, then click **编辑反应图** to edit it. |
 | **Draw your own reaction** | [Standalone HTML](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.5.0/Organic-Chemistry-Graph-2.5.0.html) · [macOS app](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.5.0/Organic-Chemistry-Graph-2.5.0-macOS.dmg) | A desktop browser with WebGL 2 or WebGPU, or macOS 13+ for the native app |
 | **Explore interactive mechanisms** | [Online Topic Catalog](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/) ([local `index.html`](index.html)) | Any modern browser; single HTML files work completely offline |
@@ -53,6 +54,18 @@ Three non-negotiable engineering principles:
 - **Explicit provenance layers**: Every page clearly separates the original problem statement, script-verified structural facts, literature conditions, and idealized pedagogical illustrations.
 
 ---
+
+## Arrow practice
+
+Open [`practice/index.html`](practice/index.html) and select **English**. Pick the electron donor on the drawing, then its destination. When a bond supplies electrons to a new bond, choose the new partner and then the endpoint retained from the original bond. The atom and bond buttons also work from the keyboard.
+
+- **Start with SN2.** Choose N5 then C1 for nucleophilic attack. Choose the midpoint of C1–Br2 then Br2 for departure. Both moves occur in one step and can be entered in either order.
+- **Inspect your answer.** Compare the target frame, then isolate individual arrows and inspect changes in bond order and formal charge. The 143 reference arrows include 10 single-electron fishhooks.
+- **Review mistakes.** An error, a hint or revealing an answer adds that exercise to review. Solve it unassisted to clear it. Progress stays in your browser and lasts only for the session when storage is unavailable.
+
+The trainer accepts other pairings of the reference donors and destinations when the same verifier confirms them. Electron accounting alone cannot establish a physical mechanism or stereochemistry. The three hand-drawn topics and the conformation-only frame are excluded.
+
+To rebuild the trainer and its integration in the app, run `npm run build:practice` and `npm run build:app`. Run `npm test` to check the deck and generated page. With Playwright and Chromium installed, run `node tools/check-practice-browser.mjs` to solve the exercises offline and check navigation in the app.
 
 ## Topic Gallery
 

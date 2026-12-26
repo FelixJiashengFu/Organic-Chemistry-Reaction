@@ -170,7 +170,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
       .separator(),
       item(tr("搜索专题与命令…", "Search or Jump To…"), #selector(showPalette), "k", target: self),
     ])
-    let views: [(String, String)] = [(tr("概览", "Overview"), "home"), (tr("机理专题", "Mechanisms"), "library"), (tr("分子工作台", "Molecule Workbench"), "molecule"), (tr("反应与对比", "Reactions & Similarity"), "reaction"), (tr("机理工作室", "Mechanism Studio"), "studio"), (tr("联网与模型", "Online & Models"), "settings"), (tr("关于与许可", "About & License"), "about")]
+    let views: [(String, String)] = [(tr("概览", "Overview"), "home"), (tr("机理专题", "Mechanisms"), "library"), (tr("分子工作台", "Molecule Workbench"), "molecule"), (tr("反应与对比", "Reactions & Similarity"), "reaction"), (tr("机理工作室", "Mechanism Studio"), "studio"), (tr("联网与模型", "Online & Models"), "settings"), (tr("关于与许可", "About & License"), "about"), (tr("推电子练习", "Arrow practice"), "practice")]
     var viewItems: [NSMenuItem] = views.enumerated().map { i, v in
       let m = item(v.0, #selector(goView(_:)), "\(i + 1)", target: self, tag: i)
       m.representedObject = v.1

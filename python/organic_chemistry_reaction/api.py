@@ -379,6 +379,10 @@ class AtomChange:
     before: AtomState
     after: AtomState
 
+    @classmethod
+    def _decode(cls, data: Mapping[str, Any]) -> AtomChange:
+        return cls(data["map"], data["el"], data.get("isotope"), AtomState(**data["before"]), AtomState(**data["after"]))
+
 
 @dataclass(frozen=True)
 class BondChange:
@@ -389,6 +393,106 @@ class BondChange:
     kind: Literal["formed", "broken", "order"]
     before: int
     after: int
+
+    @classmethod
+    def _decode(cls, data: Mapping[str, Any]) -> BondChange:
+        return cls(tuple(data["maps"]), tuple(data["elements"]), data["kind"], data["before"], data["after"])
+
+
+@dataclass(frozen=True)
+class MappingCost:
+    """Contributions to the structural score, in arbitrary units. Lower is preferred."""
+
+    hydrogen: int
+    charge: int
+    unpaired: int
+    aromatic: int
+    broken: int
+    formed: int
+    order: int
+    total: int
+
+
+@dataclass(frozen=True)
+class MappingCandidate:
+    """One returned mapping in the order of the primary reaction and its alternatives."""
+
+    cost: MappingCost
+    maps: Tuple[int, ...]
+    bonds: Tuple[BondChange, ...]
+    atoms: Tuple[AtomChange, ...]
+
+
+@dataclass(frozen=True)
+class AtomDestination:
+    """Product indices for one map in each candidate, all zero-based.
+
+    ``right`` indexes the whole product graph, ``components`` indexes products,
+    and ``positions`` indexes atoms within their connected components.
+    """
+
+    map: int
+    el: str
+    isotope: Optional[int]
+    right: Tuple[int, ...]
+    components: Tuple[int, ...]
+    positions: Tuple[int, ...]
+    tracer: Optional[int] = None
+
+
+@dataclass(frozen=True)
+class IsotopeProbe:
+    """Hypothetical isotope replay. The chosen destination was assumed, not measured."""
+
+    map: int
+    index: int
+    el: str
+    isotope: int
+    reaction: str
+    center: ReactionCenter
+
+
+@dataclass(frozen=True)
+class MappingAnalysis:
+    """Comparison of the returned candidates only, even when truncated.
+
+    ``common_maps`` means a site participates in every displayed mapping.
+    Only ``common_bonds`` and ``common_atoms`` require identical edits there.
+    The scores cannot identify an experimental mechanism or atom origin.
+    """
+
+    method: Literal["branch_and_bound", "ring_projection", "chain_projection"]
+    truncated: bool
+    candidates: Tuple[MappingCandidate, ...]
+    common_maps: Tuple[int, ...]
+    variable_maps: Tuple[int, ...]
+    common_bonds: Tuple[BondChange, ...]
+    common_atoms: Tuple[AtomChange, ...]
+    products: Tuple[str, ...]
+    destinations: Tuple[AtomDestination, ...]
+    probe: Optional[IsotopeProbe] = None
+
+    @classmethod
+    def _decode(cls, data: Mapping[str, Any]) -> MappingAnalysis:
+        p = data.get("probe")
+        return cls(
+            data["method"], data["truncated"],
+            tuple(MappingCandidate(
+                MappingCost(**c["cost"]), tuple(c["maps"]),
+                tuple(BondChange._decode(b) for b in c["bonds"]),
+                tuple(AtomChange._decode(a) for a in c["atoms"]),
+            ) for c in data["candidates"]),
+            tuple(data["commonMaps"]), tuple(data["variableMaps"]),
+            tuple(BondChange._decode(b) for b in data["commonBonds"]),
+            tuple(AtomChange._decode(a) for a in data["commonAtoms"]),
+            tuple(data["products"]),
+            tuple(AtomDestination(
+                d["map"], d["el"], d.get("isotope"), tuple(d["right"]), tuple(d["components"]), tuple(d["positions"]),
+                d.get("tracer"),
+            ) for d in data["destinations"]),
+            IsotopeProbe(p["map"], p["index"], p["el"], p["isotope"], p["reaction"],
+                         ReactionCenter._decode(p["center"])) if p else None,
+        )
 
 
 @dataclass(frozen=True)
@@ -427,6 +531,7 @@ class AtomMapping:
     note: str
     raw: Mapping[str, Any] = _raw()
     symmetry_collapsed: bool = False
+    analysis: Optional[MappingAnalysis] = None
 
     @classmethod
     def _decode(cls, data: Mapping[str, Any]) -> AtomMapping:
@@ -435,6 +540,7 @@ class AtomMapping:
             tuple(data["alternatives"]),
             tuple(AtomPair(p["map"], p["left"], p["right"], p["el"]) for p in data["pairs"]),
             data.get("note", ""), data, symmetry_collapsed=data.get("symmetryCollapsed", False),
+            analysis=MappingAnalysis._decode(data["analysis"]) if data.get("analysis") else None,
         )
 
 
@@ -474,10 +580,8 @@ class ReactionCenter:
         return cls(
             data["status"], data["reason"], data["matched"], tuple(data["maps"]),
             tuple(data["missingLeft"]), tuple(data["missingRight"]),
-            tuple(BondChange(tuple(b["maps"]), tuple(b["elements"]), b["kind"], b["before"], b["after"])
-                  for b in data["bonds"]),
-            tuple(AtomChange(a["map"], a["el"], a.get("isotope"), AtomState(**a["before"]), AtomState(**a["after"]))
-                  for a in data["atoms"]),
+            tuple(BondChange._decode(b) for b in data["bonds"]),
+            tuple(AtomChange._decode(a) for a in data["atoms"]),
             data["ignoredKekuleBonds"], data,
         )
 
@@ -682,39 +786,70 @@ def _analyze_many(
         yield result
 
 
-def check(reaction: str, *, auto_map: bool = True, engine: Optional[Engine] = None) -> Balance:
+def check(
+    reaction: str, *, auto_map: bool = True, explain_mapping: bool = False,
+    probe_map: Optional[int] = None, probe_index: Optional[int] = None, engine: Optional[Engine] = None,
+) -> Balance:
     """Check conservation of elements, isotopes, charge and electrons.
 
     When both sides lack atom maps, the engine tries to match the atoms of a
     balanced reaction. Pass ``auto_map=False`` to use only the maps in the input.
     The original SMILES remain in ``reaction``. See ``center.mapping`` for the result.
+    Set ``explain_mapping=True`` to compare the returned inferred candidates
+    in ``center.mapping.analysis``. Supplied and skipped maps have no analysis.
+    With ``probe_map=N``, assume the destination of inferred map N in the
+    zero-based ``probe_index`` (default 0), label both endpoints and re-map.
+    This is a hypothetical comparison, not independent evidence.
     """
     if not isinstance(auto_map, bool):
         raise ChemInputError("auto_map must be a boolean", "TypeError")
-    raw = _call(engine, "check", reaction=reaction, options={"autoMap": auto_map})
+    if not isinstance(explain_mapping, bool):
+        raise ChemInputError("explain_mapping must be a boolean", "TypeError")
+    options: dict[str, Any] = {"autoMap": auto_map, "explainMapping": explain_mapping}
+    if probe_map is not None:
+        if type(probe_map) is not int or not 1 <= probe_map <= 2048 or not auto_map:
+            raise ChemInputError("probe_map requires auto_map=True and an integer map from 1 to 2048", "TypeError")
+        options["probeMap"] = probe_map
+    if probe_index is not None:
+        if type(probe_index) is not int or not 0 <= probe_index <= 3 or probe_map is None:
+            raise ChemInputError("probe_index requires probe_map and a zero-based index from 0 to 3", "TypeError")
+        options["probeIndex"] = probe_index
+    raw = _call(engine, "check", reaction=reaction, options=options)
     return Balance(reaction, raw["balanced"], _messages(raw["issues"]), raw["difference"], raw)
 
 
-def reaction_center(reaction: str, *, auto_map: bool = True, engine: Optional[Engine] = None) -> ReactionCenter:
+def reaction_center(
+    reaction: str, *, auto_map: bool = True, explain_mapping: bool = False,
+    probe_map: Optional[int] = None, probe_index: Optional[int] = None, engine: Optional[Engine] = None,
+) -> ReactionCenter:
     """Return net bond and atom changes. Set ``auto_map=False`` to skip inference.
 
     >>> reaction_center("CBr.[OH-]>>CO.[Br-]").maps  # doctest: +SKIP
     (1, 2, 3)
     """
-    return check(reaction, auto_map=auto_map, engine=engine).center
+    return check(reaction, auto_map=auto_map, explain_mapping=explain_mapping,
+                 probe_map=probe_map, probe_index=probe_index, engine=engine).center
 
 
-def map_reaction(reaction: str, *, engine: Optional[Engine] = None) -> AtomMapping:
+def map_reaction(
+    reaction: str, *, explain_mapping: bool = False, probe_map: Optional[int] = None,
+    probe_index: Optional[int] = None, engine: Optional[Engine] = None,
+) -> AtomMapping:
     """Read existing atom maps or propose a mapping for a fully unmapped reaction.
 
     Supplied numbers, including partial maps, are preserved. Inference requires
     balanced sides with matching explicit atom inventories, including isotopes.
-    Each side can have at most 256 graph atoms, counting explicit hydrogen atoms.
+    Each side can have at most 2048 graph atoms, counting explicit hydrogen atoms.
     Larger inputs return ``size_limit``. A bounded search that cannot confirm the
     best score returns ``search_limit``. Both leave ``reaction`` unset.
     For a reaction already checked, use ``result.center.mapping`` to reuse it.
+    With ``explain_mapping=True``, successful inference includes a typed
+    comparison of candidate scores, common edits and product destinations.
+    Use ``probe_map`` with an optional ``probe_index`` to test a hypothetical
+    isotope constraint as described by :func:`check`.
     """
-    return reaction_center(reaction, engine=engine).mapping
+    return reaction_center(reaction, explain_mapping=explain_mapping,
+                           probe_map=probe_map, probe_index=probe_index, engine=engine).mapping
 
 
 def balance(

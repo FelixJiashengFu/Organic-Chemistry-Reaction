@@ -10,7 +10,7 @@ Draw the missing arrows in a reaction, then check which bonds and formal charges
 
 [简体中文](README.md) · **English**
 
-[![Engine](https://img.shields.io/badge/engine-v2.9.0-0067e4)](package.json)
+[![Engine](https://img.shields.io/badge/engine-v2.10.0-0067e4)](package.json)
 [![Live Site](https://img.shields.io/badge/online-GitHub%20Pages-0067e4)](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/)
 [![License](https://img.shields.io/badge/license-AGPL--3.0%20%2B%20CC%20BY--SA%204.0-0067e4)](LICENSING)
 ![Runtime](https://img.shields.io/badge/runtime-Node%20%E2%89%A5%2018%20%7C%20Deno%20%7C%20Browser-9e2f1f)
@@ -19,13 +19,13 @@ Draw the missing arrows in a reaction, then check which bonds and formal charges
 ![Core dependencies](https://img.shields.io/badge/runtime%20deps-0-3a7d5c)
 ![No API Key Needed](https://img.shields.io/badge/API%20key-optional-3a7d5c)
 
-**[Practise online](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/practice/) · [Offline trainer](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.9.0/Organic-Chemistry-Practice-2.9.0.html) · [Single-file app](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.9.0/Organic-Chemistry-Graph-2.9.0.html) · [macOS](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.9.0/Organic-Chemistry-Graph-2.9.0-macOS.dmg) · [Six-example kit](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.9.0/Organic-Chemistry-Studio-2.9.0.zip) · [PyPI 2.9.0](https://pypi.org/project/organic-chemistry-reaction/2.9.0/)**
+**[Practise online](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/practice/) · [Offline trainer](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.10.0/Organic-Chemistry-Practice-2.10.0.html) · [Single-file app](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.10.0/Organic-Chemistry-Graph-2.10.0.html) · [macOS](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.10.0/Organic-Chemistry-Graph-2.10.0-macOS.dmg) · [Six-example kit](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.10.0/Organic-Chemistry-Studio-2.10.0.zip) · [PyPI 2.10.0](https://pypi.org/project/organic-chemistry-reaction/2.10.0/)**
 
 [Live Catalog](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/) · [Desktop App](#desktop-app) · [Edit a reaction](#edit-a-reaction-and-check-the-result) · [Topic Gallery](#topic-gallery) · [Quick Start](#quick-start) · [Core Capabilities](#core-capabilities) · [How It Works](#how-it-works) · [CDXML](#cdxml) · [MCP Ecosystem](#mcp-and-open-source-ecosystem) · [Course Archive](#course-materials) · [Project Rules](#project-rules)
 
-**v2.9.0 · [Offline atom mapping](#reaction-center-analysis)** now groups symmetry-equivalent assignments and scores explicit hydrogen transfers separately. The bounded search accepts up to 256 explicit atoms per side. [67 bilingual arrow exercises](#arrow-practice) · [Full changelog](CHANGELOG.md)
+**v2.10.0 · [Trace 2,048 atoms](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/playground/index.html?example=large#reactions)**　Select an atom on a long chain, inspect the bonds that changed or follow an oxygen through competing assignments. The offline mapper now accepts 2,048 explicit atoms per side, up from 256. [Mapping and limits](#reaction-center-analysis) · [Changelog](CHANGELOG.md)
 
-<a href="https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/playground/index.html?example=ethene#reactions"><img src="docs/assets/mapping-290-en.png" width="960" alt="Ethene bromination with symmetry-equivalent mappings grouped, a lower carbon–carbon bond order and two new carbon–bromine bonds"></a>
+<a href="https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/playground/index.html?example=large#reactions"><img src="docs/assets/mapping-2100-en.png" width="960" alt="A 2,048-atom substitution showing the C2046–Br2047 bond breaking and the C2046–O2048 bond forming"></a>
 
 </div>
 
@@ -37,9 +37,9 @@ Draw the missing arrows in a reaction, then check which bonds and formal charges
 
 | How you want to use it | Entry point | Requirements |
 | --- | --- | --- |
-| **Practise arrow pushing** | [Start with SN2](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/practice/#sn2-azide-inversion) · [Offline trainer](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.9.0/Organic-Chemistry-Practice-2.9.0.html) | Open the link or download the HTML file. No sign-in or installation required. |
-| **Edit one of six worked examples** | [Research kit](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.9.0/Organic-Chemistry-Studio-2.9.0.zip) | Extract the ZIP and open `index.html`. Choose a reaction, then click **编辑反应图** to edit it. |
-| **Draw your own reaction** | [Standalone HTML](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.9.0/Organic-Chemistry-Graph-2.9.0.html) · [macOS app](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.9.0/Organic-Chemistry-Graph-2.9.0-macOS.dmg) | A desktop browser with WebGL 2 or WebGPU, or macOS 13+ for the native app |
+| **Practise arrow pushing** | [Start with SN2](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/practice/#sn2-azide-inversion) · [Offline trainer](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.10.0/Organic-Chemistry-Practice-2.10.0.html) | Open the link or download the HTML file. No sign-in or installation required. |
+| **Edit one of six worked examples** | [Research kit](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.10.0/Organic-Chemistry-Studio-2.10.0.zip) | Extract the ZIP and open `index.html`. Choose a reaction, then click **编辑反应图** to edit it. |
+| **Draw your own reaction** | [Standalone HTML](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.10.0/Organic-Chemistry-Graph-2.10.0.html) · [macOS app](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.10.0/Organic-Chemistry-Graph-2.10.0-macOS.dmg) | A desktop browser with WebGL 2 or WebGPU, or macOS 13+ for the native app |
 | **Explore interactive mechanisms** | [Online Topic Catalog](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/) ([local `index.html`](index.html)) | Any modern browser; single HTML files work completely offline |
 | **Inspect structures, spectra & build pages** | [Structure & Mechanism Playground](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/playground/) ([`playground/`](playground/index.html)) | Runs 100% locally in browser (SMILES, TPSA, IR/pKa, Morgan similarity, export) |
 | **Connect to an AI coding agent** | [MCP Server (24 tools)](mcp/README.md) · [Agent Skill](skills/organic-chemistry-graph/SKILL.md) | Node ≥ 18 (or Deno / Bun); optional keyless OPSIN & PubChem lookup |
@@ -63,10 +63,10 @@ Try these examples in the app's **Reactions & Similarity** view or the [Playgrou
 - **Fischer esterification** · Paste `CC(=O)O.CCO>>CC(=O)OCC.O` and use **Compare mappings**. Follow the oxygen in the product water back to the acid hydroxyl or to ethanol. Both assignments have the same graph edit cost. The equation alone cannot establish which oxygen entered the water.
 - **SN2 · Auto-map** · In `CCBr.[OH-]>>CCO.[Br-]`, the engine matches four atoms and circles the three that change. C2–Br3 breaks, C2–O4 forms and the negative formal charge moves from O4 to Br3.
 
-Install [version 2.9.0 from PyPI](https://pypi.org/project/organic-chemistry-reaction/2.9.0/) with Python 3.10+. The command includes Node. Omit `[node]` if Node.js 18+ is already on your PATH.
+Install [version 2.10.0 from PyPI](https://pypi.org/project/organic-chemistry-reaction/2.10.0/) with Python 3.10+. The command includes Node. Omit `[node]` if Node.js 18+ is already on your PATH.
 
 ```bash
-python -m pip install "organic-chemistry-reaction[node]==2.9.0"
+python -m pip install "organic-chemistry-reaction[node]==2.10.0"
 ochem check "CCBr.[OH-]>>CCO.[Br-]"
 ochem check "[CH3:1][Br:2].[OH-:3]>>[CH3:1][OH:3].[Br-:2]" --no-map
 ```
@@ -91,9 +91,9 @@ ester = map_reaction("CC(=O)O.CCO>>CC(=O)OCC.O")
 print(ester.ambiguous)                              # True
 print(ester.reaction, *ester.alternatives, sep="\n")
 
-chain = "C" * 78
+chain = "C" * 2046
 large = reaction_center(chain + "Br.[OH-]>>" + chain + "O.[Br-]")
-print(large.matched, large.maps)                    # 80 (78, 79, 80)
+print(large.matched, large.maps)                    # 2048 (2046, 2047, 2048)
 ```
 
 The first `ochem check` command attempts mapping by default. The second uses `--no-map` with a numbered methyl bromide example to check only the supplied maps. In Python, use `reaction_center(rxn)` for the center alone or `map_reaction(rxn)` for the mapping. Pass `auto_map=False` to `check` or `reaction_center` to skip inference.
@@ -116,11 +116,24 @@ In JavaScript, use `mapReaction(rxn)`, `reactionCenter(rxn)` or `checkReaction(r
 **How the built-in mapper works**
 
 - Inference requires a valid, balanced reaction with no map numbers on either side. Even one supplied number preserves the input mapping without filling gaps. Elements and isotope labels must match exactly. A separate `[H]` counts as a vertex, so `[H]O[H]>>O` is balanced but returns `atom_inventory`.
-- The long-chain example above matches 78 carbon atoms, one bromine and one oxygen. The limit is **256 explicit atoms per side**. Larger inputs return `size_limit`. Even below this limit, the engine returns `search_limit` without an assignment if it cannot certify the minimum cost within its search budget.
+- The long chain contains 2,046 carbons, one bromine and one oxygen, reaching the automatic mapping limit of **2,048 explicit atoms per side**. Larger inputs return `size_limit`. A search that cannot certify its minimum returns `search_limit`. Both retain balance results. For structures over 256 atoms the workbench shows a local neighborhood. Ellipses mark continuing bonds. Jump to a map number or export the full set of pairs as JSON.
 - Breaking or forming a bond to an explicit hydrogen costs less than changing connectivity between heavy atoms. This helps the search distinguish hydrogen transfer from heavy-group migration. In `[H]Cl.N>>[Cl-].[H][NH3+]`, H1 moves from Cl2 to N3. The score ranks assignments and cannot establish a mechanism.
 - Grouping requires a relabeling that preserves atom states and bonds on both sides. The engine skips grouping when stereo markers are present or when it cannot prove equivalence within budget. It preserves the middle reagent field and `@`, `@@`, `/` and `\` markers without inferring stereochemistry. The built-in algorithm runs offline without a model. The separate `ochem research --map` option uses the optional Chython model.
 
-**Internal comparison with 2.8.0.** After removing atom maps from 60 teaching steps, the first proposed center matched the original edits in 57 cases, up from 48. Allowing equivalent reactant labels in a separate RDKit check raised agreement from 58 to 60. Across a separate 210-example collection, reported ties fell from 179 to 23. These development cases do not estimate accuracy on unseen reactions. [Methods, limits and reproduction](docs/research.md#反应中心的离线自动映射)
+**How ties are ranked.** At equal edit cost, the mapper prefers to preserve the carbon skeleton, then saturated C–O, C–N and C–S bonds, then minimize changes in hydrogen counts on carbon. For `C1CO1.CO>>OCCOC`, the first assignment opens the C–O bond while keeping the carbon skeleton intact. The other tied assignment remains visible. Isotopes and supplied atom numbers take precedence.
+
+### Follow an atom
+
+Pick an oxygen in the [Fischer esterification example](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/playground/#reactions). Both tied assignments involve the two oxygens, but swap their destinations in the ester and water. Select an option to see its structure. **Simulate a ¹⁸O label** assumes that destination, labels both endpoints and reruns the search without map numbers. This cannot establish the experimental origin of the oxygen.
+
+```bash
+ochem check "CC(=O)O.CCO>>CC(=O)OCC.O" --explain
+ochem check "CC(=O)O.CCO>>CC(=O)OCC.O" --probe 4 --probe-index 1
+```
+
+On 576 constructed acyl transfers and cyclic ether openings, primary bond and hydrogen edits matched the generator in **576 cases, up from 482**. Both versions retained 188 ties. The mapper completed all 168 synthetic ring edits, up from zero. Agreement on 60 teaching steps held at 57 exact and 60 after symmetry adjustment. The controls include rewrites of the same transformations and do not measure experimental accuracy on unseen reactions.
+
+[Atom tracing and APIs](docs/mapping-inspector.md) · [v2.10.0 benchmarks and reproduction](docs/mapping-210.md) · [Teaching references](docs/research.md#反应中心的离线自动映射)
 
 ## Arrow practice
 
@@ -215,12 +228,12 @@ The standalone app combines 22 topics, arrow practice, molecular analysis, the s
 <td width="50%"><img src="docs/assets/app-studio.png" alt="Mechanism studio: edit the JSON spec on the left, verify and export on the right"></td>
 </tr></table>
 
-| Form | Download from [Releases](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/tag/v2.9.0) | Notes |
+| Form | Download from [Releases](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/tag/v2.10.0) | Notes |
 | --- | --- | --- |
-| **macOS app** | [Universal DMG](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.9.0/Organic-Chemistry-Graph-2.9.0-macOS.dmg) · [ZIP](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.9.0/Organic-Chemistry-Graph-2.9.0-macOS.zip) | Apple silicon and Intel, macOS 13+. Ad-hoc signed, without Apple notarization. |
-| **Full app** | [Organic-Chemistry-Graph-2.9.0.html](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.9.0/Organic-Chemistry-Graph-2.9.0.html) | Open in a current desktop browser. Includes the trainer and full topic pages. The editor loads on demand. |
-| **Standalone trainer** | [Organic-Chemistry-Practice-2.9.0.html](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.9.0/Organic-Chemistry-Practice-2.9.0.html) | One offline file contains all 67 exercises and explanations in English and Chinese. |
-| **Research kit** | [Organic-Chemistry-Studio-2.9.0.zip](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.9.0/Organic-Chemistry-Studio-2.9.0.zip) | Includes the app, six editable schemes, five step-by-step mechanisms, reports, workflow inputs and the Python wheel. |
+| **macOS app** | [Universal DMG](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.10.0/Organic-Chemistry-Graph-2.10.0-macOS.dmg) · [ZIP](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.10.0/Organic-Chemistry-Graph-2.10.0-macOS.zip) | Apple silicon and Intel, macOS 13+. Ad-hoc signed, without Apple notarization. |
+| **Full app** | [Organic-Chemistry-Graph-2.10.0.html](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.10.0/Organic-Chemistry-Graph-2.10.0.html) | Open in a current desktop browser. Includes the trainer and full topic pages. The editor loads on demand. |
+| **Standalone trainer** | [Organic-Chemistry-Practice-2.10.0.html](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.10.0/Organic-Chemistry-Practice-2.10.0.html) | One offline file contains all 67 exercises and explanations in English and Chinese. |
+| **Research kit** | [Organic-Chemistry-Studio-2.10.0.zip](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.10.0/Organic-Chemistry-Studio-2.10.0.zip) | Includes the app, six editable schemes, five step-by-step mechanisms, reports, workflow inputs and the Python wheel. |
 
 What the app does:
 
@@ -257,7 +270,7 @@ Build from source: `npm run build:app` makes the single-file app, and `npm run b
 
 ## Edit a reaction and check the result
 
-[Download the research kit](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.9.0/Organic-Chemistry-Studio-2.9.0.zip), extract it and open `index.html`. Choose **编辑反应图** on the Diels–Alder example. Delete a bond and undo the edit to see how the toolbar responds. **Check reaction** sends the reaction SMILES back to the workbench for an element, isotope, charge and atom-map check.
+[Download the research kit](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.10.0/Organic-Chemistry-Studio-2.10.0.zip), extract it and open `index.html`. Choose **编辑反应图** on the Diels–Alder example. Delete a bond and undo the edit to see how the toolbar responds. **Check reaction** sends the reaction SMILES back to the workbench for an element, isotope, charge and atom-map check.
 
 <p align="center"><img src="docs/assets/canvas-en.png" width="940" alt="Diels–Alder reaction in the offline structure canvas with the balance and classification in the top toolbar"></p>
 
@@ -267,10 +280,10 @@ Build from source: `npm run build:app` makes the single-file app, and `npm run b
 
 ### Reproduce an analysis
 
-Use Python 3.10 or later. The command below installs the v2.9.0 wheel from GitHub Releases along with the Node runtime and extensions for atom mapping, drawing and spectroscopy. Omit `node` if Node.js 18+ is on your PATH.
+Use Python 3.10 or later. The command below installs the v2.10.0 wheel from GitHub Releases along with the Node runtime and extensions for atom mapping, drawing and spectroscopy. Omit `node` if Node.js 18+ is on your PATH.
 
 ```bash
-python -m pip install "organic-chemistry-reaction[node,mapping,reshiki] @ https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.9.0/organic_chemistry_reaction-2.9.0-py3-none-any.whl"
+python -m pip install "organic-chemistry-reaction[node,mapping,reshiki] @ https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.10.0/organic_chemistry_reaction-2.10.0-py3-none-any.whl"
 ochem classify "CCBr.[OH-]>>CCO.[Br-]"
 ochem research "CCBr.[OH-]>>CCO.[Br-]" --map --reshiki --nmr -o study.zip
 ochem research --verify study.zip
@@ -336,11 +349,11 @@ npm test               # Python tests skip when NVKChem or RDKit is absent
 
 ### 4. Install with pip (PyPI)
 
-Use Python 3.10+ to install from [PyPI](https://pypi.org/project/organic-chemistry-reaction/2.9.0/). Choose one installation command based on whether you have Node.
+Use Python 3.10+ to install from [PyPI](https://pypi.org/project/organic-chemistry-reaction/2.10.0/). Choose one installation command based on whether you have Node.
 
 ```bash
-python -m pip install organic-chemistry-reaction==2.9.0          # Node >= 18 already installed
-python -m pip install "organic-chemistry-reaction[node]==2.9.0"  # also installs Node from PyPI
+python -m pip install organic-chemistry-reaction==2.10.0          # Node >= 18 already installed
+python -m pip install "organic-chemistry-reaction[node]==2.10.0"  # also installs Node from PyPI
 
 ochem analyze "COc1ccccc1C(=O)O"                  # the same CLI as node .../ochem.mjs
 organic-chemistry-reaction-mcp                    # MCP server (stdio; --http for remote mode)
@@ -381,10 +394,10 @@ ochem check "C[C@@H](Br)CC.[OH-]>>C[C@@H](O)CC.[Br-]"    # retention, chemically
 
 The `stereocenters` field of `groups` finds candidate stereocentres by topological equivalence classes only, and says so: it does not parse the `@`/`\` designations in SMILES. A mechanism spec can therefore balance perfectly and still draw the wrong configuration, with nothing in the verification saying a word.
 
-`ochem stereo` and the MCP tool `check_stereochemistry` fill that gap: they line up the stereocentres on both sides by atom map number and compare how their substituents are arranged. RDKit reads the structures and supplies the R/S labels, which are only displayed. Install [RDKit](https://www.rdkit.org/) (BSD-3-Clause) with Python 3.10 or later, or `pip install "organic-chemistry-reaction[rdkit]==2.9.0"`; `OCG_RDKIT_PYTHON` points at a specific interpreter.
+`ochem stereo` and the MCP tool `check_stereochemistry` fill that gap: they line up the stereocentres on both sides by atom map number and compare how their substituents are arranged. RDKit reads the structures and supplies the R/S labels, which are only displayed. Install [RDKit](https://www.rdkit.org/) (BSD-3-Clause) with Python 3.10 or later, or `pip install "organic-chemistry-reaction[rdkit]==2.10.0"`; `OCG_RDKIT_PYTHON` points at a specific interpreter.
 
 ```bash
-pip install "organic-chemistry-reaction[rdkit]==2.9.0"
+pip install "organic-chemistry-reaction[rdkit]==2.10.0"
 ochem stereo "[CH3:1][C@H:2]([Br:3])[CH2:4][CH3:5].[OH-:6]>>[CH3:1][C@@H:2]([OH:6])[CH2:4][CH3:5].[Br-:3]" --expect inversion
 # → "ok": true, centers: [{ "map": 2, "before": "S", "after": "R", "method": "dummy-aligned", "verdict": "pass" }]
 # change the product to [C@H:2] (retention) → "ok": false, exit code 2

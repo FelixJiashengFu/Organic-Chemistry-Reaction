@@ -3,8 +3,33 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   aromaticRings, hybridization, ertlTPSA, detectFunctionalGroups, predictIR, estimatePkaSites,
-  stereocenters, descriptors, morganFingerprint, compareMolecules,
+  stereocenters, descriptors, morganFingerprint, compareMolecules, toMol,
 } from '../core/index.js';
+
+test('一次分析共享感知结果，下一次调用重新读取结构和所有可变字段', () => {
+  const mol = toMol('CCO');
+  function verify(input) {
+    const d = descriptors(input);
+    assert.deepEqual(d.functionalGroups, detectFunctionalGroups(input));
+    assert.deepEqual(d.irBands, predictIR(input).bands);
+    assert.deepEqual(d.pkaSites, estimatePkaSites(input).sites);
+    assert.deepEqual(d.stereocenters, stereocenters(input));
+    assert.deepEqual(d.hybridization.map(x => x.hybridization), hybridization(input));
+    assert.equal(d.tpsa, ertlTPSA(input));
+    assert.equal(d.aromaticRingCount, aromaticRings(input).rings.length);
+    return d;
+  }
+  const first = verify(mol);
+  first.functionalGroups.length = 0;
+  assert.deepEqual(verify(mol), descriptors('CCO'));
+  mol.bonds[1].order = 2;
+  mol.atoms[1].h = 1;
+  mol.atoms[2].h = 0;
+  assert.deepEqual(verify(mol), descriptors('CC=O'));
+  for (const s of ['C1CO1', 'O=C1NCCC1', '[13CH3]CO.[Na+]', 'CC(=O)Oc1ccccc1C(=O)O', 'NCC(=O)'.repeat(9) + 'O']) {
+    verify(s);
+  }
+});
 
 test('Ertl TPSA：经典药物与有机分子与文献 / RDKit 基准一致，且与凯库勒/小写写法无关', () => {
   const cases = {

@@ -11,6 +11,22 @@ import { toMol, layout, prepare, scene, renderMolecule, standaloneSVG, verifyMec
 import { sssr, transform, smallRings } from '../core/layout.js';
 import { lonePairPoint, COLORS } from '../core/svg.js';
 
+test('环键排除桥和长侧链，保留稠环、螺环及不同组分的小环', () => {
+  const m = toMol('C1CC1' + 'C'.repeat(512) + 'C2CCC2.C1CCC2(CC1)CC2.c1ccc2ccccc2c1');
+  const rings = sssr(m);
+  assert.deepEqual(rings.map(r => r.length), [3, 3, 4, 6, 6, 6]);
+  const sizes = xs => xs.map(r => r.length).sort((a, b) => a - b);
+  for (const max of [2, 3, 4, 5, 6, 12]) {
+    assert.deepEqual(sizes(smallRings(m, max)), sizes(rings.filter(r => r.length <= max)));
+  }
+  assert.ok(rings.flat().every(i => i < 3 || i >= 515));
+  // A large disconnected forest should not depend on JS recursion depth.
+  assert.deepEqual(sssr(toMol('C'.repeat(14000) + '.CCC')), []);
+  const [macrocycle] = sssr(toMol('C1' + 'C'.repeat(8191) + '1'));
+  assert.equal(new Set(macrocycle).size, 8192);
+  assert.equal(macrocycle[0], 0);
+});
+
 // 路径里有中文，用 fileURLToPath，不用 URL.pathname（后者是百分号编码）
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const fischer = JSON.parse(fs.readFileSync(path.join(ROOT, 'topics/fischer-esterification/spec.json'), 'utf8'));

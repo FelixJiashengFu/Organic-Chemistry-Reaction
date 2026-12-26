@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseSmiles } from '../core/smiles.js';
-import { equivalentMappings } from '../core/map-equivalence.js';
+import { equivalentMappings, fragmentSymmetry } from '../core/map-equivalence.js';
 
 function graph(smiles) {
   const { atoms, bonds, stereoIgnored } = parseSmiles(smiles);
@@ -14,6 +14,30 @@ function graph(smiles) {
   return { atoms, edges, adjacent, stereoIgnored };
 }
 const compare = (l, r, p, q, budget = { left: 100000 }) => equivalentMappings(l, r, p, q, budget);
+
+test('free-fragment pruning agrees with exhaustive symmetries fixing every subset of assigned vertices', () => {
+  for (const smiles of ['CCC.CCC', 'C1CC1.C1CC1', 'CCCCCC', 'CC(C)C(C)C', 'C1=CC=CC=C1', 'CCO.OCC']) {
+    const g = graph(smiles), n = g.atoms.length;
+    g.group = g.atoms.map(a => a.el + '/' + a.h);
+    const fixed = new Int16Array(n).fill(-1), autos = [];
+    function enumerate(p) {
+      const i = p.length;
+      if (i === n) { autos.push(p); return; }
+      for (let j = 0; j < n; j++) if (!p.includes(j) && g.group[i] === g.group[j] &&
+        p.every((v, k) => g.edges[i][k] === g.edges[j][v])) enumerate([...p, j]);
+    }
+    enumerate([]);
+    const testPair = fragmentSymmetry(g, fixed, { left: 1000000 });
+    assert.equal(fragmentSymmetry(g, fixed, { left: 0 })(0, n - 1), false);
+    for (let mask = 0; mask < (1 << n); mask++) {
+      for (let i = 0; i < n; i++) fixed[i] = mask & (1 << i) ? i : -1;
+      const valid = autos.filter(p => p.every((v, i) => fixed[i] === -1 || v === i));
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+        assert.equal(testPair(i, j), valid.some(p => p[i] === j), [smiles, mask, i, j].join(' '));
+      }
+    }
+  }
+});
 
 test('permuting either endpoint alone can prove symmetry, including aromatic and disconnected components', () => {
   const chain = graph('CCC'), split = graph('CC.C');

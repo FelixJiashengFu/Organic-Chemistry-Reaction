@@ -7,6 +7,18 @@ import * as core from '../core/index.js';
 import { analyze, checkReaction, checkBalance, parseSmiles, normalizeMol, atomElectrons, valenceElectrons, ChemError, renderMolecule, verifyMechanism, buildPage, externalResources } from '../core/index.js';
 import { reactionCenter, renderReactionSide } from '../core/index.js';
 
+test('整图电子账与逐个原子复算一致，多组分共振、式量与电荷不串到相邻分子', () => {
+  const pieces = ['[CH2+]C=C(C)O', 'C[C+]=O', '[NH4+]', 'C1CC1', '[13CH3][18OH]', '[CH3]', '[Fe](=C=O)(=C=O)', '[Cl-]'];
+  const mol = parseSmiles(pieces.join('.'));
+  assert.deepEqual(core.checkAtoms(mol).atoms, mol.atoms.map((_, i) => atomElectrons(mol, i)));
+  const combined = analyze(mol), reports = pieces.map(s => analyze(s));
+  assert.deepEqual(combined.species, reports.flatMap(a => a.species));
+  for (const key of ['charge', 'electrons', 'unsaturation', 'rings', 'piBonds']) {
+    assert.equal(combined[key], reports.reduce((s, a) => s + a[key], 0), key);
+  }
+  assert.equal(checkBalance(pieces, [mol]).balanced, true);
+});
+
 test('反应示意图按实际连通分量插入加号，标出变化位点并保留编号', () => {
   const raw = '[CH3:1][Br:2].[OH-:3]>>[CH3:1][OH:3].[Br-:2]';
   const c = reactionCenter(raw);
@@ -516,4 +528,22 @@ test('core/index.js：导出新增的辅助函数，并覆盖仓库里各处从�
     for (const m of src.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"][^'"]*\/(?:core|lib)\/index\.js['"]/g))
       for (const name of m[1].split(',').map(x => x.trim().split(/\s+as\s+/)[0]).filter(Boolean)) assert.ok(name in core, `${f} 从入口导入的 ${name}，core/index.js 没有导出`);
   }
+});
+
+test('大反应按编号绘制局部邻域，保留跨界键，完整映射不受视图裁剪影响', () => {
+  const chain = 'C'.repeat(2046);
+  const c = checkReaction(chain + 'Br.[OH-]>>' + chain + 'O.[Br-]').center;
+  const original = JSON.stringify(c);
+  for (const side of c.mapping.reaction.split('>>')) {
+    const svg = renderReactionSide(side, c, { localView: true, atomTargets: true });
+    assert.match(svg, /data-local-view="2048"/);
+    assert.match(svg, /data-map-hit="2048"/);
+    assert.equal((svg.match(/>…<\/text>/g) || []).length, 1);
+    const mid = renderReactionSide(side, c, { localView: true, focusMap: 1024, atomTargets: true });
+    assert.equal((mid.match(/data-map-hit=/g) || []).length, 9);
+    assert.match(mid, /data-map-hit="1024"/);
+    assert.doesNotMatch(mid, /data-map-hit="2048"|NaN|Infinity/);
+    assert.equal((mid.match(/>…<\/text>/g) || []).length, 2);
+  }
+  assert.equal(JSON.stringify(c), original);
 });

@@ -19,6 +19,8 @@ const HELP = `ochem batch — 一个进程处理许多分子、反应或机理�
       每行一个请求：{"id":1,"op":"analyze","smiles":"CCO"}
       check 默认尝试为未编号的配平反应推断原子映射。关闭示例：
       {"op":"check","reaction":"CBr.[OH-]>>CO.[Br-]","options":{"autoMap":false}}
+      {"op":"check","reaction":"CC(=O)O.CCO>>CC(=O)OCC.O","options":{"explainMapping":true}}
+      {"op":"check","reaction":"CC(=O)O.CCO>>CC(=O)OCC.O","options":{"probeMap":4,"probeIndex":1}}
       每行一个回复：{"id":1,"ok":true,"result":{…}} 或 {"id":1,"ok":false,"error":{"type":"…","message":"…"}}
   ochem batch --op analyze --input molecules.csv --column smiles -o out.jsonl
       对表格的每一行做同一件事
@@ -50,9 +52,10 @@ const OPS = {
   groups: q => descriptors(q.smiles),
   compare: q => compareMolecules(q.smiles_a, q.smiles_b),
   check: q => {
-    const { autoMap = true } = q.options;
+    const { autoMap = true, explainMapping = false, probeMap, probeIndex } = q.options;
     if (typeof autoMap !== 'boolean') throw new UsageError('options.autoMap 应为 true 或 false');
-    return checkReaction(q.reaction, { autoMap });
+    if (typeof explainMapping !== 'boolean') throw new UsageError('options.explainMapping 应为 true 或 false');
+    return checkReaction(q.reaction, { autoMap, explainMapping, probeMap, probeIndex });
   },
   classify: async q => (await import('./research.mjs')).classify(q.reaction), // 模型文件用到才读
   balance: q => balanceReaction(q.reaction, q.options),

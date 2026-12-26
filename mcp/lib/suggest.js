@@ -13,7 +13,7 @@
 //      否则没参加反应的苯环也会被推出三根“共振”箭头；改过的、或箭头推了它的 π 电子的物种以凯库勒式写进 rewrite。
 //   6. 离去基团在下一帧没画出来（写进了 hidden / exit）时，若它必定带走成键电子，照常推出异裂箭头，并在 left 里注明。
 import { toMol, components, subMol, ChemError } from './smiles.js';
-import { atomElectrons, analyze } from './chem.js';
+import { mappedAtomRows, analyze } from './chem.js';
 import { sssr } from './layout.js';
 import { verifyMechanism } from './mechanism.js';
 import { tidySmiles } from './molfile.js';
@@ -56,19 +56,10 @@ function table(species, what) {
   for (const { id, mol } of species) {
     atoms += mol.atoms.length;
     if (atoms > MAX_ATOMS) throw new ChemError(`${what}超过 ${MAX_ATOMS} 个原子`);
-    mol.atoms.forEach((a, i) => {
-      if (a.map == null) return;
+    for (const { a, e, bonds, doubles } of mappedAtomRows(mol)) {
       if (t.has(a.map)) throw new ChemError(`${what}里映射号 ${a.map} 重复（物种 ${t.get(a.map).id} 与 ${id}）；一个映射号只能标一个原子`);
-      const e = atomElectrons(mol, i), bonds = new Map();
-      let doubles = 0;
-      for (const b of mol.bonds) {
-        const j = b.a === i ? b.b : b.b === i ? b.a : -1;
-        if (j < 0) continue;
-        if (b.order === 2) doubles++;
-        if (mol.atoms[j].map != null) bonds.set(mol.atoms[j].map, b.order);
-      }
       t.set(a.map, { id, el: a.el, isotope: a.isotope, q: a.charge, nb: e.nonbonding, metal: !!e.metal, bo: e.bondOrder, h: a.h || 0, doubles, bonds });
-    });
+    }
   }
   return t;
 }

@@ -76,18 +76,48 @@ test('check_reaction：结果 schema 区分对称等价与剩余歧义，两种�
   assert.ok(schema.required.includes('symmetryCollapsed'));
   for (const call of [stdio.tool, remote.tool]) {
     const check = async reaction => (await call('check_reaction', { reaction })).structuredContent;
-    for (const reaction of ['CC>>CC', 'C=C.BrBr>>BrCCBr']) {
+    const spectators = '.c1ccccc1'.repeat(6);
+    for (const reaction of ['CC>>CC', 'C=C.BrBr>>BrCCBr', 'CCBr.[OH-]' + spectators + '>>CCO.[Br-]' + spectators]) {
       const { mapping } = (await check(reaction)).center;
-      assert.deepEqual([mapping.symmetryCollapsed, mapping.ambiguous, mapping.alternatives], [true, false, []]);
+      assert.deepEqual([mapping.symmetryCollapsed, mapping.ambiguous, mapping.truncated, mapping.alternatives],
+        [true, false, false, []]);
     }
     const ester = (await check('CC(=O)O.CCO>>CC(=O)OCC.O')).center;
     assert.ok(ester.mapping.ambiguous);
     assert.equal(ester.mapping.alternatives.length, 1);
+    assert.ok(!('analysis' in ester.mapping));
+    const explained = (await call('check_reaction', {
+      reaction: 'CC(=O)O.CCO>>CC(=O)OCC.O', explain_mapping: true,
+    })).structuredContent.center.mapping.analysis;
+    assert.deepEqual(explained.commonMaps, [4, 7]);
+    assert.deepEqual(explained.destinations[3].components, [1, 0]);
+    assert.deepEqual(explained.candidates.map(c => c.cost.total), [34, 34]);
+    const trial = (await call('check_reaction', {
+      reaction: 'CC(=O)O.CCO>>CC(=O)OCC.O', probe_map: 4, probe_index: 1,
+    })).structuredContent.center.mapping.analysis.probe;
+    assert.equal(trial.index, 1);
+    assert.equal(trial.center.mapping.ambiguous, false);
+    assert.match(trial.reaction.split('>>')[1], /\[18O\]/);
+    for (const args of [{ probe_map: 0 }, { probe_map: 2049 }, { probe_index: 1 }, { probe_map: 1, probe_index: 4 }]) {
+      const bad = await call('check_reaction', { reaction: 'C>>C', ...args });
+      assert.equal(bad.isError, true);
+      assert.match(textOf(bad), /probe(Map|Index)/);
+    }
+    const invalid = await call('check_reaction', { reaction: 'C>>C', explain_mapping: 'true' });
+    assert.equal(invalid.isError, true);
+    assert.match(textOf(invalid), /explain_mapping/);
     const chain = 'C'.repeat(80);
     const long = (await check(chain + 'Br.[OH-]>>' + chain + 'O.[Br-]')).center;
     assert.equal(long.matched, 82);
     assert.deepEqual(long.bonds.map(b => b.maps), [[80, 81], [80, 82]]);
-    const huge = 'C'.repeat(257);
+    const branch = (await check(chain + '>>' + 'C'.repeat(39) + '(C)' + 'C'.repeat(40))).center;
+    assert.deepEqual([branch.status, branch.matched, branch.mapping.ambiguous], ['complete', 80, true]);
+    const tail = 'C'.repeat(2046);
+    const big = (await check(tail + 'Br.[OH-]>>[Br-].O' + tail)).center;
+    assert.equal(big.matched, 2048);
+    assert.deepEqual(big.maps, [2046, 2047, 2048]);
+    assert.equal((await check(big.mapping.reaction)).center.matched, 2048);
+    const huge = 'C'.repeat(2049);
     const skipped = await check(huge + '>>' + huge);
     assert.deepEqual([skipped.balanced, skipped.center.mapping.reason, skipped.center.mapping.symmetryCollapsed],
       [true, 'size_limit', false]);

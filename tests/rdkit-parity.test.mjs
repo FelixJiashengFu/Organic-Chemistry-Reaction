@@ -13,7 +13,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { rdkitPython } from '../skills/organic-chemistry-graph/scripts/stereo.mjs';
-import { aromaticRings, ertlTPSA, descriptors, stereocenters, toMol } from '../core/index.js';
+import { aromaticRings, ertlTPSA, descriptors, stereocenters, toMol, reactionCenter } from '../core/index.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const helper = path.join(root, 'tests/rdkit_parity.py');
@@ -104,6 +104,69 @@ const KNOWN = {
 
 const probe = spawnSync(rdkitPython(), ['-I', '-c', 'import rdkit'], { windowsHide: true });
 const optional = { skip: !process.env.OCG_RDKIT_PYTHON && probe.status !== 0 && '可选测试需要 rdkit' };
+
+test('随机改写 SMILES 后反应中心和等价取代基的判断不变', optional, t => {
+  const p = spawnSync(rdkitPython(), ['-I', path.join(root, 'tests', 'rdkit_mapping.py')], {
+    encoding: 'utf8', windowsHide: true,
+  });
+  assert.equal(p.status, 0, p.stderr);
+  const { rdkit, cases, stereo, rings, transfer } = JSON.parse(p.stdout);
+  assert.equal(cases.length, 570);
+  const edge = (a, b, before, after) => [Math.min(a, b), Math.max(a, b), before, after].join('/');
+  for (const { kind, reaction, sites: [c, x, a, b] } of cases) {
+    const center = reactionCenter(reaction);
+    assert.equal(center.status, 'complete', reaction);
+    assert.ok(!center.mapping.ambiguous && !center.mapping.truncated, reaction);
+    const bonds = center.bonds.map(e => edge(...e.maps, e.before, e.after)).sort();
+    const changes = center.atoms.map(v => [v.map, v.after.charge - v.before.charge, v.after.h - v.before.h]).sort();
+    if (kind === 'addition') {
+      // The Br atoms are interchangeable. Both orientations must use
+      // the same two original carbon positions and break the Br-Br bond.
+      const expect = (u, v) => [edge(c, x, 2, 1), edge(a, b, 1, 0), edge(c, u, 0, 1), edge(x, v, 0, 1)].sort();
+      assert.ok([expect(a, b), expect(b, a)].some(xs => xs.join() === bonds.join()), reaction);
+      assert.deepEqual(changes, [], reaction);
+    } else if (kind === 'proton') {
+      assert.deepEqual(bonds, [], reaction);
+      assert.deepEqual(changes, [[x, -1, -1], [a, 1, 1]].sort(), reaction);
+    } else {
+      assert.deepEqual(bonds, [edge(c, x, 1, 0), edge(c, a, 0, 1)].sort(), reaction);
+      assert.deepEqual(changes, [[x, -1, 0], [a, 1, 0]].sort(), reaction);
+    }
+  }
+  t.diagnostic('RDKit ' + rdkit + ' · ' + cases.length + ' synthetic cases, 19 substrates × 6 transformations × 5 spectator sets');
+  assert.equal(stereo.length, 750);
+  for (const { smiles, center } of stereo) {
+    const mol = toMol(smiles);
+    assert.equal(mol.atoms[center].el, 'C');
+    assert.equal(mol.atoms[center].h, 1);
+    assert.ok(!stereocenters(mol).chiralCandidates.includes(center), smiles);
+  }
+  t.diagnostic(stereo.length + ' symmetric CHF controls, 15 arm pairs × 50 traversals');
+  assert.equal(transfer.length, 576);
+  for (const { reaction, sites } of transfer) {
+    const c = reactionCenter(reaction);
+    assert.equal(c.status, 'complete', reaction);
+    const bonds = c.bonds.map(e => edge(...e.maps, e.before, e.after)).sort();
+    const changes = c.atoms.map(v => [v.map, v.after.h - v.before.h]).sort();
+    assert.ok(sites.some(([x, leaving, incoming]) =>
+      bonds.join() === [edge(x, leaving, 1, 0), edge(x, incoming, 0, 1)].sort().join() &&
+      changes.join() === [[leaving, 1], [incoming, -1]].sort().join()), reaction);
+    assert.ok(!c.mapping.truncated);
+  }
+  t.diagnostic(transfer.length + ' acyl transfer and cyclic ether opening controls');
+  assert.equal(rings.length, 168);
+  for (const { size, count, reaction } of rings) {
+    const c = reactionCenter(reaction, { explainMapping: true }), a = c.mapping.analysis;
+    assert.equal(c.matched, size * count, reaction);
+    assert.deepEqual([a.method, a.truncated, a.candidates.length], ['ring_projection', false, 2], reaction);
+    for (const candidate of a.candidates) {
+      assert.equal(candidate.cost.total, 34 * count);
+      assert.equal(candidate.atoms.length, 2 * count);
+      for (const kind of ['broken', 'formed']) assert.equal(candidate.bonds.filter(b => b.kind === kind).length, count);
+    }
+  }
+  t.diagnostic(rings.length + ' ring edits, 7 sizes × 3 lengths × 4 traversals × 2 directions');
+});
 
 test('感知结果与 RDKit 的差分：没登记的分歧一律失败', optional, () => {
   const run = spawnSync(rdkitPython(), ['-I', helper], {

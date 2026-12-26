@@ -28,22 +28,27 @@ function bfsAll(adj) {
 // 每条键所在的最小环（≤ 8 元），去重
 export function smallRings(mol, maxSize = 8) {
   const adj = adjacency(mol), rings = [], keys = new Set();
+  // Reuse BFS storage. A path of d edges closes a (d + 1)-membered ring.
+  const seen = new Uint32Array(adj.length), prev = new Int32Array(adj.length);
+  const depth = new Uint32Array(adj.length), q = new Uint32Array(adj.length);
+  let stamp = 0;
   for (const b of mol.bonds) {
     // 去掉这条键后 a → b 的最短路
-    const prev = new Map([[b.a, -1]]), q = [b.a];
+    if (adj[b.a].length < 2 || adj[b.b].length < 2) continue;
+    seen[b.a] = ++stamp; prev[b.a] = -1; depth[b.a] = 0; q[0] = b.a;
     let found = false;
-    for (let k = 0; k < q.length && !found; k++) {
+    for (let k = 0, end = 1; k < end && !found; k++) {
       const u = q[k];
+      if (depth[u] + 2 > maxSize) break;
       for (const v of adj[u]) {
-        if ((u === b.a && v === b.b) || prev.has(v)) continue;
-        prev.set(v, u); q.push(v);
+        if ((u === b.a && v === b.b) || seen[v] === stamp) continue;
+        seen[v] = stamp; prev[v] = u; depth[v] = depth[u] + 1; q[end++] = v;
         if (v === b.b) { found = true; break; }
       }
     }
     if (!found) continue;
     const path = [];
-    for (let x = b.b; x !== -1; x = prev.get(x)) path.push(x);
-    if (path.length > maxSize) continue;
+    for (let x = b.b; x !== -1; x = prev[x]) path.push(x);
     const key = [...path].sort((x, y) => x - y).join(',');
     if (!keys.has(key)) { keys.add(key); rings.push(path); }
   }
@@ -52,21 +57,34 @@ export function smallRings(mol, maxSize = 8) {
 
 const edgeKey = (a, b) => (a < b ? a + '-' + b : b + '-' + a);
 
-// 去掉这条键后两端还连通 → 环上的键
+// In a simple undirected molecular graph an edge is on a cycle iff it is
+// not a bridge. One iterative low-link traversal covers all components,
+// including long acyclic tails, without a separate search for each bond.
 function ringBondFlags(n, adj, bonds) {
-  return bonds.map(b => {
-    const seen = new Uint8Array(n), q = [b.a];
-    seen[b.a] = 1;
-    for (let k = 0; k < q.length; k++) {
-      const u = q[k];
-      for (const v of adj[u]) {
-        if (u === b.a && v === b.b) continue;
-        if (v === b.b) return true;
-        if (!seen[v]) { seen[v] = 1; q.push(v); }
+  const first = new Int32Array(n), low = new Int32Array(n);
+  const parent = new Int32Array(n).fill(-1), next = new Int32Array(n);
+  let clock = 0;
+  for (let root = 0; root < n; root++) {
+    if (first[root]) continue;
+    let u = root;
+    first[u] = low[u] = ++clock;
+    while (u !== -1) {
+      if (next[u] === adj[u].length) {
+        const p = parent[u];
+        if (p !== -1) low[p] = Math.min(low[p], low[u]);
+        u = p;
+        continue;
       }
+      const v = adj[u][next[u]++];
+      if (!first[v]) {
+        first[v] = low[v] = ++clock;
+        parent[v] = u;
+        u = v;
+      } else if (v !== parent[u]) low[u] = Math.min(low[u], first[v]);
     }
-    return false;
-  });
+  }
+  return bonds.map(({ a, b }) => parent[b] === a ? low[b] <= first[a] :
+    parent[a] !== b || low[a] <= first[b]);
 }
 
 // 最小环集（SSSR）：环原子数 = 环键数 − 环原子数 + 连通分量数 个线性无关的最短环，每个环按环上顺序给出原子下标
@@ -77,28 +95,50 @@ export function sssr(mol) {
   if (!E.length) return [];
   const radj = Array.from({ length: n }, () => []), eid = new Map();
   E.forEach((b, k) => { radj[b.a].push(b.b); radj[b.b].push(b.a); eid.set(edgeKey(b.a, b.b), BigInt(k)); });
-  const ringAtoms = [...new Set(E.flatMap(b => [b.a, b.b]))].sort((x, y) => x - y);
-  let comps = 0;
-  const seen = new Uint8Array(n);
-  for (const s of ringAtoms) {
-    if (seen[s]) continue;
+  const systems = new Array(n);
+  let comps = 0, ringAtoms = 0;
+  for (let s = 0; s < n; s++) {
+    if (!radj[s].length || systems[s]) continue;
     comps++;
-    const st = [s]; seen[s] = 1;
-    while (st.length) { const u = st.pop(); for (const v of radj[u]) if (!seen[v]) { seen[v] = 1; st.push(v); } }
+    const sys = { root: s, edges: [], simple: true }, st = [s];
+    systems[s] = sys;
+    while (st.length) {
+      const u = st.pop();
+      ringAtoms++;
+      if (radj[u].length !== 2) sys.simple = false;
+      for (const v of radj[u]) if (!systems[v]) { systems[v] = sys; st.push(v); }
+    }
   }
-  const mu = E.length - ringAtoms.length + comps;
+  for (const b of E) systems[b.a].edges.push(b);
+  const mu = E.length - ringAtoms + comps;
   // Horton 候选：从每个环原子 v 的最短路树出发，任取一条非树边 (x, y)，P(v→x) + xy + P(y→v) 是简单环就收下
   const cand = new Map();
-  for (const v of ringAtoms) {
+  const branch = new Int32Array(n);
+  for (let v = 0; v < n; v++) {
+    const sys = systems[v];
+    // After bridges are removed, a connected 2-regular component has
+    // just one cycle. Keep the first BFS for the original orientation.
+    if (!sys || (sys.simple && sys.root !== v)) continue;
     const par = new Map([[v, -1]]), q = [v];
-    for (let k = 0; k < q.length; k++) { const u = q[k]; for (const w of radj[u]) if (!par.has(w)) { par.set(w, u); q.push(w); } }
+    for (let k = 0; k < q.length; k++) {
+      const u = q[k];
+      for (const w of radj[u]) if (!par.has(w)) {
+        par.set(w, u); q.push(w);
+        branch[w] = u === v ? w : branch[u];
+      }
+    }
     const pathTo = x => { const p = []; for (let y = x; y !== -1; y = par.get(y)) p.push(y); return p.reverse(); };
-    for (const b of E) {
+    for (const b of sys.edges) {
       const x = b.a, y = b.b;
-      if (!par.has(x) || !par.has(y) || par.get(x) === y || par.get(y) === x) continue;
-      const px = pathTo(x), py = pathTo(y), sx = new Set(px.slice(1));
-      if (py.slice(1).some(z => sx.has(z))) continue;
+      if (par.get(x) === y || par.get(y) === x) continue;
+      // Tree paths meet only at v iff their first children differ.
+      if (branch[x] === branch[y]) continue;
+      const px = pathTo(x), py = pathTo(y);
       const cyc = [...px, ...py.slice(1).reverse()];
+      if (sys.simple) {
+        cand.set(sys, { cyc, mask: null, sorted: [...cyc].sort((a, b) => a - b) });
+        break;
+      }
       let mask = 0n;
       for (let k = 0; k < cyc.length; k++) mask |= 1n << eid.get(edgeKey(cyc[k], cyc[(k + 1) % cyc.length]));
       const key = mask.toString(36);
@@ -110,6 +150,7 @@ export function sssr(mol) {
   const basis = new Map(), out = [];
   for (const c of list) {
     if (out.length >= mu) break;
+    if (c.mask === null) { out.push(c.cyc); continue; }
     let v = c.mask;
     while (v) {
       const p = v.toString(2).length - 1, bv = basis.get(p);
@@ -130,10 +171,12 @@ function ringSystems(rings) {
   return [...groups.values()].map(rs => ({ rings: rs, atoms: [...new Set(rs.flat())].sort((x, y) => x - y) }));
 }
 
-function isLinearCenter(mol, i, adj) {
-  if (adj[i].length !== 2) return false;
-  const orders = mol.bonds.filter(b => b.a === i || b.b === i).map(b => b.order);
-  return orders.includes(3) || (orders.length === 2 && orders[0] === 2 && orders[1] === 2);
+function linearCenters(bonds, adj) {
+  const pi = new Uint16Array(adj.length);
+  for (const { a, b, order } of bonds) if (order === 2 || order === 3) {
+    pi[a] += order - 1; pi[b] += order - 1;
+  }
+  return adj.map((ns, i) => ns.length === 2 && pi[i] >= 2);
 }
 
 // ───────── 几何小工具（坐标是 {x, y}） ─────────
@@ -694,7 +737,7 @@ function layoutComponent(mol) {
   systems.forEach((s, k) => s.atoms.forEach(a => { sysOf[a] = k; }));
   const ringsOf = Array.from({ length: n }, () => []);
   rings.forEach(r => r.forEach(a => ringsOf[a].push(r)));
-  const lin = Array.from({ length: n }, (_, i) => isLinearCenter(mol, i, adj));
+  const lin = linearCenters(bonds, adj);
   // 分子越大，拼装、去拥挤本身越费时，留给环系候选的工作量按 (40 / n)² 缩小
   const share = Math.min(1, (40 / n) ** 2);
   const ctx = { deg: adj.map(l => l.length), plain: mol.atoms.map(a => a.el === 'C' && !a.isotope), work: { left: WORK * share }, stress: { left: STRESS_WORK * share } };
@@ -791,7 +834,8 @@ function layoutComponent(mol) {
   };
   // 先用每个环系最好的模板；整体仍拥挤时，逐个环系换用备选模板（桥环的取代基可能换个外框就有地方放）。
   // 每次重新拼装都是 O(n²) 起步，原子多时限制重拼的次数（按原子数定，结果确定）
-  let choice = systems.map(() => 0), P = assemble(choice), best = total(P, choice);
+  let choice = systems.map(() => 0), P = assemble(choice);
+  let best = systems.some(s => s.cands.length > 1) ? total(P, choice) : 0;
   let tries = n <= 40 ? 64 : n <= 80 ? 12 : 4;
   if (best >= 1) {
     systems.forEach((s, k) => {
@@ -873,6 +917,7 @@ function crossings(P, bonds) {
 function clashPairs(P, bonded, n, lim) {
   const out = [];
   for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    if (Math.abs(P[i].x - P[j].x) >= lim || Math.abs(P[i].y - P[j].y) >= lim) continue;
     if (bonded.has(i * n + j)) continue;
     const d = gdist(P[i], P[j]);
     if (d < lim) out.push([i, j, d]);
@@ -882,11 +927,11 @@ function clashPairs(P, bonded, n, lim) {
 
 function resolveClashes(P, adj, bonds, sysOf, n, lin) {
   const bonded = new Set(bonds.map(b => Math.min(b.a, b.b) * n + Math.max(b.a, b.b)));
-  const flags = ringBondFlags(n, adj, bonds);
-  const acyclic = new Set(bonds.filter((b, k) => !flags[k]).map(b => Math.min(b.a, b.b) * n + Math.max(b.a, b.b)));
   const bad = () => clashPairs(P, bonded, n, 0.8).length > 0 || crossings(P, bonds) > 0;
   if (!bad()) return;
   // 1) 绕非环键翻转
+  const flags = ringBondFlags(n, adj, bonds);
+  const acyclic = new Set(bonds.filter((b, k) => !flags[k]).map(b => Math.min(b.a, b.b) * n + Math.max(b.a, b.b)));
   const side = (a, b) => { const seen = new Uint8Array(n); seen[a] = 1; seen[b] = 1; const q = [b]; for (let k = 0; k < q.length; k++) for (const v of adj[q[k]]) if (!seen[v]) { seen[v] = 1; q.push(v); } return q; };
   const path = (s, t) => { const par = new Array(n).fill(-2); par[s] = -1; const q = [s]; for (let k = 0; k < q.length && par[t] === -2; k++) for (const v of adj[q[k]]) if (par[v] === -2) { par[v] = q[k]; q.push(v); } const p = []; for (let x = t; x >= 0; x = par[x]) p.push(x); return p; };
   let cur = clashScore(P, bonds, bonded, n);

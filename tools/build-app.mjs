@@ -19,7 +19,7 @@ const lf = s => s.replace(/^﻿/, '').replace(/\r\n?/g, '\n');
 const read = p => lf(fs.readFileSync(path.join(root, p), 'utf8'));
 
 // ── 引擎打包：每个 core 模块包成一个函数作用域，import 换成从注册表取，export 收集成返回值 ──
-export const CORE_ORDER = ['elements', 'smiles', 'map-equivalence', 'mapping', 'chem', 'layout', 'svg', 'descriptors', 'reaction', 'mechanism', 'page', 'cdxml', 'molfile', 'balance'];
+export const CORE_ORDER = ['elements', 'smiles', 'map-equivalence', 'ring-mapping', 'mapping', 'chem', 'layout', 'svg', 'descriptors', 'reaction', 'mechanism', 'page', 'cdxml', 'molfile', 'balance'];
 export function bundleCore(order = CORE_ORDER) {
   const parts = order.map(name => {
     let src = read(`core/${name}.js`);
@@ -186,11 +186,11 @@ export async function buildAppHTML({ kit = false, schemes = {} } = {}) {
   const favicon = 'data:image/svg+xml,' + encodeURIComponent(read('docs/assets/logo.svg').replace(/\n\s*/g, ' '));
   let n = 0;
   let html = read('app/template.html')
-    .replace('/*__CSS__*/', () => [read('app/app.css'), read('app/glass.css'), read('practice/trainer.css')].join('\n')
+    .replace('/*__CSS__*/', () => [read('app/app.css'), read('app/glass.css'), read('app/mapping-inspector.css'), read('practice/trainer.css')].join('\n')
       .replace(/__ART_(surface|ethanol)__/g, (_, file) => 'data:image/svg+xml;base64,' + Buffer.from(read('app/' + file + '.svg')).toString('base64')))
     .replace('__DATA__', () => scriptJSON(data))
     .replace('/*__LIB__*/', () => bundleCore().replace(/<\/script/gi, '<\\/script'))
-    .replace('/*__APP__*/', () => [practiceScript(), ...['i18n', 'online', 'editor', 'app'].map(f => read(`app/${f}.js`))].join('\n').replace(/<\/script/gi, '<\\/script'))
+    .replace('/*__APP__*/', () => [practiceScript(), ...['i18n', 'online', 'editor', 'mapping-inspector', 'app'].map(f => read(`app/${f}.js`))].join('\n').replace(/<\/script/gi, '<\\/script'))
     .replace('__FAVICON__', () => favicon)
     .replace(/__LOGO__/g, () => logo(++n))
     .replace(/__VERSION__/g, version)

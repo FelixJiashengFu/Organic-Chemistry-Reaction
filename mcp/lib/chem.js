@@ -1,8 +1,8 @@
 // 价键与电子记账：逐原子算非键电子、孤对、单电子、价层电子数；分子式（含同位素标记）、分子量、不饱和度、电子总数；
 // 反应两侧的元素 / 同位素标记 / 电荷 / 电子守恒与原子映射号守恒。
 import { ELEMENTS, valenceElectrons, standardValence, isotopeMass } from './elements.js';
-import { toMol, components, subMol, ChemError } from './smiles.js';
-import { inferAtomMapping, mappingInfo } from './mapping.js';
+import { toMol, components, ChemError } from './smiles.js';
+import { inferAtomMapping, mappingInfo, MAP_ATOM_LIMIT } from './mapping.js';
 
 export function neighbors(mol, i) {
   const out = [];
@@ -11,6 +11,16 @@ export function neighbors(mol, i) {
     else if (b.b === i) out.push({ j: b.a, order: b.order, bond: b });
   }
   return out;
+}
+
+export function neighborTable(mol) {
+  const table = mol.atoms.map(() => []);
+  for (const bond of mol.bonds) {
+    const { a, b, order } = bond;
+    table[a].push({ j: b, order, bond });
+    table[b].push({ j: a, order, bond });
+  }
+  return table;
 }
 
 // 价层上限（价层电子数 = 2 × 键级和 + 非键电子）与最大配位数（相连原子数，含氢），按周期：
@@ -32,11 +42,12 @@ const METALS = {
 };
 // 金属与 L 型碳配体之间画成的双键：羰基 / 异腈 M=C=X，以及带 N、O、S 的 Fischer 型或 N-杂环卡宾。
 // 写成 [M−]–C≡[O+] 才是配体给电子的原样；画成 M=C 时两个电子算在键里，数 d 电子要把它们还给金属。
-function donorCarbons(mol, i) {
+function donorCarbons(mol, i, table) {
+  const adjacent = k => table ? table[k] : neighbors(mol, k);
   let n = 0;
-  for (const { j, order } of neighbors(mol, i)) {
+  for (const { j, order } of adjacent(i)) {
     if (order !== 2 || mol.atoms[j].el !== 'C') continue;
-    if (neighbors(mol, j).some(x => x.j !== i && (x.order === 2 || ['N', 'O', 'S'].includes(mol.atoms[x.j].el)))) n++;
+    if (adjacent(j).some(x => x.j !== i && (x.order === 2 || ['N', 'O', 'S'].includes(mol.atoms[x.j].el)))) n++;
   }
   return n;
 }
@@ -48,13 +59,31 @@ function donorCarbons(mol, i) {
 // 过渡金属没有八隅体可查，另给：group（族数）、dElectrons（还留在金属上的价层电子 = 族数 − 形式电荷 − 键级和，L 型碳配体的 M=C 已还原）、
 // maxOxidation（已知最高氧化态）。镧系、锕系没有这三项（null）。
 export function atomElectrons(mol, i) {
+  let order = 0, degree = 0;
+  for (const b of mol.bonds) if (b.a === i || b.b === i) { order += b.order; degree++; }
+  return electronState(mol, i, order, degree);
+}
+
+// No cache on mutable molecule objects. Sum both ends of each bond once
+// when checking an entire molecule, rather than rescanning it per atom.
+export function electronTable(mol, table) {
+  if (!table && mol.atoms.some(a => METALS[a.el])) table = neighborTable(mol);
+  if (table) return table.map((ns, i) =>
+    electronState(mol, i, ns.reduce((s, b) => s + b.order, 0), ns.length, table));
+  const order = new Float64Array(mol.atoms.length), degree = new Uint32Array(mol.atoms.length);
+  for (const b of mol.bonds) {
+    order[b.a] += b.order; order[b.b] += b.order;
+    degree[b.a]++; degree[b.b]++;
+  }
+  return mol.atoms.map((_, i) => electronState(mol, i, order[i], degree[i]));
+}
+
+function electronState(mol, i, order, degree, table) {
   const a = mol.atoms[i], e = ELEMENTS[a.el], ve = valenceElectrons(a.el);
-  const nbs = neighbors(mol, i);
-  const bo = nbs.reduce((t, n) => t + n.order, 0) + (a.h || 0);
-  const coordination = nbs.length + (a.h || 0);
+  const bo = order + (a.h || 0), coordination = degree + (a.h || 0);
   if (ve == null) {
     const [group = null, maxOxidation = null] = METALS[a.el] || [];
-    return { el: a.el, metal: true, bondOrder: bo, charge: a.charge, coordination, group, maxOxidation, dElectrons: group == null ? null : group - a.charge - bo + 2 * donorCarbons(mol, i) };
+    return { el: a.el, metal: true, bondOrder: bo, charge: a.charge, coordination, group, maxOxidation, dElectrons: group == null ? null : group - a.charge - bo + 2 * donorCarbons(mol, i, table) };
   }
   const nb = ve - a.charge - bo; // 非键电子
   const total = 2 * bo + nb;
@@ -70,6 +99,26 @@ export function atomElectrons(mol, i) {
   };
 }
 
+// Suggestion and verification must see the same mapped bonds. Keep the
+// atom and bond iteration order, including duplicate map IDs for callers
+// to diagnose, and count double bonds even to an unnumbered neighbor.
+export function mappedAtomRows(mol) {
+  if (!mol.atoms.some(a => a.map != null)) return [];
+  const table = neighborTable(mol), states = electronTable(mol, table), rows = [];
+  mol.atoms.forEach((a, i) => {
+    if (a.map == null) return;
+    const bonds = new Map();
+    let doubles = 0;
+    for (const { j, order } of table[i]) {
+      const other = mol.atoms[j].map;
+      if (other != null) bonds.set(other, order);
+      if (order === 2) doubles++;
+    }
+    rows.push({ a, e: states[i], bonds, doubles });
+  });
+  return rows;
+}
+
 // 卡宾 / 氮宾 / 硅宾一类：C、N、O 或 Si、Ge，价层不满 8 个电子，却还有成对的非键电子（二价 Sn、Pb 是稳定氧化态，不算）
 export const isCarbenoid = (a, e) => ['C', 'N', 'O', 'Si', 'Ge'].includes(a.el) && e.lonePairs > 0 && e.shellElectrons < 8;
 
@@ -82,10 +131,9 @@ const ATOM_NAME = (mol, i) => {
 // warning = 需要确认（未声明的自由基、与电子账不符的 radical 声明、没收录精确质量的同位素、成键用掉的电子比金属有的还多）；
 // info = 说明（缺电子中心、按单线态计的卡宾 / 氮宾）
 export function checkAtoms(mol) {
-  const issues = [], atoms = [];
+  const issues = [], atoms = electronTable(mol);
   mol.atoms.forEach((a, i) => {
-    const r = atomElectrons(mol, i);
-    atoms.push(r);
+    const r = atoms[i];
     const name = ATOM_NAME(mol, i);
     if (a.isotope != null && isotopeMass(a.el, a.isotope) == null) issues.push({ level: 'warning', atom: i, msg: `${name}：没有收录同位素 ${a.isotope}${a.el} 的精确质量，分子量按质量数 ${a.isotope} 近似` });
     if (r.metal) {
@@ -165,10 +213,8 @@ const round = (v, d) => Math.round(v * 10 ** d) / 10 ** d;
 //     找不到孤对的空轨道不计：CH₃⁺、叔丁基正离子为 0，草鎓离子 C₇H₇⁺ 为 4。
 //   有扩展价层的高价物种可以是负数（PF₆⁻、SF₆ 为 −2），奇电子物种是半整数。
 function componentUnsaturation(mol, idxs, info) {
-  const set = new Set(idxs);
-  let nBonds = 0, pi = 0;
-  for (const b of mol.bonds) if (set.has(b.a) && set.has(b.b)) { nBonds++; pi += b.order - 1; }
-  const out = { rings: nBonds - idxs.length + 1, pi, expanded: 0, lowValence: 0, odd: 0, approx: false };
+  const pi = mol.bonds.reduce((s, b) => s + b.order - 1, 0);
+  const out = { rings: mol.bonds.length - idxs.length + 1, pi, expanded: 0, lowValence: 0, odd: 0, approx: false };
   let corr = 0;
   for (const i of idxs) {
     const a = mol.atoms[i], r = info[i], v = standardValence(a.el);
@@ -200,8 +246,11 @@ function componentUnsaturation(mol, idxs, info) {
 // CH₃⁺、草鎓离子找不到孤对。中性的缺电子中心（BF₃、AlCl₃、卡宾）不补：它们按标准化合价已经计过，
 // 再从孤对拉一根 π 键只会造出 F⁺=B⁻ 这类多一对形式电荷的写法。只读分子，不改动它。
 function lonePairResonance(mol, idxs, info) {
+  if (!idxs.some(i => mol.atoms[i].charge > 0 && info[i].shellElectrons <= 6 && !info[i].unpaired)) {
+    return { filled: 0, vacant: 0 };
+  }
   const adj = new Map(idxs.map(i => [i, []])), order = new Map();
-  for (const b of mol.bonds) if (adj.has(b.a) && adj.has(b.b)) { adj.get(b.a).push([b.b, b]); adj.get(b.b).push([b.a, b]); order.set(b, b.order); }
+  for (const b of mol.bonds) { adj.get(b.a).push([b.b, b]); adj.get(b.b).push([b.a, b]); order.set(b, b.order); }
   const q = new Map(), lp = new Map(), shell = new Map();
   for (const i of idxs) { q.set(i, mol.atoms[i].charge); lp.set(i, info[i].metal ? 0 : info[i].lonePairs); shell.set(i, info[i].shellElectrons); }
   const pBlock = i => { const e = ELEMENTS[mol.atoms[i].el]; return e.period >= 2 && e.group >= 13; };
@@ -237,6 +286,27 @@ function lonePairResonance(mol, idxs, info) {
   return { filled, vacant: left };
 }
 
+// Shared by detailed reports and conservation checks. A reaction only
+// needs identities, charge, electrons and valence, not a mass/DBE report
+// for every component on both the initial and the mapped replay pass.
+function moleculeLedger(input) {
+  const mol = input && input.atoms && input.bonds && input.atoms[0] && 'idx' in input.atoms[0] ? input : toMol(input);
+  const el = elementCounts(mol), iso = isotopeCounts(mol);
+  const charge = mol.atoms.reduce((t, a) => t + a.charge, 0);
+  let Z = 0;
+  for (const k in el) Z += ELEMENTS[k].Z * el[k];
+  const { atoms, issues } = checkAtoms(mol);
+  return { mol, el, iso, charge, electrons: Z - charge, atoms, issues };
+}
+
+function reportAtom(a, i, state) {
+  return {
+    index: i, el: a.el, map: a.map, charge: a.charge, h: a.h, ...(a.isotope != null ? { isotope: a.isotope } : {}),
+    lonePairs: state.lonePairs, unpaired: state.unpaired, shellElectrons: state.shellElectrons,
+    ...(state.dElectrons != null ? { dElectrons: state.dElectrons } : {}),
+  };
+}
+
 // 整个分子（或混合物）的分析。主要字段：
 //   formula        Hill 式；同位素标记的原子写成 [13C]、[2H]（见 hill），如 [13C]H4、C[2H]Cl3
 //   elementalFormula / elements  不区分同位素的元素组成（C[2H]Cl3 → CHCl3）；isotopes：标记原子计数 { '2H': 1 }
@@ -245,26 +315,31 @@ function lonePairResonance(mol, idxs, info) {
 //                  ringsPlusPi = 图上直接数的环 + π 键（随共振式变）；species[k].unsaturation 是各组分自己的 Ω
 //   notes          用到上述约定时的文字说明
 export function analyze(input) {
-  const mol = input && input.atoms && input.bonds && input.atoms[0] && 'idx' in input.atoms[0] ? input : toMol(input);
+  const { mol, el, iso, charge, electrons, atoms, issues } = moleculeLedger(input);
   const comps = components(mol);
-  const el = elementCounts(mol), iso = isotopeCounts(mol);
-  const charge = mol.atoms.reduce((t, a) => t + a.charge, 0);
-  let mass = 0, mono = 0, Z = 0;
-  for (const k in el) { mass += ELEMENTS[k].mass * el[k]; mono += ELEMENTS[k].mono * el[k]; Z += ELEMENTS[k].Z * el[k]; }
+  let mass = 0, mono = 0;
+  for (const k in el) { mass += ELEMENTS[k].mass * el[k]; mono += ELEMENTS[k].mono * el[k]; }
   // 同位素标记的原子：把天然丰度的平均原子量 / 最丰同位素质量换成该同位素的精确质量（没收录的按质量数近似，checkAtoms 会给 warning）
   for (const a of mol.atoms) if (a.isotope != null) {
     const m = isotopeMass(a.el, a.isotope) ?? a.isotope;
     mass += m - ELEMENTS[a.el].mass; mono += m - ELEMENTS[a.el].mono;
   }
-  const electrons = Z - charge;
-  const { atoms, issues } = checkAtoms(mol);
   // 图上的环数与 π 键数（随共振式变化，只作参考）
   const rings = mol.bonds.length - mol.atoms.length + comps.length;
   const pi = mol.bonds.reduce((t, b) => t + (b.order - 1), 0);
   const radicals = atoms.map((r, i) => (r.unpaired ? i : -1)).filter(i => i >= 0);
-  const omegas = comps.map(c => componentUnsaturation(mol, c, atoms));
+  // Partition once, keeping original indices and bond order for resonance.
+  let bondLists;
+  if (comps.length > 1) {
+    const owner = new Uint32Array(mol.atoms.length);
+    bondLists = comps.map((c, k) => { for (const i of c) owner[i] = k; return []; });
+    for (const b of mol.bonds) bondLists[owner[b.a]].push(b);
+  }
+  const omegas = comps.map((c, k) => componentUnsaturation(
+    bondLists ? { atoms: mol.atoms, bonds: bondLists[k] } : mol, c, atoms));
   const species = comps.map((c, k) => {
-    const m = subMol(mol, c), e = elementCounts(m), q = m.atoms.reduce((t, a) => t + a.charge, 0), f = hill(e, isotopeCounts(m));
+    const m = { atoms: c.map(i => mol.atoms[i]) };
+    const q = m.atoms.reduce((t, a) => t + a.charge, 0), f = hill(elementCounts(m), isotopeCounts(m));
     return { formula: f, charge: q, display: withCharge(f, q), atoms: c.length, unsaturation: omegas[k].value };
   });
   const unsaturation = omegas.reduce((t, o) => t + o.value, 0);
@@ -302,11 +377,7 @@ export function analyze(input) {
     ok: !issues.some(x => x.level === 'error'),
     issues,
     notes,
-    atoms: mol.atoms.map((a, i) => ({
-      index: i, el: a.el, map: a.map, charge: a.charge, h: a.h, ...(a.isotope != null ? { isotope: a.isotope } : {}),
-      lonePairs: atoms[i].lonePairs, unpaired: atoms[i].unpaired, shellElectrons: atoms[i].shellElectrons,
-      ...(atoms[i].dElectrons != null ? { dElectrons: atoms[i].dElectrons } : {}),
-    })),
+    atoms: mol.atoms.map((a, i) => reportAtom(a, i, atoms[i])),
   };
 }
 
@@ -321,16 +392,18 @@ const sumEl = list => {
   const el = {}, iso = {}, maps = new Map();
   let q = 0, e = 0, valid = true, states;
   for (const m of list) {
-    const a = analyze(m);
+    const a = moleculeLedger(m);
     if (list.length === 1) states = a.atoms;
-    for (const k in a.elements) el[k] = (el[k] || 0) + a.elements[k];
-    for (const k in a.isotopes) iso[k] = (iso[k] || 0) + a.isotopes[k];
+    for (const k in a.el) el[k] = (el[k] || 0) + a.el[k];
+    for (const k in a.iso) iso[k] = (iso[k] || 0) + a.iso[k];
     q += a.charge; e += a.electrons;
-    valid &&= a.ok;
-    for (const atom of a.atoms) if (atom.map != null) {
+    valid &&= !a.issues.some(x => x.level === 'error');
+    for (let i = 0; i < a.mol.atoms.length; i++) {
+      const atom = a.mol.atoms[i];
       const n = atom.map;
+      if (n == null) continue;
       if (maps.has(n)) maps.get(n).dup = true;
-      else maps.set(n, { ...atom, label: (atom.isotope ?? '') + atom.el });
+      else maps.set(n, { ...reportAtom(atom, i, a.atoms[i]), label: (atom.isotope ?? '') + atom.el });
     }
   }
   return { el, iso, q, e, valid, maps, states };
@@ -396,7 +469,7 @@ function mappedChanges(left, right, L, R, balanced) {
   if (!L.valid || !R.valid) return result('invalid', 'invalid_valence');
   if (!common.length) return result('unmapped', a.size || b.size ? 'no_shared_maps' : 'no_maps');
 
-  const active = new Set(), edges = new Map();
+  const edges = new Map();
   for (const [mol, side] of [[left, 'before'], [right, 'after']]) {
     for (const edge of mol.bonds) {
       const x = mol.atoms[edge.a].map, y = mol.atoms[edge.b].map;
@@ -409,6 +482,50 @@ function mappedChanges(left, right, L, R, balanced) {
     }
   }
   const changes = [...edges.values()].filter(x => x.before !== x.after);
+  finishCenter(center, changes, a, b, common);
+  if (!balanced) return result('partial', 'not_conserved');
+  if (common.length !== left.atoms.length || common.length !== right.atoms.length) return result('partial', 'incomplete_mapping');
+  return result('complete', 'mapped');
+}
+
+// The inferred assignment is a dense permutation in input order. Reuse
+// the validated states and adjacency tables instead of parsing and checking
+// thousands of newly bracketed tokens once for every tied solution.
+// Lowercase aromatic blocks take the original replay path: map numbers can
+// affect Kekulé placement there, even when no graph edges were edited.
+function inferredChanges(left, right, L, R, graph, permutation) {
+  const n = permutation.length, inverse = new Int16Array(n).fill(-1), changes = [], common = [];
+  for (let i = 0; i < n; i++) {
+    const j = permutation[i];
+    if (inverse[j] !== -1 || graph.left.labels[i] !== graph.right.labels[j]) return { status: 'invalid' };
+    inverse[j] = i;
+    const x = left.atoms[i], y = right.atoms[j], a = L.states[i], b = R.states[j];
+    if (x.charge !== y.charge || x.h !== y.h || a.unpaired !== b.unpaired || a.lonePairs !== b.lonePairs) {
+      common.push(i + 1);
+    }
+  }
+  const pair = (x, y) => x < y ? [x + 1, y + 1] : [y + 1, x + 1];
+  for (const { a, b, order } of left.bonds) {
+    const after = graph.right.edges[permutation[a]][permutation[b]];
+    if (order !== after) changes.push({ maps: pair(a, b), before: order, after });
+  }
+  for (const { a, b, order } of right.bonds) {
+    const x = inverse[a], y = inverse[b];
+    if (!graph.left.edges[x][y]) changes.push({ maps: pair(x, y), before: 0, after: order });
+  }
+  const center = { status: 'complete', reason: 'mapped', matched: n, maps: [], missingLeft: [], missingRight: [],
+    bonds: [], atoms: [], ignoredKekuleBonds: 0 };
+  const a = { get: map => reportAtom(left.atoms[map - 1], map - 1, L.states[map - 1]) };
+  const b = { get: map => {
+    const j = permutation[map - 1];
+    return reportAtom(right.atoms[j], j, R.states[j]);
+  } };
+  finishCenter(center, changes, a, b, common);
+  return center;
+}
+
+function finishCenter(center, changes, a, b, common) {
+  const active = new Set();
   const equivalent = kekuleShifts(changes, a, b);
   center.ignoredKekuleBonds = equivalent.size;
   for (const edge of changes) {
@@ -431,10 +548,7 @@ function mappedChanges(left, right, L, R, balanced) {
       active.add(map);
     }
   }
-  center.maps = [...active].sort(numeric);
-  if (!balanced) return result('partial', 'not_conserved');
-  if (common.length !== left.atoms.length || common.length !== right.atoms.length) return result('partial', 'incomplete_mapping');
-  return result('complete', 'mapped');
+  center.maps = [...active].sort((x, y) => x - y);
 }
 
 // Ignore only a closed alternating 1↔2 cycle. A path (e.g. de-aromatization)
@@ -468,12 +582,93 @@ function kekuleShifts(changes, left, right) {
   return ignored;
 }
 
-export function checkReaction(rxn, { autoMap = true } = {}) {
+// Compare only the returned representatives. Sharing a changed atom is
+// weaker than agreeing on its new state or the bond incident to it.
+function explainAssignments(left, right, centers, details, truncated) {
+  const sites = centers.map(c => new Set(c.maps));
+  const union = [...new Set(centers.flatMap(c => c.maps))].sort((a, b) => a - b);
+  const commonMaps = [], variableMaps = [];
+  for (const id of union) (sites.every(s => s.has(id)) ? commonMaps : variableMaps).push(id);
+  function shared(key) {
+    const rest = centers.slice(1).map(c => new Set(c[key].map(change => JSON.stringify(change))));
+    return centers[0][key].filter(change => {
+      const signature = JSON.stringify(change);
+      return rest.every(s => s.has(signature));
+    });
+  }
+  // Components need not coincide with dot-separated text (a ring digit
+  // may span a dot). All product indices below are zero-based.
+  const owner = [], position = [];
+  const parts = components(right);
+  parts.forEach((ids, part) => ids.forEach((id, k) => {
+    owner[id] = part; position[id] = k;
+  }));
+  const products = parts.map(part => {
+    const m = { atoms: part.map(i => right.atoms[i]) };
+    return withCharge(hill(elementCounts(m), isotopeCounts(m)), m.atoms.reduce((q, atom) => q + atom.charge, 0));
+  });
+  const labels = new Set(left.atoms.filter(a => a.isotope != null).map(a => a.isotope + a.el));
+  const destinations = left.atoms.map((a, i) => {
+    const indices = details.solutions.map(p => p[i]);
+    const tracer = a.isotope == null && tracerMasses[a.el]?.find(mass => !labels.has(mass + a.el));
+    return { map: i + 1, el: a.el, ...(a.isotope != null && { isotope: a.isotope }),
+      ...(tracer && { tracer }),
+      right: indices, components: indices.map(j => owner[j]), positions: indices.map(j => position[j]) };
+  });
+  const candidates = centers.map((c, i) => ({
+    cost: details.costs[i], maps: c.maps, bonds: c.bonds, atoms: c.atoms,
+  }));
+  return { method: details.method, truncated, candidates, commonMaps, variableMaps,
+    commonBonds: shared('bonds'), commonAtoms: shared('atoms'), products, destinations };
+}
+
+// Teaching labels for a counterfactual replay. Never replace existing labels
+// or recycle a mass number already used on that element in the reaction.
+const tracerMasses = { H: [2], C: [13], N: [15], O: [18, 17], S: [34, 33], Cl: [37], Br: [81] };
+
+/** Assume the chosen atom's destination in one returned candidate, label
+ * both endpoints, strip the maps, and run a fresh search. No experimental
+ * conclusion follows from a label that we have supplied ourselves. */
+export function isotopeProbe(mapping, map, index = 0) {
+  if (mapping?.source !== 'inferred' || !mapping.analysis) throw new ChemError('同位素模拟需要已解释的自动映射。');
+  const target = mapping.analysis.destinations[map - 1];
+  if (!Number.isSafeInteger(map) || target?.map !== map) throw new ChemError('probeMap 必须是已有的正整数映射号。');
+  if (!Number.isSafeInteger(index) || index < 0 || index > mapping.alternatives.length) {
+    throw new ChemError('probeIndex 应为已列出的方案下标，从 0 开始。');
+  }
+  const isotope = target.tracer;
+  if (!isotope || target.isotope != null) throw new ChemError('不能覆盖现有同位素，或该元素没有可用的独立示踪标记。');
+  const r = parseReaction(index ? mapping.alternatives[index - 1] : mapping.reaction);
+  const tag = side => {
+    let seen = 0;
+    const text = side.replace(/\[([^\]]+):(\d+)\]/g, (_, body, id) => {
+      if (+id !== map) return '[' + body + ']';
+      if (/^\d/.test(body)) throw new ChemError('不能覆盖现有同位素标记。');
+      seen++;
+      return '[' + isotope + body + ']';
+    });
+    if (seen !== 1) throw new ChemError('示踪原子在两侧都必须恰好出现一次。');
+    return text;
+  };
+  const reaction = tag(r.left) + '>' + r.agents + '>' + tag(r.right);
+  return { map, index, el: target.el, isotope, reaction, center: checkReaction(reaction).center };
+}
+
+export function checkReaction(rxn, { autoMap = true, explainMapping = false, probeMap, probeIndex } = {}) {
   if (typeof autoMap !== 'boolean') throw new ChemError('autoMap 应为布尔值');
+  if (typeof explainMapping !== 'boolean') throw new ChemError('explainMapping 应为布尔值');
+  if (probeIndex !== undefined && probeMap === undefined) throw new ChemError('probeIndex 需与 probeMap 一同使用。');
+  if (probeMap !== undefined && (!autoMap || !Number.isSafeInteger(probeMap) || probeMap < 1 || probeMap > MAP_ATOM_LIMIT)) {
+    throw new ChemError('probeMap 需要启用自动映射并给出 1 到 2048 的整数编号。');
+  }
+  if (probeIndex !== undefined && (!Number.isInteger(probeIndex) || probeIndex < 0 || probeIndex > 3)) {
+    throw new ChemError('probeIndex 需要给出 0 到 3 的整数下标。');
+  }
   const r = parseReaction(rxn);
   if (!/[^\s.]/.test(r.left + r.right)) throw new ChemError('反应两侧都是空的：>> 两边要写反应物与产物，如 "CC(=O)O.OCC>>CC(=O)OCC.O"');
   // 组分里可能有环闭合跨点号的情况极少，这里按整串解析后再拆
   const left = r.left ? toMol(r.left) : null, right = r.right ? toMol(r.right) : null;
+  const reactants = left ? components(left).length : 0, products = right ? components(right).length : 0;
   const L = sumEl(left ? [left] : []), R = sumEl(right ? [right] : []);
   const out = compareTotals(L, R);
   out.center = mappedChanges(left, right, L, R, out.balanced);
@@ -490,18 +685,32 @@ export function checkReaction(rxn, { autoMap = true } = {}) {
   } else if (!autoMap) mapping = mappingInfo('disabled');
   else if (!out.balanced || !left || !right) mapping = mappingInfo('unbalanced');
   else {
-    mapping = inferAtomMapping(left, right, r.agents, L.states, R.states);
+    const explain = explainMapping || probeMap !== undefined;
+    const details = { explain };
+    // Two disjoint rings require cycle rank >= 2 on at least one side.
+    const rank = Math.max(left.bonds.length + reactants, right.bonds.length + products) - left.atoms.length;
+    mapping = inferAtomMapping(left, right, r.agents, L.states, R.states, details, rank >= 2);
     if (mapping.reaction) {
-      // Reparse the materialized reaction through the normal verifier. This
-      // also makes replaying its SMILES reproduce the same aromatic placement.
-      const mapped = checkReaction(mapping.reaction, { autoMap: false });
-      if (mapped.center.status === 'complete') out.center = mapped.center;
-      else mapping = mappingInfo('invalid');
+      const replay = left.bonds.some(b => b.aromatic) || right.bonds.some(b => b.aromatic);
+      const centers = [];
+      for (let k = 0; k < (explain ? details.solutions.length : 1); k++) {
+        centers.push(replay
+          ? checkReaction(k ? mapping.alternatives[k - 1] : mapping.reaction, { autoMap: false }).center
+          : inferredChanges(left, right, L, R, details, details.solutions[k]));
+      }
+      if (centers.every(c => c.status === 'complete')) {
+        if (explain) mapping.analysis = explainAssignments(left, right, centers, details, mapping.truncated);
+        out.center = centers[0];
+      } else mapping = mappingInfo('invalid');
     }
   }
+  if (probeMap !== undefined) {
+    const probe = isotopeProbe(mapping, probeMap, probeIndex);
+    mapping.analysis.probe = probe;
+  }
   out.center.mapping = mapping;
-  out.reactants = left ? components(left).length : 0;
-  out.products = right ? components(right).length : 0;
+  out.reactants = reactants;
+  out.products = products;
   if (r.agents) out.agents = r.agents;
   return out;
 }
@@ -512,6 +721,6 @@ export function reactionCenter(rxn, options) {
 }
 
 /** Return a bounded structural assignment or the reason one was not made. */
-export function mapReaction(rxn) {
-  return reactionCenter(rxn).mapping;
+export function mapReaction(rxn, options) {
+  return reactionCenter(rxn, options).mapping;
 }

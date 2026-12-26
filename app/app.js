@@ -395,6 +395,8 @@
     [N('SN2 · 自动映射'), 'CCBr.[OH-]>>CCO.[Br-]'],
     [N('SN2 · 原子映射'), '[CH3:1][Br:2].[OH-:3]>>[CH3:1][OH:3].[Br-:2]'],
     [N('¹⁸O 示踪酯化'), 'CC(=O)[18OH].OCC>>CC(=O)OCC.[18OH2]'],
+    [N('多环缩环 · 结构示例'), 'C1CCCCC1'.repeat(3) + '>>' + 'C1CCCC1C'.repeat(3)],
+    [N('2048 原子 · 长链取代'), 'C'.repeat(2046) + 'Br.[OH-]>>' + 'C'.repeat(2046) + 'O.[Br-]'],
     [N('羟醛缩合'), 'CC=O.CC=O>>CC=CC=O.O'],
     ['Diels–Alder', 'C=CC=C.C=CC=O>>O=CC1CC=CCC1'],
     [N('烯烃 + HBr'), 'C=CC.Br>>CC(Br)C'],
@@ -454,6 +456,15 @@
   });
   // 切换候选只重算指定编号下的变化，保留最初推断的来源、提示和候选集。
   let rxView;
+  const inspectMapping = mappingInspector($('#r-out'), { esc, download, T, probe: L.isotopeProbe, source: $('#r-rx'),
+    refocus(map) {
+      const host = $('#r-figure');
+      if ((+host.dataset.focus || 0) === map) return;
+      host.dataset.focus = map;
+      host.innerHTML = reactionFigure(rxView.center, rxView.raw, map);
+      if (!map) revealReactionCenter();
+    },
+  });
   $('#r-out').addEventListener('change', e => {
     if (e.target.id !== 'r-choice') return;
     const n = +e.target.value, first = rxView.result.center;
@@ -461,9 +472,11 @@
     rxView.center = c;
     rxView.choice = n;
     $('#r-mapped').value = c.mapping.reaction;
+    $('#r-figure').dataset.focus = 0;
     $('#r-figure').innerHTML = reactionFigure(c, rxView.raw);
     revealReactionCenter();
     $('#r-changes').innerHTML = centerChanges(c);
+    inspectMapping(rxView.raw, first.mapping, n);
   });
   function centerPanel(c, m, choice) {
     if (c.status === 'unmapped') {
@@ -471,7 +484,7 @@
         provided: T('两侧没有可匹配的映射号。请给同一原子使用相同编号。'),
         unbalanced: T('反应式不守恒，已跳过自动映射。请先配平。'),
         atom_inventory: T('两侧单独列出的原子无法一一对应。请统一两侧氢原子的显式写法。'),
-        size_limit: T('自动映射每侧最多支持 256 个显式原子。请提供原子映射号。'),
+        size_limit: T('自动映射每侧最多支持 2048 个显式原子。请提供原子映射号。'),
         search_limit: T('达到搜索上限，未找到映射。请提供原子映射号。'),
       };
       return '<p class="rx-center tiny">' + (reasons[m.reason] || T('请提供原子映射号以比较反应中心。')) + '</p>';
@@ -494,6 +507,7 @@
     return '<section class="rx-center"><div class="rx-top"><h3>' + T('反应中心 · 净变化') + '</h3><span class="badge ' + (partial || m.ambiguous || m.truncated ? 'warn' : 'neutral') + '">' +
       source + ' · ' + T('匹配 {n} 个原子', { n: c.matched }) + '</span></div>' +
       (caution.length ? '<div class="rx-comparison">' + chooser + '<p class="rx-caution' + (m.ambiguous || m.truncated ? ' warn' : '') + '" id="r-caution">' + caution.join(' ') + '</p></div>' : '') + mapped +
+      (m.analysis ? '<div class="rx-inspector"></div>' : '') +
       '<div id="r-changes" aria-live="polite" aria-atomic="true">' + centerChanges(c) + '</div></section>';
   }
   function centerChanges(c) {
@@ -522,12 +536,17 @@
     notes.push(T('净变化不能证明反应机理或立体化学。'));
     return (rows.length ? '<ul>' + rows.join('') + '</ul>' : '') + '<p class="tiny">' + esc(notes.join(' ')) + '</p>';
   }
-  function reactionFigure(c, raw) {
+  function reactionFigure(c, raw, focusMap = 0) {
     try {
       const p = L.parseReaction(c.mapping.reaction || raw);
       const view = c.matched > 12 || raw.length > 96 ? 'rx-side wide' : 'rx-side';
-      const side = (s, label) => '<div class="' + view + '" role="group" aria-label="' + label + '">' + L.renderReactionSide(s, c) + '</div>';
-      if (p.left && p.right) return '<div class="eq">' + side(p.left, T('反应物')) + '<div class="arr">' + I.longArrow + '</div>' + side(p.right, T('产物')) + '</div>';
+      const targets = !!rxView.result.center.mapping.analysis;
+      const side = (s, label) => '<div class="' + view + '" role="group" aria-label="' + label + '">' +
+        L.renderReactionSide(s, c, { atomTargets: targets, localView: true, focusMap }) + '</div>';
+      if (!p.left || !p.right || (!c.matched && raw.length > 2000)) return '';
+      const l = side(p.left, T('反应物')), r = side(p.right, T('产物'));
+      const hint = l.includes('data-local-view=') || r.includes('data-local-view=') ? '<p class="rx-local">' + T('局部结构 · 省略号表示结构向外延伸，计算仍覆盖全部原子。') + '</p>' : '';
+      if (l && r) return hint + '<div class="eq">' + l + '<div class="arr">' + I.longArrow + '</div>' + r + '</div>';
     } catch { /* 保留可用的文字结果 */ }
     return '';
   }
@@ -549,7 +568,7 @@
     const raw = $('#r-rx').value.trim();
     try {
       if (keepChoice !== true || rxView?.raw !== raw) {
-        const result = L.checkReaction(raw);
+        const result = L.checkReaction(raw, { explainMapping: true });
         rxView = { raw, result, center: result.center, choice: 0 };
       }
       const { result: r, center, choice } = rxView;
@@ -560,6 +579,7 @@
         (r.issues.length ? '<ul class="issues" style="margin-top:14px">' + r.issues.map(x => '<li class="' + esc(x.level) + '">' + esc(x.msg) + '</li>').join('') + '</ul>' : '') +
         (r.balanced ? '' : balanceHint(raw)) + centerPanel(center, r.center.mapping, choice);
       revealReactionCenter();
+      inspectMapping(raw, r.center.mapping, choice);
       try { showModel(raw); } catch { /* Keep the balance visible for unsupported inputs. */ }
     } catch (e) { out.innerHTML = '<p class="err" style="color:var(--bad);margin:0">' + esc(errMsg(e)) + '</p>'; }
   }

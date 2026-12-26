@@ -1,5 +1,19 @@
 # Changelog · 更新说明
 
+## 2.10.0 · 2026-12-26
+
+- 离线自动映射支持每侧 2048 个显式原子，原上限为 256。长链图可按原子编号定位。分支搜索、环匹配和对称性检查使用显式栈，重复组分共享经过验证的配对信息。MCP 的 `check_reaction` 接受最多 65,536 个字符，便于回读带编号反应。
+- 同分方案优先保留碳骨架、烷基与 O/N/S 的连接。576 条酰基转移与环醚开环构造样例中，首选编辑吻合数由 482 提高到 576，188 条仍有不同的并列假设。另有 60 步内部教学参考，严格一致 57 步、允许对称换号后一致 60 步。
+- The offline mapper now supports 2,048 explicit atoms per side. New chain and ring searches certify minimum edit costs for eligible rearrangements. Local views on large structures follow a chosen map number while JSON exports retain every atom pair. [Benchmarks and limits · 测量与限制](docs/mapping-210.md)
+
+- 工作台和独立应用可以点选原子，查看它在不同映射方案中的产物位置。可模拟指定的同位素去向并导出 JSON。新功能同时支持 Python、CLI、批处理与 MCP。已有编号仍按原样保留。
+- 多环缩扩环增加有界的局部匹配和整体复核。覆盖 4 至 10 元环的 168 条构造样例中，完成映射的从 v2.9.0 的 0 条增至 168 条。未能确认最低代价时仍然返回 `search_limit`。
+- Follow an atom across alternatives, inspect edit costs and test a hypothetical isotope label. The new ring pass checks whether local minimum-cost paths can coexist in a single assignment. [Methods and limits · 方法和边界](docs/mapping-inspector.md)
+
+- 自动映射按已固定的键、跨越搜索边界的键和剩余键分别计算最低代价。在 256 碳的直链变单支链样例上，可在原搜索预算内返回经验证的并列候选。相同旁观分子的写法、方向和排列可以不同。
+- 分子描述符在一次调用内共享环、官能团和邻接信息。潜在立体中心的判断追踪远端支链和同位素，消除部分芳环和笼状结构的编号歧义。单环识别和弯箭头绘制减少了重复计算。
+- The mapper tracks unavoidable edits across the search frontier and checks interchangeable fragments before expanding them. Molecular perception now resolves distant substituents and isotope labels, with fewer repeated graph traversals. [Benchmarks and limits · 测试与限制](docs/engine-performance.md)
+
 ## 2.9.0 · 2026-12-26
 
 - 自动映射上限从每侧 64 个显式原子提高至 256 个。搜索同时使用两侧的原子环境和键数下界，必要时从产物侧重试。预算内无法确认最低代价时仍会明确跳过。

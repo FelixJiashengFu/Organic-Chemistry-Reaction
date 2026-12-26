@@ -66,6 +66,17 @@ test('每个操作的结果与引擎函数一致', () => {
   assert.equal(lines(run([], JSON.stringify({ op: 'classify', reaction: ESTER })).stdout)[0].result.label, 'esterification');
 });
 
+test('批量 check 解释只对请求行生效，选项类型错误时仍处理下一条反应', () => {
+  const reaction = 'CC(=O)O.CCO>>CC(=O)OCC.O';
+  const r = run([], [true, 'true', false].map(explainMapping =>
+    JSON.stringify({ op: 'check', reaction, options: { explainMapping } })).join('\n'));
+  assert.equal(r.status, 2);
+  const [yes, invalid, no] = lines(r.stdout);
+  assert.deepEqual(yes.result, plain(core.checkReaction(reaction, { explainMapping: true })));
+  assert.match(invalid.error.message, /explainMapping/);
+  assert.ok(!('analysis' in no.result.center.mapping));
+});
+
 test('批量 check 逐行控制自动映射，错误选项不影响下一行', () => {
   const reaction = 'CBr.[OH-]>>CO.[Br-]';
   const rows = [{}, { autoMap: false }, { autoMap: 'false' }, { autoMap: null }, { autoMap: true }];

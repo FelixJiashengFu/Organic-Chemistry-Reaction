@@ -2212,41 +2212,47 @@ function tutte(atoms, adjL, outer) {
 // ctx.deg[a]：原子 a 的总连接数；ctx.plain[a]：骨架式里不写元素符号的碳（键角拉直了就“消失”）
 function systemScore(pos, atoms, bonds, rings, ctx = null) {
   let s = 0;
-  const pts = atoms.map(a => pos.get(a)), bonded = new Set(bonds.map(b => edgeKey(b.a, b.b)));
-  for (const b of bonds) {
-    const d = gdist(pos.get(b.a), pos.get(b.b));
+  const pts = [], adj = [];
+  for (const a of atoms) { pts[a] = pos.get(a); adj[a] = []; }
+  const segments = bonds.map(b => {
+    const p = pts[b.a], q = pts[b.b];
+    adj[b.a].push(b.b); adj[b.b].push(b.a);
+    const d = gdist(p, q);
     s += 20 * (d - 1) ** 2;
     // 读者靠键长认原子：短于 0.7 或长于 1.4 个键长的键一律重罚，比一处交叉还重
     if (d < 0.7) s += 150 + 400 * (0.7 - d); else if (d > 1.4) s += 150 + 400 * (d - 1.4);
-  }
+    return { p, q, x0: Math.min(p.x, q.x), x1: Math.max(p.x, q.x), y0: Math.min(p.y, q.y), y1: Math.max(p.y, q.y) };
+  });
   for (let i = 0; i < atoms.length; i++) for (let j = i + 1; j < atoms.length; j++) {
-    if (bonded.has(edgeKey(atoms[i], atoms[j]))) continue;
-    const d = gdist(pts[i], pts[j]);
+    const a = atoms[i], b = atoms[j], p = pts[a], q = pts[b];
+    if (Math.abs(p.x - q.x) >= 0.8 || Math.abs(p.y - q.y) >= 0.8 || adj[a].includes(b)) continue;
+    const d = gdist(p, q);
     // 两个原子几乎重合（读者看不出那里有两个原子）和一处交叉一样糟
     if (d < 0.35) s += xpen(atoms.length);
     if (d < 0.6) s += 150 + 400 * (0.6 - d);
     else if (d < 0.8) s += 40 * (0.8 - d);
   }
   for (let i = 0; i < bonds.length; i++) for (let j = i + 1; j < bonds.length; j++) {
-    const p = bonds[i], q = bonds[j];
-    if (p.a === q.a || p.a === q.b || p.b === q.a || p.b === q.b) continue;
-    if (segCross(pos.get(p.a), pos.get(p.b), pos.get(q.a), pos.get(q.b))) s += xpen(atoms.length);
+    const a = segments[i], b = segments[j];
+    if (a.x0 > b.x1 || a.x1 < b.x0 || a.y0 > b.y1 || a.y1 < b.y0) continue;
+    if (segCross(a.p, a.q, b.p, b.q)) s += xpen(atoms.length);
   }
   // 原子贴在一根不相连的键上：几乎压上去的（看着像连着）和一处交叉一样糟，靠得近的按距离加分
   for (const a of atoms) {
-    const p = pos.get(a);
-    for (const b of bonds) {
-      if (b.a === a || b.b === a) continue;
-      const u = pos.get(b.a), v = pos.get(b.b), d = dSegXY(p.x, p.y, u.x, u.y, v.x, v.y);
+    const p = pts[a];
+    for (const b of segments) {
+      if (b.p === p || b.q === p) continue;
+      if (p.x < b.x0 - 0.45 || p.x > b.x1 + 0.45 || p.y < b.y0 - 0.45 || p.y > b.y1 + 0.45) continue;
+      const d = dSegXY(p.x, p.y, b.p.x, b.p.y, b.q.x, b.q.y);
       if (d < 0.2) s += xpen(atoms.length); else if (d < 0.45) s += 150 * (0.45 - d);
     }
   }
   // 只有两个环系邻居的原子被拉成一条直线（桥被画成对角线）时，看起来像一根键，读者数不出原子；
   // 没有别的取代基、又不写元素符号的碳（CH2 桥）尤其如此，重罚
   for (const a of atoms) {
-    const nb = bonds.filter(b => b.a === a || b.b === a).map(b => pos.get(b.a === a ? b.b : b.a));
+    const nb = adj[a];
     if (nb.length !== 2) continue;
-    let t = Math.abs(gang(pos.get(a), nb[0]) - gang(pos.get(a), nb[1]));
+    let t = Math.abs(gang(pts[a], pts[nb[0]]) - gang(pts[a], pts[nb[1]]));
     if (t > Math.PI) t = 2 * Math.PI - t;
     const bare = ctx && ctx.deg[a] === 2 && ctx.plain[a];
     if (t > Math.PI * 165 / 180) s += bare ? 80 : 12;
@@ -2300,19 +2306,19 @@ function placeSystem(sys, adjL, bonds, ctx = null) {
   const idx = new Map(sys.atoms.map((a, k) => [a, k])), edges = sb.map(b => [idx.get(b.a), idx.get(b.b)]);
   // 逐点、带交叉检查的优化每步都要扫一遍全部键，代价约 n × 键数：真实分子里的笼、桥环（马钱子碱 ≈ 800）做，
   // 更密的（人造的高密度环图）不做
-  const load = n * sb.length, nPol = load <= 1500 ? 1 : 0, work = (ctx && ctx.work) || { left: Infinity };
+  const polishEnabled = n * sb.length <= 1500, work = (ctx && ctx.work) || { left: Infinity };
   const stressWork = (ctx && ctx.stress) || { left: Infinity };
   // 收尾打磨：只管键长（= 1）和不相连原子的间距（不近于 0.75，只推不拉），逐点移动、每步不许新增交叉。
   // 从排名靠前、只差一两根过长 / 过短键的候选出发很管用（整体被挤扁的 Tutte 起点推不动，所以不拿它们来磨）
-  const bondedL = new Set(edges.flatMap(([a, b]) => [a * n + b, b * n + a]));
-  const TP = sys.atoms.map((_, i) => sys.atoms.map((_, j) => (bondedL.has(i * n + j) ? 1 : 0.75)));
-  const WP = sys.atoms.map((_, i) => sys.atoms.map((_, j) => (i === j ? 0 : 1)));
-  const oneP = sys.atoms.map((_, i) => sys.atoms.map((_, j) => !bondedL.has(i * n + j)));
+  const bondedL = polishEnabled && new Set(edges.flatMap(([a, b]) => [a * n + b, b * n + a]));
+  const TP = polishEnabled && sys.atoms.map((_, i) => sys.atoms.map((_, j) => (bondedL.has(i * n + j) ? 1 : 0.75)));
+  const WP = polishEnabled && sys.atoms.map((_, i) => sys.atoms.map((_, j) => (i === j ? 0 : 1)));
+  const oneP = polishEnabled && sys.atoms.map((_, i) => sys.atoms.map((_, j) => !bondedL.has(i * n + j)));
   // 没有交叉的嵌入（Tutte 的内圈常被挤得很小）做保持平面性的应力优化，把键长撑匀：
   // 一种按环系目标距离，一种只当弹簧（键 = 1，不相连的只推不拉）
-  const T2 = T.map((r, i) => r.map((d, j) => (d === 1 ? 1 : i === j ? 0 : Math.abs(d - Math.sqrt(3)) < 1e-9 ? 1.35 : 1)));
-  const W2 = T2.map((r, i) => r.map((d, j) => (i === j ? 0 : 1)));
-  const one2 = T.map(r => r.map(d => d !== 1));
+  const T2 = polishEnabled && T.map((r, i) => r.map((d, j) => (d === 1 ? 1 : i === j ? 0 : Math.abs(d - Math.sqrt(3)) < 1e-9 ? 1.35 : 1)));
+  const W2 = WP;
+  const one2 = polishEnabled && T.map(r => r.map(d => d !== 1));
   const tidy = (pos, springs = false) => {
     const P = sys.atoms.map(a => pos.get(a)), it = 200;
     const Q = springs ? guardedRelax(P, T2, W2, edges, it, one2, 0.2, work) : guardedRelax(P, T, W, edges, it, null, 0.2, work);
@@ -2322,14 +2328,13 @@ function placeSystem(sys, adjL, bonds, ctx = null) {
     const Q = guardedRelax(sys.atoms.map(a => pos.get(a)), TP, WP, edges, 300, oneP, 0.05, work);
     return new Map(sys.atoms.map((a, k) => [a, Q[k]]));
   };
-  const nCross = pos => {
-    let c = 0;
+  const hasCrossing = pos => {
     for (let i = 0; i < sb.length; i++) for (let j = i + 1; j < sb.length; j++) {
       const p = sb[i], q = sb[j];
       if (p.a === q.a || p.a === q.b || p.b === q.a || p.b === q.b) continue;
-      if (segCross(pos.get(p.a), pos.get(p.b), pos.get(q.a), pos.get(q.b))) c++;
+      if (segCross(pos.get(p.a), pos.get(p.b), pos.get(q.a), pos.get(q.b))) return true;
     }
-    return c;
+    return false;
   };
   // Tutte 嵌入里，夹在两个邻居正中间的桥原子三点共线，看上去像一根键；
   // 把它们往同一侧推开一点，得到常见的“弯桥”画法（对称的应力推不弯它，只能显式给出这个候选）
@@ -2417,15 +2422,18 @@ function placeSystem(sys, adjL, bonds, ctx = null) {
   const uniq = list => { const out = [], seen = new Set(); for (const c of list) { const g = sig(c.pos); if (!seen.has(g)) { seen.add(g); out.push(c); } } return out; };
   const byScore = (a, b) => a.score - b.score;
   // 没有交叉的起点只挑分数最好的几个来撑（全都撑一遍太慢：150 个原子的环系要好几秒）
-  const flat = uniq(plane.filter(p => nCross(p) === 0).map(rate).sort(byScore)).slice(0, Math.round(4 * nPol));
+  // Dense systems never enter guarded polishing. Skip its plane tests and
+  // the second identical sort/deduplication pass in that case.
+  if (!polishEnabled) return uniq(opts.map(rate).sort(byScore)).slice(0, 8);
+  const flat = uniq(plane.filter(p => !hasCrossing(p)).map(rate).sort(byScore)).slice(0, 4);
   for (const c of flat) opts.push(tidy(c.pos), tidy(c.pos, true));
   const first = uniq(opts.map(rate).sort(byScore));
   // 排名靠前的几个再打磨一遍，与原样的一起重新排名
   // （没有交叉的也单独挑几个：交叉的候选磨完键长全是 1，不能让它们只因为键长好看就压过平面的）
-  const top = [...first.slice(0, Math.round(6 * nPol)), ...first.filter(c => nCross(c.pos) === 0).slice(0, Math.round(3 * nPol))];
+  const top = [...first.slice(0, 6), ...first.filter(c => !hasCrossing(c.pos)).slice(0, 3)];
   let polished = [...new Set(top)].map(c => rate(polish(c.pos)));
   // 小环系（≤ 40 个原子）：没有交叉的再多磨两遍（二金刚烷第一遍磨完还有 1.5 倍长的键）
-  if (n <= 40) polished = polished.concat(polished.filter(c => nCross(c.pos) === 0).map(c => rate(polish(polish(c.pos)))));
+  if (n <= 40) polished = polished.concat(polished.filter(c => !hasCrossing(c.pos)).map(c => rate(polish(polish(c.pos)))));
   return uniq([...first, ...polished].sort(byScore)).slice(0, 8);
 }
 

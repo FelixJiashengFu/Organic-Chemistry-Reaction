@@ -1,7 +1,7 @@
 // Organic Chemistry Graph 机理引擎：零依赖 ES 模块，Node ≥ 18 / Deno / 浏览器通用。
 export { ELEMENTS, isElement, valenceElectrons, standardValence, isotopeMass, isotopePossible } from './elements.js';
 export { parseSmiles, normalizeMol, toMol, components, ChemError } from './smiles.js';
-export { analyze, checkAtoms, atomElectrons, checkBalance, checkReaction, reactionCenter, mapReaction, parseReaction, hill, elementCounts, isotopeCounts } from './chem.js';
+export { analyze, checkAtoms, atomElectrons, checkBalance, checkReaction, reactionCenter, mapReaction, isotopeProbe, parseReaction, hill, elementCounts, isotopeCounts } from './chem.js';
 export { layout, smallRings, sssr } from './layout.js';
 export { renderMolecule, renderReactionSide, scene, standaloneSVG, prepare } from './svg.js';
 export { parseHighlight, HIGHLIGHT_COLORS } from './highlight.js';

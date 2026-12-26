@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { mapReaction, reactionCenter, checkReaction, draftMechanism } from '../core/index.js';
+import { isotopeProbe, mapReaction, reactionCenter, checkReaction, draftMechanism } from '../core/index.js';
 import { checkOptimum, checkGenerated } from '../tools/check-mapping-optima.mjs';
 
 const reaction = 'CCBr.[OH-]>>CCO.[Br-]';
@@ -192,12 +192,132 @@ test('不守恒、氢表达不同、过大或超预算的反应不输出未经�
   for (const [raw, reason] of [
     ['CCBr.[OH-]>>CCO', 'unbalanced'], ['[H]O[H]>>O', 'atom_inventory'],
     [large + '>>' + large, 'size_limit'],
-    ['C1CCCCC1'.repeat(8) + '>>' + 'C1CCCC1C'.repeat(8), 'search_limit'],
+    ['C'.repeat(12) + 'C(C)'.repeat(12) + 'CC>>' + 'CC(C)'.repeat(12) + 'CC', 'search_limit'],
   ]) {
     const c = reactionCenter(raw);
     assert.deepEqual([c.mapping.source, c.mapping.reason, c.mapping.reaction, c.maps, c.bonds], ['none', reason, null, [], []]);
     assert.ok(c.mapping.note);
   }
+});
+
+test('多环缩扩环，互换方向后仍只列两个可复算的最优方案', () => {
+  for (const [size, n] of [[4, 64], [5, 4], [6, 8], [6, 42], [7, 12], [10, 25]]) {
+    const ring = k => 'C1' + 'C'.repeat(k - 1) + '1';
+    const a = ring(size).repeat(n), b = (ring(size - 1) + 'C').repeat(n);
+    for (const raw of [a + '>>' + b, b + '>>' + a]) {
+      const c = reactionCenter(raw, { explainMapping: true }), m = c.mapping;
+      assert.deepEqual([c.status, c.matched, m.ambiguous, m.truncated], ['complete', n * size, true, false]);
+      assert.equal(m.analysis.method, 'ring_projection');
+      assert.equal(m.alternatives.length, 1);
+      const { analysis, ...regular } = m;
+      assert.deepEqual(regular, mapReaction(raw));
+      for (const [i, text] of [m.reaction, ...m.alternatives].entries()) {
+        const replay = reactionCenter(text, { autoMap: false });
+        const candidate = analysis.candidates[i];
+        assert.deepEqual([candidate.maps, candidate.bonds, candidate.atoms], [replay.maps, replay.bonds, replay.atoms]);
+        assert.deepEqual(candidate.cost, { broken: 12 * n, formed: 12 * n, hydrogen: 10 * n,
+          order: 0, aromatic: 0, charge: 0, unpaired: 0, total: 34 * n });
+        assert.equal(replay.bonds.length, 2 * n);
+        assert.equal(replay.atoms.length, 2 * n);
+      }
+    }
+  }
+  const copies = s => Array(42).fill(s).join('.');
+  const independent = mapReaction(copies('C1CCCCC1') + '>>' + copies('C1CCCC1C'));
+  assert.deepEqual([independent.pairs.length, independent.symmetryCollapsed, independent.ambiguous, independent.truncated],
+    [252, true, false, false]);
+});
+
+test('重复的线性或同尺寸环状旁观组分不占用其他环的原子，也不额外制造并列结果', () => {
+  const before = 'C1CCCCC1'.repeat(8), after = 'C1CCCC1C'.repeat(8);
+  for (const rest of ['O.O.O.O.O.O', 'CC.CC.CC', '[Na+].[Na+].[Na+].[Na+]',
+    'C1CCCCC1', 'C1CCCCC1.C1CCCCC1', 'OC1CCCCC1', 'CC1CCCCC1', 'c1ccccc1.c1ccccc1']) {
+    const m = mapReaction(before + '.' + rest + '>>' + rest + '.' + after, { explainMapping: true });
+    assert.equal(m.source, 'inferred', rest);
+    assert.deepEqual([m.ambiguous, m.truncated, m.alternatives.length], [true, false, 1], rest);
+    for (const c of m.analysis.candidates) {
+      assert.equal(c.cost.total, 272, rest);
+      assert.ok(c.maps.every(k => k <= 48), rest);
+    }
+  }
+});
+
+test('环投影和未达到投影下界的回退结果与全排列核对，包括同位素、杂环及独立组分', () => {
+  for (const [a, b] of [
+    ['C1CCC1C1CCC1', 'C1CC1CC1CC1C'], ['C1CCC1.C1CCC1', 'C1CC1C.C1CC1C'],
+    ['C1CNC1C1CCN1', 'C1CN1CC1CC1N'], ['[13CH2]1CCC1C1CCC1', '[13CH2]1CC1CC1CC1C'],
+    ['C1CCC1C1CC1', 'C1CC1CC1CC1'], ['C1CC1C1CC1', 'C1CCCC1=C'],
+  ]) {
+    checkOptimum(a + '>>' + b);
+    checkOptimum(b + '>>' + a);
+  }
+  assert.equal(mapReaction('C1CC1C1CC1>>C1CCCC1=C', { explainMapping: true }).analysis.method, 'branch_and_bound');
+});
+
+test('按需解释同分方案，区分共同位点、相同编辑和原子的产物去向', () => {
+  const raw = 'CC(=O)O.CCO>>CC(=O)OCC.O';
+  const { analysis: a, ...regular } = mapReaction(raw, { explainMapping: true });
+  assert.deepEqual(regular, mapReaction(raw));
+  assert.equal(a.method, 'branch_and_bound');
+  assert.deepEqual(a.commonMaps, [4, 7]);
+  assert.deepEqual(a.variableMaps, [2, 6]);
+  assert.deepEqual([a.commonBonds, a.commonAtoms], [[], []]);
+  assert.deepEqual(a.products, ['C4H8O2', 'H2O']);
+  assert.deepEqual(a.destinations[3], { map: 4, el: 'O', tracer: 18, right: [6, 3], components: [1, 0], positions: [0, 3] });
+  assert.deepEqual(a.destinations[6].components, [0, 1]);
+  for (const c of a.candidates) assert.deepEqual(c.cost, {
+    hydrogen: 10, broken: 12, formed: 12, charge: 0, unpaired: 0, aromatic: 0, order: 0, total: 34,
+  });
+  const tagged = mapReaction('CC(=O)O.CC[18OH]>Cl>CC(=O)[18O]CC.O', { explainMapping: true }).analysis;
+  assert.equal(tagged.destinations[6].isotope, 18);
+  assert.deepEqual(tagged.destinations[6].components, [0]);
+  assert.deepEqual(tagged.commonBonds, tagged.candidates[0].bonds);
+  assert.deepEqual(tagged.commonAtoms, tagged.candidates[0].atoms);
+  const crossing = mapReaction('C1.C1>>C1.C1', { explainMapping: true }).analysis;
+  assert.deepEqual(crossing.products, ['C2H6']);
+  assert.deepEqual(crossing.destinations.map(d => d.components[0]), [0, 0]);
+  const capped = mapReaction('C'.repeat(40) + '>>' + 'C'.repeat(19) + '(C)' + 'C'.repeat(20),
+    { explainMapping: true }).analysis;
+  assert.equal(capped.truncated, true);
+  assert.equal(capped.candidates.length, 4);
+  for (const text of [mapped, '[CH3:1]C>>C[CH3:1]', 'C>>O', '[H]O[H]>>O']) {
+    assert.ok(!('analysis' in mapReaction(text, { explainMapping: true })));
+  }
+  assert.throws(() => mapReaction(raw, { explainMapping: 1 }), /explainMapping/);
+  assert.ok(!('analysis' in mapReaction(raw, { autoMap: false, explainMapping: true })));
+});
+
+test('同位素模拟只约束所选假设，清除两端编号、保留试剂和构型标记并独立重算', () => {
+  const raw = 'CC(=O)O.CCO>[Na+:4]>CC(=O)OCC.O';
+  const m = mapReaction(raw, { explainMapping: true });
+  const snapshot = structuredClone(m);
+  for (const index of [0, 1]) {
+    const trial = isotopeProbe(m, 4, index);
+    assert.deepEqual(mapReaction(raw, { probeMap: 4, probeIndex: index }).analysis.probe, trial);
+    const [l, agents, r] = trial.reaction.split('>');
+    assert.equal(agents, '[Na+:4]');
+    assert.doesNotMatch(l + r, /:\d+\]/);
+    assert.match(l, /\[18OH\]/);
+    assert.match(r, index ? /\[18O\]/ : /\[18OH2\]/);
+    assert.deepEqual(trial.center, reactionCenter(trial.reaction));
+    assert.deepEqual(trial.center.bonds, m.analysis.candidates[index].bonds);
+    assert.deepEqual([trial.center.mapping.ambiguous, trial.center.mapping.analysis], [false, undefined]);
+  }
+  assert.deepEqual(m, snapshot);
+  assert.ok(isotopeProbe(m, 1).center.mapping.ambiguous, 'a spectator label cannot distinguish the two oxygen routes');
+  assert.throws(() => isotopeProbe(m, 8), /probeMap/);
+  assert.throws(() => isotopeProbe(m, 1, 2), /probeIndex/);
+  assert.throws(() => mapReaction(raw, { probeIndex: 1 }), /probeMap/);
+  assert.throws(() => mapReaction(mapped, { probeMap: 1 }), /自动映射/);
+  assert.throws(() => mapReaction(raw, { autoMap: false, probeMap: 1 }), /probeMap/);
+  assert.throws(() => mapReaction(raw, { probeMap: '1' }), /probeMap/);
+  const isotope = mapReaction('[18OH2].O>>O.[18OH2]', { explainMapping: true });
+  assert.throws(() => isotopeProbe(isotope, 1), /覆盖/);
+  assert.equal(isotopeProbe(isotope, 2).isotope, 17);
+  assert.throws(() => mapReaction('[18OH2].[17OH2].O>>O.[18OH2].[17OH2]', { probeMap: 3 }), /示踪/);
+  const stereo = mapReaction('Cl[C@H](F)C/C=C/Br>>Cl[C@@H](F)C/C=C/Br', { probeMap: 2 });
+  assert.match(stereo.analysis.probe.reaction, /\[13C@H\].*\/.*\/.*>>.*\[13C@@H\]/);
+  assert.equal(mapReaction('c1ccccc1>>c1ccccc1', { probeMap: 1 }).analysis.probe.center.status, 'complete');
 });
 
 test('在小分子上穷举配对，核对最小代价与歧义标记', t => {

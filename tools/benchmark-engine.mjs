@@ -52,7 +52,9 @@ const workloads = [
   { name: 'rearrangement-40', rx: rearrange(40), changed: true },
   { name: 'rearrangement-256', rx: rearrange(256), changed: true },
   { name: 'multi-branch-32', rx: 'C'.repeat(32) + '>>' + 'CC(C)'.repeat(10) + 'CC', changed: true },
-  { name: 'multi-ring-budget', rx: 'C1CCCCC1'.repeat(8) + '>>' + 'C1CCCC1C'.repeat(8), changed: true },
+  { name: 'linked-rings-48', rx: 'C1CCCCC1'.repeat(8) + '>>' + 'C1CCCC1C'.repeat(8), changed: true },
+  { name: 'linked-rings-252', rx: 'C1CCCCC1'.repeat(42) + '>>' + 'C1CCCC1C'.repeat(42), changed: true },
+  { name: 'mixed-branches-budget', rx: 'C'.repeat(12) + 'C(C)'.repeat(12) + 'CC>>' + 'CC(C)'.repeat(12) + 'CC', changed: true },
 ];
 
 // Use independent 30 ms batches and alternate which engine goes first.
@@ -73,7 +75,10 @@ const report = { node: process.version, platform: process.platform, arch: proces
   baseline: baseline?.VERSION, current: current.VERSION, results: [] };
 for (const { name, rx, run = e => e.checkReaction(rx), changed } of workloads) {
   const value = run(current);
-  if (rx && name !== 'multi-ring-budget') assert.equal(value.center.status, 'complete', name);
+  if (rx && name !== 'mixed-branches-budget') assert.equal(value.center.status, 'complete', name);
+  if (name.startsWith('linked-rings-')) {
+    assert.deepEqual([value.center.mapping.alternatives.length, value.center.mapping.truncated], [1, false]);
+  }
   if (name === 'repeated-rings') assert.equal(value.center.mapping.ambiguous, false);
   if (name.startsWith('family-batch-')) assert.ok(value.every(result => result.center.status === 'complete'));
   if (name === 'verify-draw-fischer') assert.ok(value.every(svg => svg?.startsWith('<svg')));
@@ -107,11 +112,14 @@ if (controls) {
   // tests/rdkit-parity.test.mjs separately checks the actual atom/bond edits.
   function check(engine) {
     const maps = controls.cases.map(({ reaction }) => engine.mapReaction(reaction));
+    const rings = (controls.rings || []).map(({ reaction }) => engine.mapReaction(reaction));
     const falseCenters = controls.stereo.filter(({ smiles, center }) =>
       engine.stereocenters(smiles).chiralCandidates.includes(center));
     return { cases: maps.length, mapped: maps.filter(m => m.source === 'inferred').length,
       ambiguous: maps.filter(m => m.ambiguous).length, truncated: maps.filter(m => m.truncated).length,
-      stereoCases: controls.stereo.length, falseCenters: falseCenters.length };
+      stereoCases: controls.stereo.length, falseCenters: falseCenters.length,
+      ringCases: rings.length, ringMapped: rings.filter(m => m.source === 'inferred').length,
+      ringTruncated: rings.filter(m => m.truncated).length };
   }
   report.controls = { rdkit: controls.rdkit, baseline: baseline && check(baseline), current: check(current) };
   if (!json) console.log(report.controls);

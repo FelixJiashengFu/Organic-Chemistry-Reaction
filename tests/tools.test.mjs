@@ -347,7 +347,8 @@ function pgCopy(name) {
   const d = path.join(base, WEIRD, name);
   copyTree(path.join(repo, 'core'), path.join(d, 'core'), p => p.endsWith('.js'));
   copyTree(path.join(repo, 'tools'), path.join(d, 'tools'), p => p.endsWith('build-playground.mjs'));
-  for (const rel of ['app/reaction-labels.json', 'skills/organic-chemistry-graph/assets/reaction-model.json']) {
+  for (const rel of ['app/reaction-labels.json', 'app/mapping-inspector.js', 'app/mapping-inspector.css',
+    'skills/organic-chemistry-graph/assets/reaction-model.json']) {
     fs.mkdirSync(path.dirname(path.join(d, rel)), { recursive: true });
     fs.copyFileSync(path.join(repo, rel), path.join(d, rel));
   }

@@ -541,12 +541,89 @@ function kekuleShifts(changes, left, right) {
   return ignored;
 }
 
-export function checkReaction(rxn, { autoMap = true } = {}) {
+// Compare only the returned representatives. Sharing a changed atom is
+// weaker than agreeing on its new state or the bond incident to it.
+function explainAssignments(left, right, centers, details, truncated) {
+  const sites = centers.map(c => new Set(c.maps));
+  const union = [...new Set(centers.flatMap(c => c.maps))].sort((a, b) => a - b);
+  const commonMaps = [], variableMaps = [];
+  for (const id of union) (sites.every(s => s.has(id)) ? commonMaps : variableMaps).push(id);
+  function shared(key) {
+    const rest = centers.slice(1).map(c => new Set(c[key].map(change => JSON.stringify(change))));
+    return centers[0][key].filter(change => {
+      const signature = JSON.stringify(change);
+      return rest.every(s => s.has(signature));
+    });
+  }
+  // Components need not coincide with dot-separated text (a ring digit
+  // may span a dot). All product indices below are zero-based.
+  const owner = [], position = [];
+  components(right).forEach((ids, part) => ids.forEach((id, k) => {
+    owner[id] = part; position[id] = k;
+  }));
+  const products = analyze(right).species.map(s => s.display);
+  const labels = new Set(left.atoms.filter(a => a.isotope != null).map(a => a.isotope + a.el));
+  const destinations = left.atoms.map((a, i) => {
+    const indices = centers.map(c => c.mapping.pairs[i].right);
+    const tracer = a.isotope == null && tracerMasses[a.el]?.find(mass => !labels.has(mass + a.el));
+    return { map: i + 1, el: a.el, ...(a.isotope != null && { isotope: a.isotope }),
+      ...(tracer && { tracer }),
+      right: indices, components: indices.map(j => owner[j]), positions: indices.map(j => position[j]) };
+  });
+  const candidates = centers.map((c, i) => ({
+    cost: details.costs[i], maps: c.maps, bonds: c.bonds, atoms: c.atoms,
+  }));
+  return { method: details.method, truncated, candidates, commonMaps, variableMaps,
+    commonBonds: shared('bonds'), commonAtoms: shared('atoms'), products, destinations };
+}
+
+// Teaching labels for a counterfactual replay. Never replace existing labels
+// or recycle a mass number already used on that element in the reaction.
+const tracerMasses = { H: [2], C: [13], N: [15], O: [18, 17], S: [34, 33], Cl: [37], Br: [81] };
+
+/** Assume the chosen atom's destination in one returned candidate, label
+ * both endpoints, strip the maps, and run a fresh search. No experimental
+ * conclusion follows from a label that we have supplied ourselves. */
+export function isotopeProbe(mapping, map, index = 0) {
+  if (mapping?.source !== 'inferred' || !mapping.analysis) throw new ChemError('同位素模拟需要已解释的自动映射。');
+  const target = mapping.analysis.destinations[map - 1];
+  if (!Number.isSafeInteger(map) || target?.map !== map) throw new ChemError('probeMap 必须是已有的正整数映射号。');
+  if (!Number.isSafeInteger(index) || index < 0 || index > mapping.alternatives.length) {
+    throw new ChemError('probeIndex 应为已列出的方案下标，从 0 开始。');
+  }
+  const isotope = target.tracer;
+  if (!isotope || target.isotope != null) throw new ChemError('不能覆盖现有同位素，或该元素没有可用的独立示踪标记。');
+  const r = parseReaction(index ? mapping.alternatives[index - 1] : mapping.reaction);
+  const tag = side => {
+    let seen = 0;
+    const text = side.replace(/\[([^\]]+):(\d+)\]/g, (_, body, id) => {
+      if (+id !== map) return '[' + body + ']';
+      if (/^\d/.test(body)) throw new ChemError('不能覆盖现有同位素标记。');
+      seen++;
+      return '[' + isotope + body + ']';
+    });
+    if (seen !== 1) throw new ChemError('示踪原子在两侧都必须恰好出现一次。');
+    return text;
+  };
+  const reaction = tag(r.left) + '>' + r.agents + '>' + tag(r.right);
+  return { map, index, el: target.el, isotope, reaction, center: checkReaction(reaction).center };
+}
+
+export function checkReaction(rxn, { autoMap = true, explainMapping = false, probeMap, probeIndex } = {}) {
   if (typeof autoMap !== 'boolean') throw new ChemError('autoMap 应为布尔值');
+  if (typeof explainMapping !== 'boolean') throw new ChemError('explainMapping 应为布尔值');
+  if (probeIndex !== undefined && probeMap === undefined) throw new ChemError('probeIndex 需与 probeMap 一同使用。');
+  if (probeMap !== undefined && (!autoMap || !Number.isSafeInteger(probeMap) || probeMap < 1 || probeMap > 256)) {
+    throw new ChemError('probeMap 需要启用自动映射并给出 1 到 256 的整数编号。');
+  }
+  if (probeIndex !== undefined && (!Number.isInteger(probeIndex) || probeIndex < 0 || probeIndex > 3)) {
+    throw new ChemError('probeIndex 需要给出 0 到 3 的整数下标。');
+  }
   const r = parseReaction(rxn);
   if (!/[^\s.]/.test(r.left + r.right)) throw new ChemError('反应两侧都是空的：>> 两边要写反应物与产物，如 "CC(=O)O.OCC>>CC(=O)OCC.O"');
   // 组分里可能有环闭合跨点号的情况极少，这里按整串解析后再拆
   const left = r.left ? toMol(r.left) : null, right = r.right ? toMol(r.right) : null;
+  const reactants = left ? components(left).length : 0, products = right ? components(right).length : 0;
   const L = sumEl(left ? [left] : []), R = sumEl(right ? [right] : []);
   const out = compareTotals(L, R);
   out.center = mappedChanges(left, right, L, R, out.balanced);
@@ -563,18 +640,29 @@ export function checkReaction(rxn, { autoMap = true } = {}) {
   } else if (!autoMap) mapping = mappingInfo('disabled');
   else if (!out.balanced || !left || !right) mapping = mappingInfo('unbalanced');
   else {
-    mapping = inferAtomMapping(left, right, r.agents, L.states, R.states);
+    const details = explainMapping || probeMap !== undefined ? {} : null;
+    // Two disjoint rings require cycle rank >= 2 on at least one side.
+    const rank = Math.max(left.bonds.length + reactants, right.bonds.length + products) - left.atoms.length;
+    mapping = inferAtomMapping(left, right, r.agents, L.states, R.states, details, rank >= 2);
     if (mapping.reaction) {
       // Reparse the materialized reaction through the normal verifier. This
       // also makes replaying its SMILES reproduce the same aromatic placement.
-      const mapped = checkReaction(mapping.reaction, { autoMap: false });
-      if (mapped.center.status === 'complete') out.center = mapped.center;
-      else mapping = mappingInfo('invalid');
+      const replay = text => checkReaction(text, { autoMap: false }).center;
+      const centers = [replay(mapping.reaction)];
+      if (details) for (const alt of mapping.alternatives) centers.push(replay(alt));
+      if (centers.every(c => c.status === 'complete')) {
+        if (details) mapping.analysis = explainAssignments(left, right, centers, details, mapping.truncated);
+        out.center = centers[0];
+      } else mapping = mappingInfo('invalid');
     }
   }
+  if (probeMap !== undefined) {
+    const probe = isotopeProbe(mapping, probeMap, probeIndex);
+    mapping.analysis.probe = probe;
+  }
   out.center.mapping = mapping;
-  out.reactants = left ? components(left).length : 0;
-  out.products = right ? components(right).length : 0;
+  out.reactants = reactants;
+  out.products = products;
   if (r.agents) out.agents = r.agents;
   return out;
 }
@@ -585,6 +673,6 @@ export function reactionCenter(rxn, options) {
 }
 
 /** Return a bounded structural assignment or the reason one was not made. */
-export function mapReaction(rxn) {
-  return reactionCenter(rxn).mapping;
+export function mapReaction(rxn, options) {
+  return reactionCenter(rxn, options).mapping;
 }

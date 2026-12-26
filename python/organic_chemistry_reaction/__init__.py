@@ -28,7 +28,8 @@ from ._node import NodeNotFoundError, find_node, node_env
 from ._paths import mcp_dir, mcp_server_script, ochem_script, skill_dir
 from .api import (
     ArrowSuggestion, AtomChange, AtomMapping, AtomPair, AtomState, Balance, Balanced, BondChange, ChemInputError, Classification,
-    Draft, Engine, EngineError, EngineTimeoutError, Molecule, ReactionCenter, Verification, VerificationError,
+    AtomDestination, Draft, Engine, EngineError, EngineTimeoutError, IsotopeProbe, MappingAnalysis, MappingCandidate, MappingCost,
+    Molecule, ReactionCenter, Verification, VerificationError,
     analyze, analyze_many, balance, check, classify, draft, map_reaction, page, reaction_center, render, suggest_arrows,
     to_cdxml, verify,
 )
@@ -39,6 +40,7 @@ __all__ = [
     "__version__",
     "ArrowSuggestion",
     "AtomChange",
+    "AtomDestination",
     "AtomMapping",
     "AtomPair",
     "AtomState",
@@ -51,6 +53,10 @@ __all__ = [
     "Engine",
     "EngineError",
     "EngineTimeoutError",
+    "IsotopeProbe",
+    "MappingAnalysis",
+    "MappingCandidate",
+    "MappingCost",
     "Molecule",
     "NodeNotFoundError",
     "OchemError",

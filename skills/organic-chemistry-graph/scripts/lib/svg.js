@@ -530,6 +530,14 @@ export function scene(items, arrows = [], opts = {}) {
     }
   });
   prepared.forEach(({ m }) => drawMol(pn, m, opts));
+  // An optional transparent hit target follows the final layout, including
+  // carbon vertices without labels. Static exports keep their original SVG.
+  if (opts.atomTargets && opts.showMaps) for (const { m } of prepared) for (const A of m.atoms) {
+    if (!Number.isSafeInteger(A.map)) continue;
+    const radius = L * 0.39;
+    pn.s += `<circle data-map-hit="${A.map}" cx="${R(A.x)}" cy="${R(A.y)}" r="${R(radius)}" fill="transparent"><title>${esc(A.el)}${A.map}</title></circle>`;
+    pn.grow(A.x - radius - 1, A.y - radius - 1, A.x + radius + 1, A.y + radius + 1);
+  }
   pluses.forEach(p => pn.text(p.x, p.y, '+', { size: 18 }));
   // 物种名：排成一行的物种共用一条基线，放在它们画出范围的下方
   const rowBottom = Math.max(-Infinity, ...prepared.filter(p => !p.it.at).map(p => p.box.y1));

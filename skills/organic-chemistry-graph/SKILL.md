@@ -19,6 +19,7 @@ metadata:
 | 官能团、TPSA、IR 与 pKa 参考 | `node scripts/ochem.mjs groups "<SMILES>"` |
 | 比较两个分子相似度与差异 | `node scripts/ochem.mjs compare "<SMILES_A>" "<SMILES_B>"` |
 | 画一个结构式 | `node scripts/ochem.mjs render "<SMILES>" -o out.svg [--hl 1:purple] [--maps]` |
+| 比较映射与模拟示踪 | `node scripts/ochem.mjs check "CC(=O)O.CCO>>CC(=O)OCC.O" --explain`。从 `center.mapping.analysis` 读取不同方案的代价、共同位点和原子去向。改用 `--probe 4 --probe-index 1` 可按第二个方案假设 O4 的去向后加标重算。这是条件模拟，不能作为独立实验验证。 |
 | 核验整条机理并导出第 2 帧 | `node scripts/ochem.mjs frame spec.json --frame 2 -o step.svg` |
 | 自动映射与反应中心 | `node scripts/ochem.mjs check "CCBr.[OH-]>>CCO.[Br-]"`。读取 `center.mapping.source` 与 `reaction`，再看 `center.bonds` 和 `atoms`。已有编号原样保留。只有 `complete` 表示守恒且图中原子都有对应。自动映射每侧最多 256 个显式原子，有搜索预算。`symmetryCollapsed` 表示合并了对称等价编号。自动推断须复核，尤其是 `ambiguous` 或 `truncated` 为真时。加 `--no-map` 可关闭推断。 |
 | 检查反应式配平 | `node scripts/ochem.mjs check "反应物>>产物"`（如 `"CC(=O)O.OCC>>CC(=O)OCC.O"`；带试剂写 `"反应物>试剂>产物"`）；不守恒时 `suggestion` 给出补法 |

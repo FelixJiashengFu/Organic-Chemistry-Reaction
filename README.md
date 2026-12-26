@@ -122,7 +122,18 @@ JavaScript 可用 `mapReaction(rxn)`、`reactionCenter(rxn)` 或 `checkReaction(
 
 **同一批教学样例的对照结果。** 在 60 个有手工编号的步骤中，移除编号后，首选反应中心与原稿严格一致的从 48 个增至 57 个。允许对称等价编号后，RDKit 独立复核结果从 58 个增至 60 个。在另外 210 条教学反应中，报告并列候选的从 179 条降至 23 条。这些是开发用例，不能外推为未知反应的准确率。[方法、限制与复现命令](docs/research.md#反应中心的离线自动映射)
 
-**开发分支性能对照。** 采用相同输入与 v2.9.0 比较，记录每项计算的耗时、是否完成映射及是否存在并列候选。另用可穷举的小图核对最优性，并测试随机改变原子顺序后的反应中心。[查看结果与复现命令](docs/engine-performance.md)
+### 开发版 · 追踪原子去向
+
+在本地工作台的「Fischer 酯化」中点选氧原子。两个同分方案都涉及这两个氧，但它们在酯和水中的去向相反。点击方案可切换结构图，选择「模拟 ¹⁸O 标记」可按当前去向加标、清除两侧编号后重新搜索。这里的去向是人为假设，不能证明真实的氧来源。
+
+```bash
+node skills/organic-chemistry-graph/scripts/ochem.mjs check "CC(=O)O.CCO>>CC(=O)OCC.O" --explain
+node skills/organic-chemistry-graph/scripts/ochem.mjs check "CC(=O)O.CCO>>CC(=O)OCC.O" --probe 4 --probe-index 1
+```
+
+本分支同时新增多环缩扩环的求解方法。168 条随机改写的多环样例中，上轮开发版完成 26 条，本分支完成 168 条。测试针对构造的图编辑。每侧上限仍为 256 个显式原子，复杂输入可能超预算。以上功能尚未包含在 v2.9.0 发布包中。
+
+[原子去向、各接口和多环测试](docs/mapping-inspector.md) · [上一轮引擎性能对照](docs/engine-performance.md)
 
 ## 推电子练习
 

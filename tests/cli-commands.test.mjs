@@ -163,6 +163,12 @@ test('check 区分对称等价与不同候选，跳过超限的映射时仍报�
   assert.deepEqual([symmetric.symmetryCollapsed, symmetric.ambiguous, symmetric.alternatives], [true, false, []]);
   const ester = json(['check', 'CC(=O)O.CCO>>CC(=O)OCC.O']).center.mapping;
   assert.deepEqual([ester.ambiguous, ester.alternatives.length], [true, 1]);
+  const raw = 'CC(=O)O.CCO>>CC(=O)OCC.O';
+  const trial = json(['check', raw, '--probe', '4', '--probe-index', '1']).center.mapping.analysis.probe;
+  assert.equal(trial.center.mapping.ambiguous, false);
+  assert.match(trial.reaction.split('>>')[1], /\[18O\]/);
+  fails(['check', raw, '--probe', '2.1'], /整数/);
+  fails(['check', raw, '--probe-index', '1'], /probeMap/);
   const chain = 'C'.repeat(80);
   const big = json(['check', chain + 'Br.[OH-]>>' + chain + 'O.[Br-]']).center;
   assert.deepEqual([big.status, big.matched, big.maps], ['complete', 82, [80, 81, 82]]);
@@ -170,7 +176,11 @@ test('check 区分对称等价与不同候选，跳过超限的映射时仍报�
   const rearranged = 'C'.repeat(40) + '>>' + 'C'.repeat(19) + '(C)' + 'C'.repeat(20);
   const branch = json(['check', rearranged]).center;
   assert.deepEqual([branch.status, branch.matched, branch.mapping.ambiguous], ['complete', 40, true]);
-  const difficult = 'C1CCCCC1'.repeat(8) + '>>' + 'C1CCCC1C'.repeat(8);
+  const linked = 'C1CCCCC1'.repeat(8) + '>>' + 'C1CCCC1C'.repeat(8);
+  const explanation = json(['check', linked, '--explain']).center.mapping.analysis;
+  assert.deepEqual([explanation.method, explanation.truncated, explanation.candidates.map(c => c.cost.total)],
+    ['ring_projection', false, [272, 272]]);
+  const difficult = 'C'.repeat(12) + 'C(C)'.repeat(12) + 'CC>>' + 'CC(C)'.repeat(12) + 'CC';
   for (const [reaction, reason] of [[huge + '>>' + huge, 'size_limit'], [difficult, 'search_limit']]) {
     const { balanced, center } = json(['check', reaction]);
     assert.deepEqual([balanced, center.status, center.mapping.reason, center.mapping.reaction],

@@ -122,7 +122,18 @@ In JavaScript, use `mapReaction(rxn)`, `reactionCenter(rxn)` or `checkReaction(r
 
 **Internal comparison with 2.8.0.** After removing atom maps from 60 teaching steps, the first proposed center matched the original edits in 57 cases, up from 48. Allowing equivalent reactant labels in a separate RDKit check raised agreement from 58 to 60. Across a separate 210-example collection, reported ties fell from 179 to 23. These development cases do not estimate accuracy on unseen reactions. [Methods, limits and reproduction](docs/research.md#反应中心的离线自动映射)
 
-**Development benchmarks.** Compare the working tree with v2.9.0 on identical inputs. The checks measure latency, coverage and ties separately, enumerate optimal assignments on small graphs and test reaction centers under randomized atom order. [Results and reproduction](docs/engine-performance.md)
+### Development preview · Follow an atom
+
+Pick an oxygen in the local Fischer esterification example. Both tied assignments involve the two oxygens, but swap their destinations in the ester and water. Select an option to see its structure. **Simulate a ¹⁸O label** assumes that destination, labels both endpoints and reruns the search without map numbers. This cannot establish the experimental origin of the oxygen.
+
+```bash
+node skills/organic-chemistry-graph/scripts/ochem.mjs check "CC(=O)O.CCO>>CC(=O)OCC.O" --explain
+node skills/organic-chemistry-graph/scripts/ochem.mjs check "CC(=O)O.CCO>>CC(=O)OCC.O" --probe 4 --probe-index 1
+```
+
+The new ring projection completed 168 of 168 randomized synthetic ring edits, up from 26 in the preceding development build. The 256-atom limit and the search budget still apply. These development features postdate the published v2.9.0 packages.
+
+[Atom tracing, APIs and ring checks](docs/mapping-inspector.md) · [Previous engine benchmarks](docs/engine-performance.md)
 
 ## Arrow practice
 

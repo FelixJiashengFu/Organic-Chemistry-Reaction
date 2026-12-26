@@ -1,8 +1,8 @@
 # 引擎性能对照 · Engine benchmarks
 
-本次对照使用 v2.9.0 标签中的 `core/` 和当前开发分支。两者接收同一批输入。所有计时均在本机完成，开发分支尚未发布。
+本次历史对照使用 v2.9.0 标签中的 `core/` 和开发提交 `ade1986`。两者接收同一批输入。复现此表时请在 `ade1986` 的独立检出目录中运行。后续开发版已解决表中八个相连六元环超预算的案例，详见[多环对照和原子追踪](mapping-inspector.md)。
 
-The reference is the v2.9.0 tag. The second column of timings is for the development code in this tree. Both engines receive identical inputs in one Node process.
+The reference is the v2.9.0 tag. The second timing column records development commit `ade1986`. To repeat these historical measurements, run the commands in a separate checkout of that commit. Later changes to the ring search are measured separately.
 
 ## 耗时 · Latency
 

@@ -49,11 +49,14 @@ ${STRUCTURE}文件里的坐标会用来排版。
 例：ochem render "[CH3:1][C:2](=O)[OH:4]" --hl 1:purple,4:teal -o acetic.svg`,
   },
   check: {
-    args: ['反应 SMILES'], options: { '-o': true, '--no-map': false },
-    usage: `  ochem check   <反应 SMILES> [--no-map]     检查守恒与反应中心，写成 "反应物>>产物" 或 "反应物>试剂>产物"
+    args: ['反应 SMILES'], options: { '-o': true, '--no-map': false, '--explain': false, '--probe': true, '--probe-index': true },
+    usage: `  ochem check   <反应 SMILES> [--no-map] [--explain] [--probe N [--probe-index I]]  检查守恒与反应中心，写成 "反应物>>产物" 或 "反应物>试剂>产物"
                                              例：ochem check "CBr.[OH-]>>CO.[Br-]"`,
     more: `选项:
   --no-map     关闭自动映射，仍核对输入中已有的映射号
+  --explain    自动映射成功时输出 center.mapping.analysis，比较已显示方案的代价、共同变化和原子去向
+  --probe N    包含解释，并假设编号 N 按指定方案转移，在两侧加同位素后去掉编号重新映射。模拟不能验证该假设
+  --probe-index I    要模拟的方案下标，从 0 开始，默认 0。必须配合 --probe
   ${OUT}
 
 默认尝试离线原子映射。只有守恒且两侧均无编号时才尝试推断，部分编号也会原样保留。
@@ -533,7 +536,15 @@ async function main() {
   }
   if (cmd === 'check') {
     const { reaction, source } = reactionInput(arg);
-    const r = checkReaction(reaction, { autoMap: !has('--no-map') }), suggestion = r.balanced ? undefined : balanceSuggestion(reaction);
+    for (const key of ['--probe', '--probe-index']) if (has(key) && !/^\d+$/.test(opts[key])) {
+      throw new UsageError(key + ' 需要整数');
+    }
+    const r = checkReaction(reaction, {
+      autoMap: !has('--no-map'), explainMapping: has('--explain'),
+      probeMap: has('--probe') ? Number(opts['--probe']) : undefined,
+      probeIndex: has('--probe-index') ? Number(opts['--probe-index']) : undefined,
+    });
+    const suggestion = r.balanced ? undefined : balanceSuggestion(reaction);
     return emit({ ...r, ...(suggestion ? { suggestion } : {}), ...(source ? { source } : {}) }, r.balanced ? 0 : 2, { balanced: r.balanced });
   }
   if (cmd === 'balance') {

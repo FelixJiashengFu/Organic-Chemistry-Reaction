@@ -60,6 +60,10 @@ Windows PowerShell 里把 `--` 写成带引号的 `'--'`：npm 装的 `claude.ps
 
 在 `C=C.BrBr>>BrCCBr` 中，交换对称等价原子的编号可以得到多种写法。引擎将它们合并，因此 `center.mapping.symmetryCollapsed` 为真，`ambiguous` 为假，`alternatives` 为空。
 
+开发版的 `check_reaction` 可按需返回 `center.mapping.analysis`。传入 `{"reaction":"CC(=O)O.CCO>>CC(=O)OCC.O","explain_mapping":true}`，在 `commonMaps` 查看各方案都会涉及的位点，在 `commonBonds` 和 `commonAtoms` 查看完全相同的变化。`destinations` 按首选、备选顺序列出原子的产物组分和位置，均从 0 计数。若 `truncated` 为真，这些比较只覆盖已列出的候选。
+
+传入 `{"reaction":"CC(=O)O.CCO>>CC(=O)OCC.O","probe_map":4,"probe_index":1}` 可按第二个候选假设 O4 的去向。`analysis.probe` 含加标后的无编号反应及重新计算的反应中心。模拟使用了这个假设，不能独立证明它。
+
 对于 `CC(=O)O.CCO>>CC(=O)OCC.O`，两种等代价的配对会把酯中与乙基相连的氧分别追溯到乙醇或乙酸，因此 `ambiguous` 仍为真。请对照 `alternatives` 查看其他候选。`truncated` 为真时，候选列表可能不完整。
 
 **规模与搜索预算**

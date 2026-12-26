@@ -42,14 +42,23 @@ function enumerate(a, b) {
     }
   }
   visit(0, 0);
-  return { ties, permutations };
+  return { best, ties, permutations };
 }
 
 export function checkOptimum(raw) {
   const { left, right } = parseReaction(raw);
   const a = graph(left), b = graph(right);
   const size = a.labels.length;
-  assert.ok(size === b.labels.length && size <= 8, raw);
+  // Isotope labels allow larger ring systems without a factorial blowup.
+  const counts = new Map();
+  let permutations = 1;
+  for (const el of a.labels) {
+    const n = (counts.get(el) || 0) + 1;
+    counts.set(el, n);
+    permutations *= n;
+  }
+  assert.deepEqual([...a.labels].sort(), [...b.labels].sort(), raw);
+  assert.ok(size <= 24 && permutations <= 40320, raw);
   const opt = enumerate(a, b), l = enumerate(a, a), r = enumerate(b, b);
   // Zero-cost self-matches are automorphisms. Enumerating each orbit once
   // leaves a partition of all optimal permutations into distinct classes.
@@ -61,9 +70,11 @@ export function checkOptimum(raw) {
     count++;
   }
   assert.equal(classes.size, opt.ties.length, raw);
-  const m = mapReaction(raw);
+  const m = mapReaction(raw, { explainMapping: true });
   assert.equal(m.source, 'inferred', raw);
-  const results = [m.reaction, ...m.alternatives].map(text => {
+  assert.equal(m.analysis.candidates.length, m.alternatives.length + 1, raw);
+  const results = [m.reaction, ...m.alternatives].map((text, index) => {
+    assert.equal(m.analysis.candidates[index].cost.total, opt.best, raw);
     const pairs = mapReaction(text).pairs;
     assert.equal(pairs.length, size, text);
     const key = pairs.map(pair => pair.right).join();
@@ -75,7 +86,8 @@ export function checkOptimum(raw) {
   // When capped, the search may stop before encountering a duplicate.
   if (!m.truncated || m.symmetryCollapsed) assert.equal(m.symmetryCollapsed, count < classes.size, raw);
   return { permutations: opt.permutations + l.permutations + r.permutations,
-    symmetry: count < classes.size, ambiguous: count > 1, capped: count > 4 };
+    symmetry: count < classes.size, ambiguous: count > 1, capped: count > 4,
+    projected: m.analysis.method === 'ring_projection' };
 }
 
 // Seeded small graphs with matched valence inventories. Include disconnected
@@ -114,7 +126,7 @@ export function checkGenerated(attempts) {
     state = (Math.imul(1664525, state) + 1013904223) >>> 0;
     return Math.floor(state / 2 ** 32 * n);
   };
-  const totals = { checked: 0, permutations: 0, symmetry: 0, ambiguous: 0, capped: 0 };
+  const totals = { checked: 0, permutations: 0, symmetry: 0, ambiguous: 0, capped: 0, projected: 0 };
   function check(a, b) {
     const result = checkOptimum(a + '>>' + b);
     totals.checked++;

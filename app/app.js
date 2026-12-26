@@ -395,6 +395,7 @@
     [N('SN2 · 自动映射'), 'CCBr.[OH-]>>CCO.[Br-]'],
     [N('SN2 · 原子映射'), '[CH3:1][Br:2].[OH-:3]>>[CH3:1][OH:3].[Br-:2]'],
     [N('¹⁸O 示踪酯化'), 'CC(=O)[18OH].OCC>>CC(=O)OCC.[18OH2]'],
+    [N('多环缩环 · 结构示例'), 'C1CCCCC1'.repeat(3) + '>>' + 'C1CCCC1C'.repeat(3)],
     [N('羟醛缩合'), 'CC=O.CC=O>>CC=CC=O.O'],
     ['Diels–Alder', 'C=CC=C.C=CC=O>>O=CC1CC=CCC1'],
     [N('烯烃 + HBr'), 'C=CC.Br>>CC(Br)C'],
@@ -454,6 +455,7 @@
   });
   // 切换候选只重算指定编号下的变化，保留最初推断的来源、提示和候选集。
   let rxView;
+  const inspectMapping = mappingInspector($('#r-out'), { esc, download, T, probe: L.isotopeProbe });
   $('#r-out').addEventListener('change', e => {
     if (e.target.id !== 'r-choice') return;
     const n = +e.target.value, first = rxView.result.center;
@@ -464,6 +466,7 @@
     $('#r-figure').innerHTML = reactionFigure(c, rxView.raw);
     revealReactionCenter();
     $('#r-changes').innerHTML = centerChanges(c);
+    inspectMapping(rxView.raw, first.mapping, n);
   });
   function centerPanel(c, m, choice) {
     if (c.status === 'unmapped') {
@@ -494,6 +497,7 @@
     return '<section class="rx-center"><div class="rx-top"><h3>' + T('反应中心 · 净变化') + '</h3><span class="badge ' + (partial || m.ambiguous || m.truncated ? 'warn' : 'neutral') + '">' +
       source + ' · ' + T('匹配 {n} 个原子', { n: c.matched }) + '</span></div>' +
       (caution.length ? '<div class="rx-comparison">' + chooser + '<p class="rx-caution' + (m.ambiguous || m.truncated ? ' warn' : '') + '" id="r-caution">' + caution.join(' ') + '</p></div>' : '') + mapped +
+      (m.analysis ? '<div class="rx-inspector"></div>' : '') +
       '<div id="r-changes" aria-live="polite" aria-atomic="true">' + centerChanges(c) + '</div></section>';
   }
   function centerChanges(c) {
@@ -526,7 +530,9 @@
     try {
       const p = L.parseReaction(c.mapping.reaction || raw);
       const view = c.matched > 12 || raw.length > 96 ? 'rx-side wide' : 'rx-side';
-      const side = (s, label) => '<div class="' + view + '" role="group" aria-label="' + label + '">' + L.renderReactionSide(s, c) + '</div>';
+      const targets = !!rxView.result.center.mapping.analysis;
+      const side = (s, label) => '<div class="' + view + '" role="group" aria-label="' + label + '">' +
+        L.renderReactionSide(s, c, { atomTargets: targets }) + '</div>';
       if (p.left && p.right) return '<div class="eq">' + side(p.left, T('反应物')) + '<div class="arr">' + I.longArrow + '</div>' + side(p.right, T('产物')) + '</div>';
     } catch { /* 保留可用的文字结果 */ }
     return '';
@@ -549,7 +555,7 @@
     const raw = $('#r-rx').value.trim();
     try {
       if (keepChoice !== true || rxView?.raw !== raw) {
-        const result = L.checkReaction(raw);
+        const result = L.checkReaction(raw, { explainMapping: true });
         rxView = { raw, result, center: result.center, choice: 0 };
       }
       const { result: r, center, choice } = rxView;
@@ -560,6 +566,7 @@
         (r.issues.length ? '<ul class="issues" style="margin-top:14px">' + r.issues.map(x => '<li class="' + esc(x.level) + '">' + esc(x.msg) + '</li>').join('') + '</ul>' : '') +
         (r.balanced ? '' : balanceHint(raw)) + centerPanel(center, r.center.mapping, choice);
       revealReactionCenter();
+      inspectMapping(raw, r.center.mapping, choice);
       try { showModel(raw); } catch { /* Keep the balance visible for unsupported inputs. */ }
     } catch (e) { out.innerHTML = '<p class="err" style="color:var(--bad);margin:0">' + esc(errMsg(e)) + '</p>'; }
   }

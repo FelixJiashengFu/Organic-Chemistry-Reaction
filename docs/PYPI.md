@@ -79,6 +79,8 @@ For bromoethane and hydroxide, C2–Br3 breaks and C2–O4 forms. The negative f
 | `center.mapping.pairs` | Each pair includes `map`, `el` and zero-based indices `left` and `right`. 每对原子记录映射号、元素及两侧从 0 开始的原子索引。 |
 | `center.mapping.symmetry_collapsed` | True when the engine has proved assignments interchangeable and grouped them. 为真时，引擎已证明部分映射等价并将其合并。JavaScript 和 MCP 使用 `center.mapping.symmetryCollapsed`。 |
 | `center.mapping.ambiguous`, `center.mapping.alternatives`, `center.mapping.truncated` | `ambiguous` is true if several equally scored optima remain after grouping. The engine lists up to three alternatives. `truncated` flags possible omissions. 合并后仍保留多个等代价最优方案时，`ambiguous` 为真。主方案外最多列出 3 个备选。若 `truncated` 为真，列表可能不全。 |
+| `center.mapping.analysis` | With `explain_mapping=True`, successful inference includes edit costs, common and variable sites, and destination indices for each returned candidate. 开发版可按需返回已列出方案的代价、共同位点、可变位点和原子去向。 |
+| `center.mapping.analysis.probe` | `probe_map=4, probe_index=1` assumes the second candidate's destination for atom 4 and repeats the search after labeling. 这是假设模拟，不能作为真实原子来源的独立证据。 |
 | `center.matched`, `center.maps` | Count of shared atom maps and tuple of changed map numbers. 前者是共有映射号数量，后者是参与变化的映射号元组。 |
 | `center.bonds` | Tuple of `BondChange` records with `kind`, endpoint `maps` and bond orders `before` and `after`. 每项记录变化类型、两端的映射号和前后键级，0 表示无键。 |
 | `center.atoms` | Tuple of `AtomChange` records with `map`, `el`, `isotope` and states `before` and `after`. Each state has `charge`, `h`, `nonbonding` and `unpaired`. H counts exclude separate H atoms. Unknown electron counts are `None`. 每项含映射号、元素、同位素及前后的形式电荷、附带氢数、非键电子数和未配对电子数。氢数不含单独列出的 H 原子，无法确定的电子数为 `None`。 |

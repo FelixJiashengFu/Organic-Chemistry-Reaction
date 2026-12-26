@@ -200,6 +200,47 @@ class Results(unittest.TestCase):
             self.assertEqual(ocr.reaction_center(center.mapped_reaction, engine=engine).bonds, center.bonds)
             self.assertEqual(ocr.reaction_center(raw, engine=engine), sn2)
 
+    def test_mapping_analysis(self):
+        raw = "CC(=O)O.CCO>>CC(=O)OCC.O"
+        with ocr.Engine() as engine:
+            m = ocr.map_reaction(raw, explain_mapping=True, engine=engine)
+            a = m.analysis
+            self.assertIsInstance(a, ocr.MappingAnalysis)
+            self.assertEqual(a, ocr.check(raw, explain_mapping=True, engine=engine).center.mapping.analysis)
+            self.assertEqual(a.common_maps, (4, 7))
+            self.assertEqual(a.variable_maps, (2, 6))
+            self.assertEqual((a.common_bonds, a.common_atoms), ((), ()))
+            self.assertEqual(a.products, ("C4H8O2", "H2O"))
+            self.assertEqual(a.destinations[3], ocr.AtomDestination(4, "O", None, (6, 3), (1, 0), (0, 3), 18))
+            self.assertEqual(a.destinations[6].components, (0, 1))
+            self.assertEqual(pickle.loads(pickle.dumps(m)), m)
+            for candidate, text in zip(a.candidates, (m.reaction, *m.alternatives)):
+                self.assertIsInstance(candidate, ocr.MappingCandidate)
+                self.assertEqual(candidate.cost, ocr.MappingCost(10, 0, 0, 0, 12, 12, 0, 34))
+                self.assertEqual(candidate.bonds, ocr.reaction_center(text, engine=engine).bonds)
+            rings = "C1CCCCC1" * 8 + ">>" + "C1CCCC1C" * 8
+            report = ocr.reaction_center(rings, explain_mapping=True, engine=engine).mapping.analysis
+            self.assertEqual(report.method, "ring_projection")
+            self.assertEqual([c.cost.total for c in report.candidates], [272, 272])
+            self.assertFalse(report.truncated)
+            self.assertIsNone(ocr.map_reaction(raw, engine=engine).analysis)
+            for text in (SN2, "C>>CC", "[CH3:8]C>>C[CH3:8]"):
+                self.assertIsNone(ocr.map_reaction(text, explain_mapping=True, engine=engine).analysis)
+            with self.assertRaises(ocr.ChemInputError):
+                ocr.map_reaction(raw, explain_mapping=1, engine=engine)
+            for i, tag in enumerate(("[18OH2]", "[18O]")):
+                trial = ocr.map_reaction(raw, probe_map=4, probe_index=i, engine=engine).analysis.probe
+                self.assertIsInstance(trial, ocr.IsotopeProbe)
+                self.assertIn(tag, trial.reaction.split(">>")[1])
+                self.assertEqual(trial.center, ocr.reaction_center(trial.reaction, engine=engine))
+                self.assertFalse(trial.center.mapping.ambiguous)
+                self.assertEqual(trial.center.bonds, a.candidates[i].bonds)
+                self.assertIsNone(trial.center.mapping.analysis)
+            for options in ({"probe_map": True}, {"probe_index": 1}, {"probe_map": 4, "probe_index": 2},
+                            {"probe_map": 4, "auto_map": False}):
+                with self.assertRaises(ocr.ChemInputError):
+                    ocr.check(raw, engine=engine, **options)
+
     def test_automatic_mapping_limits(self):
         chain = "C" * 254
         center = ocr.reaction_center(f"{chain}Br.[OH-]>>{chain}O.[Br-]")
@@ -668,6 +709,10 @@ center: ocr.ReactionCenter = ocr.reaction_center("[Br:1][Br:2]>>[Br:1].[Br:2]")
 bonds: Tuple[ocr.BondChange, ...] = ocr.check("CC>>CC").center.bonds
 mapping: ocr.AtomMapping = ocr.map_reaction("CBr.[OH-]>>CO.[Br-]")
 collapsed: bool = mapping.symmetry_collapsed
+detail: Optional[ocr.MappingAnalysis] = ocr.map_reaction("CC>>CC", explain_mapping=True).analysis
+if detail is not None:
+    score: ocr.MappingCost = detail.candidates[0].cost
+    targets: Tuple[ocr.AtomDestination, ...] = detail.destinations
 pairs: Tuple[ocr.AtomPair, ...] = mapping.pairs
 mapped: Optional[str] = ocr.reaction_center("CC>>CC", auto_map=False).mapped_reaction
 alternatives: Tuple[str, ...] = ocr.check("CC>>CC", auto_map=True).center.mapping.alternatives

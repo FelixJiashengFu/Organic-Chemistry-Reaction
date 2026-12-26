@@ -85,5 +85,26 @@ def stereo_controls():
             yield dict(smiles=smiles, center=order.index(indices.index(1)))
 
 
+def ring_controls():
+    """Alternative traversals of connected, formally balanced ring edits."""
+    rng = random.Random(7172)
+
+    def write(s):
+        mol = Chem.MolFromSmiles(s)
+        indices = list(range(mol.GetNumAtoms()))
+        rng.shuffle(indices)
+        return Chem.MolToSmiles(Chem.RenumberAtoms(mol, indices), canonical=False)
+
+    for size in range(4, 11):
+        for count in (3, 8, 256 // size):
+            before = ("C1" + "C" * (size - 1) + "1") * count
+            after = ("C1" + "C" * (size - 2) + "1C") * count
+            for _ in range(4):
+                left, right = write(before), write(after)
+                for a, b in ((left, right), (right, left)):
+                    yield dict(size=size, count=count, reaction=a + ">>" + b)
+
+
 if __name__ == "__main__":
-    print(json.dumps(dict(rdkit=rdBase.rdkitVersion, cases=list(generate()), stereo=list(stereo_controls()))))
+    print(json.dumps(dict(rdkit=rdBase.rdkitVersion, cases=list(generate()), stereo=list(stereo_controls()),
+                          rings=list(ring_controls()))))

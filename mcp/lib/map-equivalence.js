@@ -106,7 +106,7 @@ export function equivalentMappings(L, R, p, q, budget) {
   // rounds suffice for pruning; even indistinguishable colors still require
   // the exact adjacency checks below.
   let bins, classes = 0;
-  for (let round = 0; round <= 6; round++) {
+  for (let round = 0; round <= 3; round++) {
     if (!spend(round ? a.work + b.work : 2 * n)) return false;
     const ids = new Map();
     for (const g of [a, b]) {
@@ -137,9 +137,13 @@ export function equivalentMappings(L, R, p, q, budget) {
   function match(depth) {
     if (depth === n) return true;
     const i = order[depth];
-    for (const j of choices[i]) {
+    // A matched neighbor is also an exact constraint. In long chains
+    // it has a much smaller domain than a whole repeated color class.
+    let domain = choices[i];
+    for (const k of a.adj[i]) if (f[k] >= 0 && b.adj[f[k]].length < domain.length) domain = b.adj[f[k]];
+    for (const j of domain) {
       if (!spend(1)) return false;
-      if (rev[j] !== -1) continue;
+      if (rev[j] !== -1 || a.labels[i] !== b.labels[j]) continue;
       if (!spend(1 + a.adj[i].length + b.adj[j].length)) return false;
       if (a.adj[i].some(k => f[k] >= 0 && edge(p, i, k) !== edge(q, j, f[k]))) continue;
       if (b.adj[j].some(k => rev[k] >= 0 && edge(q, j, k) !== edge(p, i, rev[k]))) continue;

@@ -110,7 +110,7 @@ test('随机改写 SMILES 后反应中心和等价取代基的判断不变', opt
     encoding: 'utf8', windowsHide: true,
   });
   assert.equal(p.status, 0, p.stderr);
-  const { rdkit, cases, stereo } = JSON.parse(p.stdout);
+  const { rdkit, cases, stereo, rings } = JSON.parse(p.stdout);
   assert.equal(cases.length, 570);
   const edge = (a, b, before, after) => [Math.min(a, b), Math.max(a, b), before, after].join('/');
   for (const { kind, reaction, sites: [c, x, a, b] } of cases) {
@@ -142,6 +142,18 @@ test('随机改写 SMILES 后反应中心和等价取代基的判断不变', opt
     assert.ok(!stereocenters(mol).chiralCandidates.includes(center), smiles);
   }
   t.diagnostic(stereo.length + ' symmetric CHF controls, 15 arm pairs × 50 traversals');
+  assert.equal(rings.length, 168);
+  for (const { size, count, reaction } of rings) {
+    const c = reactionCenter(reaction, { explainMapping: true }), a = c.mapping.analysis;
+    assert.equal(c.matched, size * count, reaction);
+    assert.deepEqual([a.method, a.truncated, a.candidates.length], ['ring_projection', false, 2], reaction);
+    for (const candidate of a.candidates) {
+      assert.equal(candidate.cost.total, 34 * count);
+      assert.equal(candidate.atoms.length, 2 * count);
+      for (const kind of ['broken', 'formed']) assert.equal(candidate.bonds.filter(b => b.kind === kind).length, count);
+    }
+  }
+  t.diagnostic(rings.length + ' ring edits, 7 sizes × 3 lengths × 4 traversals × 2 directions');
 });
 
 test('感知结果与 RDKit 的差分：没登记的分歧一律失败', optional, () => {

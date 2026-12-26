@@ -20,7 +20,7 @@ const manyTies = labels.map(n => 'O=C[' + n + 'OH].[' + n + 'OH]C').join('.') + 
 const chain = 'C'.repeat(78);
 const longSN2 = chain + 'Br.[OH-]>>' + chain + 'O.[Br-]';
 const large = 'C'.repeat(257);
-const desktop = { width: 1360, height: 1200 };
+const desktop = { width: 1360, height: 1460 };
 try {
   const page = await browser.newPage({ offline: true, locale: 'zh-CN', viewport: desktop });
   page.setDefaultTimeout(15000);
@@ -36,6 +36,8 @@ try {
     const output = panel.locator('.rx-mapped input[readonly]');
     const halos = panel.locator('svg circle[style*="--t-fill"]');
     const choice = panel.locator('.rx-choice select');
+    const trace = panel.locator('.rx-trace'), trial = panel.locator('.rx-trial textarea');
+    const routes = panel.locator('.rx-route');
     async function esterView(zh) {
       assert.equal(await input.inputValue(), ester);
       assert.match(await text(), zh ? /自动推断/ : /Inferred mapping/);
@@ -126,25 +128,65 @@ try {
       assert.equal(await panel.getByRole('combobox', { name: zh ? '比较映射' : 'Compare mappings' }).count(), 1);
       assert.equal(await choice.locator('option').count(), 2);
       const first = await esterView(zh);
+      assert.equal(await trace.inputValue(), '4');
+      assert.deepEqual(await routes.locator('b').allTextContents(), ['O4 → H2O', 'O4 → C4H8O2']);
+      assert.equal(await panel.locator('[data-map-hit="4"].rx-traced').count(), 2);
+      await panel.locator('.rx-score summary').click();
+      assert.match(await panel.locator('.rx-terms').innerText(), /12.*12.*10.*34/s);
+      await panel.locator('.rx-simulate').click();
+      assert.match(await trial.inputValue(), /\[18OH2\]$/);
+      assert.equal(await input.inputValue(), ester);
       await choice.focus();
       await choice.press('ArrowDown');
       assert.equal(await choice.inputValue(), '1');
       assert.ok(await choice.evaluate(el => el === document.activeElement));
       const second = await esterView(zh);
+      assert.match((await trial.inputValue()).split('>>')[1], /\[18O\]/);
+      assert.equal(await trace.inputValue(), '4');
+      assert.ok(await panel.locator('.rx-score').evaluate(el => el.open));
       assert.notEqual(first.smiles, second.smiles);
       assert.notDeepEqual(first.highlights, second.highlights);
       if (isApp) {
         await page.locator('#lang-btn').click();
         assert.equal(await choice.inputValue(), '1');
+        assert.equal(await trace.inputValue(), '4');
+        assert.match((await trial.inputValue()).split('>>')[1], /\[18O\]/);
+        assert.equal(/[\u3400-\u9fff]/.test(await panel.locator('.rx-inspector').innerText()), !zh);
         assert.deepEqual(await esterView(!zh), second);
         await page.locator('#lang-btn').click();
       }
-      await choice.selectOption('0');
+      await routes.first().click();
+      assert.equal(await choice.inputValue(), '0');
       assert.deepEqual(await esterView(zh), first);
+      await panel.locator('.rx-side').first().locator('[data-map-hit="5"]').click();
+      assert.equal(await trace.inputValue(), '5');
+      assert.equal(await panel.locator('[data-map-hit="5"].rx-traced').count(), 2);
+      assert.deepEqual(await routes.locator('b').allTextContents(), ['O5 → C4H8O2', 'O5 → H2O']);
+      await routes.last().click();
+      const downloading = page.waitForEvent('download');
+      await panel.locator('.rx-export').click();
+      const download = await downloading;
+      const report = JSON.parse(fs.readFileSync(await download.path(), 'utf8'));
+      assert.equal(report.reaction, ester);
+      assert.deepEqual([report.schema, report.tracedMap, report.selectedIndex], ['ocg-mapping/1', 5, 1]);
+      assert.equal(report.mapping.analysis.probe.reaction, await trial.inputValue());
+      assert.equal(report.mapping.analysis.probe.center.mapping.ambiguous, false);
+      await examples.filter({ hasText: '¹⁸O' }).click();
+      assert.equal(await trace.inputValue(), '4');
+      assert.equal(await panel.locator('.rx-traced[data-map-hit="4"]').count(), 2);
+      assert.equal(await panel.locator('.rx-simulate').count(), 0);
+      assert.equal(await choice.count(), 0);
+      await examples.filter({ hasText: zh ? '多环缩环' : 'Ring contraction' }).click();
+      assert.match(await text(), zh ? /环片段匹配/ : /Ring projection/);
+      assert.equal(await choice.locator('option').count(), 2);
+      assert.equal(await trial.count(), 0);
+      await trace.selectOption('12');
+      assert.equal(await panel.locator('[data-map-hit="12"].rx-traced').count(), 2);
       await choice.selectOption('1');
       await input.fill('C.C.C.C>>C.C.C.C');
       assert.equal(await choice.count(), 0);
       await input.fill(manyTies);
+      assert.equal(await panel.locator('.rx-limited').count(), 1);
       assert.equal(await choice.inputValue(), '0');
       assert.equal(await choice.locator('option').count(), 4);
       assert.match(await text(), zh ? /还可能有其他得分相同/ : /Other mappings may share/);
@@ -176,13 +218,20 @@ try {
     }
     await page.setViewportSize({ width: 375, height: 812 });
     await checkChain(!isApp);
+    await trace.selectOption('2');
+    assert.deepEqual(await panel.locator('.rx-side').evaluateAll(sides => sides.map(side => {
+      const box = side.getBoundingClientRect(), dot = side.querySelector('.rx-traced').getBoundingClientRect();
+      return dot.left >= box.left - 1 && dot.right <= box.right + 1;
+    })), [true, true]);
     await input.fill(ester);
     await choice.selectOption('1');
+    await panel.locator('.rx-simulate').click();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await input.fill(sn2);
     assert.equal(await output.count(), 1);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await input.fill('[CH3:1][Br:2].[OH-:3]>>[CH3:1][OH:3].[Br-]');
+    assert.equal(await trace.count(), 0);
     assert.match(await text(), /C1–O3/);
     assert.doesNotMatch(await text(), /C1–Br2/);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -195,7 +244,7 @@ try {
     assert.match(await text(), isApp ? /Inferred mapping/ : /自动推断/);
   }
   assert.deepEqual(errors, []);
-  console.log('Offline App and playground passed for inferred, supplied, symmetric, tied, long, partial, skipped and invalid maps.');
+  console.log('Offline app and playground passed for maps, ring projection, atom tracing, isotope assumptions, export and mobile views.');
 } finally {
   await browser.close();
 }

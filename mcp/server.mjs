@@ -163,6 +163,9 @@ const TOOLS = [
       properties: {
         reaction: { type: 'string', description: '如 CBr.[OH-]>>CO.[Br-]' },
         auto_map: { type: 'boolean', description: '默认 true。只对守恒且两侧均无编号的反应尝试离线映射，每侧最多 256 个显式原子。超出规模或搜索预算时请查看 center.mapping.reason。false 时仅使用输入中的编号。始终保留已有的完整或部分编号。' },
+        explain_mapping: { type: 'boolean', description: '默认 false。自动映射成功时附上 center.mapping.analysis，比较已返回的候选代价、共同变化、可变位点与原子去向。代价不代表能量或概率。' },
+        probe_map: { type: 'integer', description: '模拟指定自动编号（1 到 256）的同位素去向，自动附上解释。按所选方案给两端加标后清除编号重新计算。模拟不能验证该假设。' },
+        probe_index: { type: 'integer', description: '与 probe_map 配合使用。0 为首选，1 到 3 为已显示的备选下标。默认 0。' },
       },
       required: ['reaction'],
     },
@@ -429,6 +432,26 @@ const outSide = obj({ formula: str(), charge: int(), electrons: int() });
 const outAtomState = obj({
   charge: int(), h: int('不含独立氢原子'), nonbonding: T(['integer', 'null']), unpaired: T(['integer', 'null']),
 });
+const outBondChange = obj({ maps: arr(int()), elements: arr(str()), kind: str('formed / broken / order'), before: int(), after: int() });
+const outAtomChange = optional(obj({ map: int(), el: str(), before: outAtomState, after: outAtomState }), { isotope: int() });
+const outMappingAnalysis = obj({
+  method: T('string', '搜索算法', { enum: ['branch_and_bound', 'ring_projection'] }),
+  truncated: bool('候选可能未列完。以下比较仅覆盖已返回的方案。'),
+  candidates: arr(obj({
+    cost: obj({ hydrogen: int(), charge: int(), unpaired: int(), aromatic: int(),
+      broken: int(), formed: int(), order: int(), total: int('图编辑代价，不代表能量或概率') }),
+    maps: arr(int()), bonds: arr(outBondChange), atoms: arr(outAtomChange),
+  }), '按首选、备选顺序排列'),
+  commonMaps: arr(int(), '每个已显示方案都涉及的位点，具体变化可能不同'),
+  variableMaps: arr(int(), '仅部分已显示方案涉及的位点'),
+  commonBonds: arr(outBondChange), commonAtoms: arr(outAtomChange),
+  products: arr(str(), '按连通分量排列的产物分子式与电荷'),
+  destinations: arr(optional(obj({
+    map: int(), el: str(), right: arr(int(), '各方案中产物侧全局原子下标，从 0 开始'),
+    components: arr(int(), '各方案中的产物组分下标，从 0 开始'),
+    positions: arr(int(), '各方案中原子在其组分内的下标，从 0 开始'),
+  }), { isotope: int(), tracer: int('可用于假设模拟的未占用同位素质量数') })),
+});
 const outCenter = obj({
   status: str('complete / partial / unmapped / invalid'), reason: str(), matched: int(),
   mapping: obj({
@@ -443,8 +466,13 @@ const outCenter = obj({
     pairs: arr(obj({ map: int(), left: int('反应物中的原子序号，从 0 开始'), right: int('产物中的原子序号，从 0 开始'), el: str() })),
   }),
   maps: arr(int(), '所有变化涉及的映射号'), missingLeft: arr(int()), missingRight: arr(int()), ignoredKekuleBonds: int(),
-  bonds: arr(obj({ maps: arr(int()), elements: arr(str()), kind: str('formed / broken / order'), before: int(), after: int() })),
-  atoms: arr(optional(obj({ map: int(), el: str(), before: outAtomState, after: outAtomState }), { isotope: int() })),
+  bonds: arr(outBondChange), atoms: arr(outAtomChange),
+});
+// The isotope replay is an ordinary check, without a second nested analysis.
+const outProbe = obj({ map: int(), index: int('从 0 开始的方案下标'), el: str(), isotope: int(),
+  reaction: str('假设指定去向后生成的无编号反应，不代表实测'), center: outCenter });
+const outExplainedCenter = optional(outCenter, {
+  mapping: optional(outCenter.properties.mapping, { analysis: optional(outMappingAnalysis, { probe: outProbe }) }),
 });
 const outSummary = obj({ total: int(), passed: int(), errors: int(), warnings: int() });
 const outCheck = obj({ name: str(), level: str(), detail: str() });
@@ -464,7 +492,7 @@ const OUTPUT_SCHEMAS = {
     atoms: arr(optional(obj({ index: int(), el: str(), charge: int(), h: int() }), { map: int(), isotope: int(), lonePairs: num('主族原子才有'), unpaired: num('主族原子才有') })),
   }),
   check_reaction: optional(obj({
-    balanced: bool(), left: outSide, right: outSide, difference: T('object', '元素 → 右侧减左侧'), issues: arr(outIssue), reactants: int(), products: int(), center: outCenter,
+    balanced: bool(), left: outSide, right: outSide, difference: T('object', '元素 → 右侧减左侧'), issues: arr(outIssue), reactants: int(), products: int(), center: outExplainedCenter,
   }), { agents: str() }),
   classify_reaction: obj({
     model: str(), label: T(['string', 'null'], '类别；拒判时为 null'), reason: T(['string', 'null'], '拒判原因；给出类别时为 null'),
@@ -1132,7 +1160,9 @@ const HANDLERS = {
     if (out) { writeOut(out, res.svg, a.overwrite === true); res.saved = out; }
     return ok(res);
   },
-  check_reaction: a => ok(checkReaction(strArg(a, 'reaction', LIMITS.reaction), { autoMap: a.auto_map !== false })),
+  check_reaction: a => ok(checkReaction(strArg(a, 'reaction', LIMITS.reaction),
+    { autoMap: a.auto_map !== false, explainMapping: a.explain_mapping === true,
+      probeMap: a.probe_map, probeIndex: a.probe_index })),
   balance_reaction: a => ok(balanceReaction(strArg(a, 'reaction', LIMITS.reaction), { medium: a.medium ?? null, extra: a.extra !== false })),
   classify_reaction: async a => {
     const { classify } = await import('./research.mjs');

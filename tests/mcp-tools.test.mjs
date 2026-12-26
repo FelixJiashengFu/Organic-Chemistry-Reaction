@@ -85,6 +85,27 @@ test('check_reaction：结果 schema 区分对称等价与剩余歧义，两种�
     const ester = (await check('CC(=O)O.CCO>>CC(=O)OCC.O')).center;
     assert.ok(ester.mapping.ambiguous);
     assert.equal(ester.mapping.alternatives.length, 1);
+    assert.ok(!('analysis' in ester.mapping));
+    const explained = (await call('check_reaction', {
+      reaction: 'CC(=O)O.CCO>>CC(=O)OCC.O', explain_mapping: true,
+    })).structuredContent.center.mapping.analysis;
+    assert.deepEqual(explained.commonMaps, [4, 7]);
+    assert.deepEqual(explained.destinations[3].components, [1, 0]);
+    assert.deepEqual(explained.candidates.map(c => c.cost.total), [34, 34]);
+    const trial = (await call('check_reaction', {
+      reaction: 'CC(=O)O.CCO>>CC(=O)OCC.O', probe_map: 4, probe_index: 1,
+    })).structuredContent.center.mapping.analysis.probe;
+    assert.equal(trial.index, 1);
+    assert.equal(trial.center.mapping.ambiguous, false);
+    assert.match(trial.reaction.split('>>')[1], /\[18O\]/);
+    for (const args of [{ probe_map: 0 }, { probe_map: 257 }, { probe_index: 1 }, { probe_map: 1, probe_index: 4 }]) {
+      const bad = await call('check_reaction', { reaction: 'C>>C', ...args });
+      assert.equal(bad.isError, true);
+      assert.match(textOf(bad), /probe(Map|Index)/);
+    }
+    const invalid = await call('check_reaction', { reaction: 'C>>C', explain_mapping: 'true' });
+    assert.equal(invalid.isError, true);
+    assert.match(textOf(invalid), /explain_mapping/);
     const chain = 'C'.repeat(80);
     const long = (await check(chain + 'Br.[OH-]>>' + chain + 'O.[Br-]')).center;
     assert.equal(long.matched, 82);

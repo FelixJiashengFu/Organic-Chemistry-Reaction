@@ -2,6 +2,7 @@
 // This compares endpoint graphs, not pathways or stereochemistry. The integer
 // objective is a ranking heuristic, never a probability or an energy.
 import { equivalentMappings, fragmentSymmetry } from './map-equivalence.js';
+import { ringProjection } from './ring-mapping.js';
 
 const MAP_ATOM_LIMIT = 256, MAP_SEARCH_LIMIT = 1000000, MAP_KEEP = 4;
 const mappingWeights = [5, 1, 2, 6]; // attached H, charge, unpaired, aromatic
@@ -232,7 +233,7 @@ function compareLocants(a, b) {
   return a.length - b.length;
 }
 
-function assignmentSearch(L, R) {
+function assignmentSearch(L, R, projectRings) {
   const n = L.atoms.length;
   const { base, floor, pool, rows, rowMin, columnMin } = mappingBounds(L, R);
   const allowSymmetry = !L.stereoIgnored && !R.stereoIgnored;
@@ -268,23 +269,34 @@ function assignmentSearch(L, R) {
   const fragmentBudget = { left: 400000 };
   let interchangeable;
   let budget = MAP_SEARCH_LIMIT;
-  function visit(k, cost, lower, columns, atomExcess) {
-    if (k === n) {
-      if (!solutions.length || cost < best) { best = cost; solutions = []; overflow = false; collapsed = hasSymmetry; }
-      // Compare before applying the four-candidate cap. Never collapse on
-      // equal cost, identical changed-site count or a fingerprint alone.
-      const same = allowSymmetry ? solutions.findIndex(p => equivalentMappings(L, R, p, forward, symmetryBudget)) : -1;
-      if (same >= 0) {
-        collapsed = true;
-        if (cost && compareLocants(mappingLocants(L, R, forward), mappingLocants(L, R, solutions[same])) < 0) {
-          solutions[same] = Array.from(forward);
-        }
-        return;
+  function record(solution, cost) {
+    if (!solutions.length || cost < best) { best = cost; solutions = []; overflow = false; collapsed = hasSymmetry; }
+    // Compare before applying the four-candidate cap. Never collapse on
+    // equal cost, identical changed-site count or a fingerprint alone.
+    const same = allowSymmetry ? solutions.findIndex(p => equivalentMappings(L, R, p, solution, symmetryBudget)) : -1;
+    if (same >= 0) {
+      collapsed = true;
+      if (cost && compareLocants(mappingLocants(L, R, solution), mappingLocants(L, R, solutions[same])) < 0) {
+        solutions[same] = Array.from(solution);
       }
-      if (solutions.length < MAP_KEEP) solutions.push(Array.from(forward));
-      else overflow = true;
-      return;
+      return false;
     }
+    if (solutions.length < MAP_KEEP) solutions.push(Array.from(solution));
+    else overflow = true;
+    return overflow;
+  }
+  if (projectRings) {
+    const limit = Math.floor(MAP_SEARCH_LIMIT / 4), projectionBudget = { left: limit };
+    const projected = ringProjection(L, R, {
+      gap: mappingGap, edit: mappingEdgeCost, atom: (i, j) => rows[i][R.group[j].id].atomCost,
+      hWeight: mappingWeights[0], accept: record,
+    }, projectionBudget);
+    if (projected) return { solutions, best, method: 'ring_projection',
+      truncated: projected.truncated, collapsed: projected.collapsed || collapsed };
+    budget -= limit - Math.max(0, projectionBudget.left);
+  }
+  function visit(k, cost, lower, columns, atomExcess) {
+    if (k === n) { record(forward, cost); return; }
     const i = order[k], kind = L.kind[i], choices = buffers[k], fixed = earlier[i];
     let count = 0;
     // If a missing bond at a fixed endpoint would exceed the whole
@@ -390,7 +402,33 @@ function assignmentSearch(L, R) {
   // On budget exhaustion the best traversal seen may still be suboptimal.
   // Allow a partial enumeration only when the root bound certifies its cost.
   if (exhausted && best !== rootBound) return null;
-  return { solutions, truncated: overflow || exhausted, collapsed };
+  return { solutions, best, method: 'branch_and_bound', truncated: overflow || exhausted, collapsed };
+}
+
+// Independently sum the original, unshifted objective. This checks the
+// certificate against the returned permutation, including a reverse search.
+function mappingScore(L, R, p) {
+  const result = { hydrogen: 0, charge: 0, unpaired: 0, aromatic: 0, broken: 0, formed: 0, order: 0 };
+  const keys = ['hydrogen', 'charge', 'unpaired', 'aromatic'];
+  const inverse = new Int16Array(p.length).fill(-1);
+  for (let i = 0; i < p.length; i++) {
+    const j = p[i];
+    if (inverse[j] !== -1 || L.labels[i] !== R.labels[j]) return null;
+    inverse[j] = i;
+    const a = L.group[i].values, b = R.group[j].values;
+    for (let k = 0; k < keys.length; k++) result[keys[k]] += Math.abs(a[k] - b[k]) * mappingWeights[k];
+    for (const x of L.adjacent[i]) if (i < x) {
+      const after = R.edges[j][p[x]];
+      const gap = mappingGap(L.labels[i], L.labels[x]);
+      if (after) result.order += mappingEdgeCost(L.edges[i][x], after, gap);
+      else result.broken += gap;
+    }
+  }
+  for (let j = 0; j < p.length; j++) for (const y of R.adjacent[j]) {
+    if (j < y && !L.edges[inverse[j]][inverse[y]]) result.formed += mappingGap(R.labels[j], R.labels[y]);
+  }
+  result.total = Object.values(result).reduce((s, x) => s + x, 0);
+  return result;
 }
 
 function rankMappings(L, R, solutions) {
@@ -420,7 +458,7 @@ function numberSide(mol, numbers) {
   });
 }
 
-export function inferAtomMapping(left, right, agents, leftStates, rightStates) {
+export function inferAtomMapping(left, right, agents, leftStates, rightStates, explanation, projectRings = true) {
   const n = left.atoms.length;
   if (n !== right.atoms.length) return mappingInfo('atom_inventory');
   if (n > MAP_ATOM_LIMIT) return mappingInfo('size_limit');
@@ -428,19 +466,30 @@ export function inferAtomMapping(left, right, agents, leftStates, rightStates) {
   const a = mappingGraph(left, leftStates, kinds), b = mappingGraph(right, rightStates, kinds);
   const inventory = g => [...g.labels].sort().join('|');
   if (inventory(a) !== inventory(b)) return mappingInfo('atom_inventory');
-  let found = assignmentSearch(a, b);
+  let found = assignmentSearch(a, b, projectRings);
   // Scores are symmetric. If the first frontier stalls, a product-side
   // anchor may be much more selective. Invert back to reactant numbering.
   if (!found) {
-    found = assignmentSearch(b, a);
+    // The projection has already considered the more covered side.
+    found = assignmentSearch(b, a, false);
     if (found) found.solutions = found.solutions.map(p => {
       const inverse = Array(n);
       p.forEach((i, j) => { inverse[i] = j; });
       return inverse;
     });
   }
-  if (!found || !found.solutions.length) return mappingInfo('search_limit');
+  if (!found || !found.solutions.length || !Number.isSafeInteger(found.best)) return mappingInfo('search_limit');
   rankMappings(a, b, found.solutions);
+  if (explanation || found.method === 'ring_projection') {
+    const costs = found.solutions.map(p => mappingScore(a, b, p));
+    if (costs.some(c => !c || !Number.isSafeInteger(c.total) || c.total !== found.best)) {
+      return mappingInfo('search_limit');
+    }
+    if (explanation) {
+      explanation.method = found.method;
+      explanation.costs = costs;
+    }
+  }
   const lhs = numberSide(left, a.atoms.map((_, i) => i + 1));
   const reactions = found.solutions.map(solution => {
     const ids = Array(n);

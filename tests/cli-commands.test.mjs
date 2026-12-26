@@ -156,6 +156,25 @@ test('check 默认推断原子映射，--no-map 只关闭推断，手写的部�
   fails(['check', raw, '--no-map', '--no-map'], /重复/);
 });
 
+test('check 区分对称等价与不同候选，跳过超限的映射时仍报告守恒', () => {
+  const help = run(['check', '--help']).stdout;
+  for (const key of ['symmetryCollapsed', 'ambiguous', '256', 'size_limit', 'search_limit']) assert.ok(help.includes(key), key);
+  const symmetric = json(['check', 'C=C.BrBr>>BrCCBr']).center.mapping;
+  assert.deepEqual([symmetric.symmetryCollapsed, symmetric.ambiguous, symmetric.alternatives], [true, false, []]);
+  const ester = json(['check', 'CC(=O)O.CCO>>CC(=O)OCC.O']).center.mapping;
+  assert.deepEqual([ester.ambiguous, ester.alternatives.length], [true, 1]);
+  const chain = 'C'.repeat(80);
+  const big = json(['check', chain + 'Br.[OH-]>>' + chain + 'O.[Br-]']).center;
+  assert.deepEqual([big.status, big.matched, big.maps], ['complete', 82, [80, 81, 82]]);
+  const huge = 'C'.repeat(257);
+  const difficult = 'C'.repeat(40) + '>>' + 'C'.repeat(19) + '(C)' + 'C'.repeat(20);
+  for (const [reaction, reason] of [[huge + '>>' + huge, 'size_limit'], [difficult, 'search_limit']]) {
+    const { balanced, center } = json(['check', reaction]);
+    assert.deepEqual([balanced, center.status, center.mapping.reason, center.mapping.reaction],
+      [true, 'unmapped', reason, null]);
+  }
+});
+
 test('check 不守恒时给出补法；守恒或只是映射号有错时不给', () => {
   const { balanced, suggestion, center } = json(['check', 'CC(=O)O.OCC>>CC(=O)OCC'], 2);
   assert.equal(balanced, false);

@@ -1,0 +1,106 @@
+// A candidate ties each left atom i to a right atom p[i]. Two candidates
+// describe the same change iff some permutation f preserves L and induces
+// an automorphism p[i] -> q[f(i)] of R. Never merge on a fingerprint alone.
+export function equivalentMappings(L, R, p, q, budget) {
+  const n = L.atoms.length;
+  if (n !== R.atoms.length || p.length !== n || q.length !== n || !Number.isSafeInteger(budget?.left)) return false;
+  function spend(work) {
+    if (budget.left < work) { budget.left = 0; return false; }
+    budget.left -= work;
+    return true;
+  }
+  if (!spend(n + 1)) return false;
+  const inverseP = new Int32Array(n).fill(-1), inverseQ = new Int32Array(n).fill(-1), moved = [];
+  let stereo = L.stereoIgnored || R.stereoIgnored;
+  for (let i = 0; i < n; i++) {
+    const a = p[i], b = q[i];
+    if (!Number.isInteger(a) || !Number.isInteger(b) || inverseP[a] !== -1 || inverseQ[b] !== -1) return false;
+    inverseP[a] = inverseQ[b] = i;
+    if (a !== b) moved.push(i);
+    if (L.atoms[i].stereoMark || R.atoms[i].stereoMark) stereo = true;
+  }
+  if (!moved.length) return true;
+  // The caller also excludes directional bonds, which are absent from edges.
+  if (stereo) return false;
+
+  const state = a => [a.el, a.isotope ?? '', a.h ?? 0, a.charge ?? 0, +!!a.aromatic, a.radical ?? ''].join(',');
+  // Most ties swap equivalent ends of a single molecule or identical copies
+  // of a fragment. Only edges incident to moved vertices can differ.
+  function symmetry(g, vertex, image) {
+    for (const k of moved) {
+      const i = vertex(k), j = image(i);
+      if (!spend(1 + g.adjacent[i].length) || state(g.atoms[i]) !== state(g.atoms[j])) return false;
+      for (const v of g.adjacent[i]) if (g.edges[i][v] !== g.edges[j][image(v)]) return false;
+    }
+    return true;
+  }
+  if (symmetry(R, i => p[i], j => q[inverseP[j]]) || symmetry(L, i => i, i => inverseQ[p[i]])) return true;
+
+  // Pull the product graph back onto the reactant indices. Each edge has an
+  // ordered pair of bond types (0 absent, 1..4 ordinary, 5 aromatic).
+  const edge = (map, i, j) => 8 * L.edges[i][j] + R.edges[map[i]][map[j]];
+  function transition(map, inverse) {
+    const adj = [], labels = [];
+    let work = n;
+    for (let i = 0; i < n; i++) {
+      if (!spend(1 + L.adjacent[i].length + R.adjacent[map[i]].length)) return null;
+      const ns = L.adjacent[i].slice();
+      for (const j of R.adjacent[map[i]]) if (!L.edges[i][inverse[j]]) ns.push(inverse[j]);
+      adj.push(ns);
+      labels.push(state(L.atoms[i]) + '>' + state(R.atoms[map[i]]));
+      work += ns.length;
+    }
+    return { map, adj, labels, work };
+  }
+  const a = transition(p, inverseP), b = transition(q, inverseQ);
+  if (!a || !b) return false;
+
+  // Shared, collision-free colors only restrict the candidate sets. A few
+  // rounds suffice for pruning; even indistinguishable colors still require
+  // the exact adjacency checks below.
+  let bins, classes = 0;
+  for (let round = 0; round <= 6; round++) {
+    if (!spend(round ? a.work + b.work : 2 * n)) return false;
+    const ids = new Map();
+    for (const g of [a, b]) {
+      g.labels = g.labels.map((label, i) => {
+        const key = round ? label + '/' + g.adj[i].map(j => edge(g.map, i, j) + ':' + g.labels[j]).sort().join(',') : label;
+        if (!ids.has(key)) ids.set(key, ids.size);
+        return ids.get(key);
+      });
+    }
+    bins = Array.from({ length: ids.size }, () => []);
+    b.labels.forEach((color, j) => bins[color].push(j));
+    const counts = bins.map(bin => bin.length);
+    for (const color of a.labels) if (--counts[color] < 0) return false;
+    if (ids.size === classes || ids.size === n) break;
+    classes = ids.size;
+  }
+  // Start each connected component at a rare color, then follow neighbors
+  // so most incompatible branches fail as soon as a vertex is considered.
+  const choices = a.labels.map(color => bins[color]), order = [], seen = new Set();
+  const priority = (i, j) => choices[i].length - choices[j].length || a.adj[j].length - a.adj[i].length;
+  function grow(i) {
+    if (seen.has(i)) return;
+    seen.add(i); order.push(i);
+    a.adj[i].sort(priority).forEach(grow);
+  }
+  [...choices.keys()].sort(priority).forEach(grow);
+  const f = new Int32Array(n).fill(-1), rev = new Int32Array(n).fill(-1);
+  function match(depth) {
+    if (depth === n) return true;
+    const i = order[depth];
+    for (const j of choices[i]) {
+      if (!spend(1)) return false;
+      if (rev[j] !== -1) continue;
+      if (!spend(1 + a.adj[i].length + b.adj[j].length)) return false;
+      if (a.adj[i].some(k => f[k] >= 0 && edge(p, i, k) !== edge(q, j, f[k]))) continue;
+      if (b.adj[j].some(k => rev[k] >= 0 && edge(q, j, k) !== edge(p, i, rev[k]))) continue;
+      f[i] = j; rev[j] = i;
+      if (match(depth + 1)) return true;
+      f[i] = rev[j] = -1;
+    }
+    return false;
+  }
+  return match(0);
+}

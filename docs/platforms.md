@@ -297,7 +297,7 @@ claude.ai、ChatGPT、Dify 等的连接器从它们自己的服务器发请求�
 | `search` / `fetch` | 专题检索（ChatGPT 连接器 / 深度研究要求的接口） |
 | `get_style_guide` | 绘图约定 + 规格格式 + 完整示例 |
 
-对两侧都没有编号的守恒反应，如 `{"reaction":"CBr.[OH-]>>CO.[Br-]"}`，`check_reaction` 会尝试在本地计算原子对应关系。已有编号即使不完整也会保留。读取 `center.mapping.source` 区分输入给定的 `provided`、近似推断的 `inferred` 和缺少映射的 `none`。`center.status: "complete"` 只说明两侧图中的全部原子都有对应且反应守恒。推断结果仍需复核，尤其要留意 `ambiguous` 和 `truncated`。参见 [反应中心与原子映射](../mcp/README.md#反应中心与原子映射)。
+对两侧都没有编号的守恒反应，如 `{"reaction":"CBr.[OH-]>>CO.[Br-]"}`，`check_reaction` 会尝试在本地计算原子对应关系。已有编号即使不完整也会保留。读取 `center.mapping.source` 区分输入给定的 `provided`、近似推断的 `inferred` 和缺少映射的 `none`。`center.status: "complete"` 只说明两侧图中的全部原子都有对应且反应守恒。每侧最多 256 个显式原子，仍受输入长度与搜索预算限制。`symmetryCollapsed` 表示已合并对称等价方案。推断结果仍需复核，尤其要留意 `ambiguous` 和 `truncated`。参见 [反应中心与原子映射](../mcp/README.md#反应中心与原子映射)。
 
 另有 3 个内置 prompts（`draw_mechanism`、`spectroscopy_and_structure`、`lab_safety_prep`）与资源 `ocg://guide/*`、`ocg://topics/{id}`。工具参数只用最基本的 JSON Schema（无 `oneOf` / `$ref` / `default`），机理规格既可以传对象 `spec`，也可以传字符串 `spec_json`，适配对嵌套参数支持不好的平台。
 

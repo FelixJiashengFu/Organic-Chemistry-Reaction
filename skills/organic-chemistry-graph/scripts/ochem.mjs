@@ -60,7 +60,10 @@ ${STRUCTURE}文件里的坐标会用来排版。
 不守恒时退出码 2，结果里的 suggestion 给出怎样才能配平（补上的物种只是提议）。
 center 列出共同映射原子的净成键、断键、键级和原子状态变化。partial 只覆盖部分，unmapped 或 invalid 时不能判断。
 center.mapping.source 为 provided（输入给定）、inferred（近似推断）或 none（未映射）。
-推断结果见 center.mapping.reaction。请复核原子去向，尤其是 ambiguous 或 truncated 为 true 时。complete 只表示覆盖完整且守恒。
+推断结果见 center.mapping.reaction。symmetryCollapsed 为 true 时已合并对称等价的编号。
+ambiguous 为 true 时仍有等代价候选，见 alternatives。truncated 为 true 时可能未列全。complete 只表示覆盖完整且守恒。
+自动推断每侧最多 256 个分子图原子，单独写出的氢也计入。超出上限时 center.mapping.reason 为 size_limit。
+若搜索预算内无法确认最低代价的配对，原因为 search_limit。两种情况都保留守恒结果，请补充映射号后重试。
 例：ochem check "[CH3:1][Br:2].[OH-:3]>>[CH3:1][OH:3].[Br-:2]"
 check 不看 @ / @@ 与 / \\；构型翻转还是保持请用 ochem stereo。${REACTION}`,
   },

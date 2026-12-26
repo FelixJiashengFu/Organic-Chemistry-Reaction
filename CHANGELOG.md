@@ -1,5 +1,13 @@
 # Changelog · 更新说明
 
+## 2.9.0 · 2026-12-26
+
+- 自动映射上限从每侧 64 个显式原子提高至 256 个。搜索同时使用两侧的原子环境和键数下界，必要时从产物侧重试。预算内无法确认最低代价时仍会明确跳过。
+- 显式氢转移和未配对电子变化分别评分。仅在证明对称等价时合并编号方案。Python 使用 `symmetry_collapsed`，JavaScript、CLI 和 MCP 使用 `symmetryCollapsed`。合并后仍有并列候选才标记 `ambiguous`。
+- 实测 210 条教学反应中有并列方案的从 179 条减少至 23 条。60 步内部参考中，首选反应中心严格匹配从 48 步提高至 57 步，允许对称等价编号后从 58 步提高至 60 步。[复现方法与局限](docs/research.md)
+- The offline mapper now accepts up to 256 explicit atoms per side. It scores explicit hydrogen transfers and unpaired electrons separately, groups proven symmetry equivalents and retries difficult searches from the product side.
+- The app and playground distinguish interchangeable numbering from competing changes, and allow scrolling to inspect long structures. The bounded solver can decline difficult inputs. Internal reference agreement does not establish experimental atom origins.
+
 ## 2.8.0 · 2026-12-26
 
 ### 中文

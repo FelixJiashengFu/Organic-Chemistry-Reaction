@@ -161,7 +161,11 @@ h2.sec small,.stage-top .tag,.stat span,.tile b,.tag,.ledger h4,table.data th{fo
 .rs-viewport{border:1px solid var(--glass-edge);border-radius:22px;box-shadow:var(--rim),var(--shadow-2);background:var(--ice)}
 .view.reader{width:100%}
 .reader-bar .t span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#r-out .eq>div:not(.arr){max-width:100%;overflow-x:auto}
+#r-figure .rx-side{max-width:100%;min-width:0;max-height:48vh;overflow:auto;overscroll-behavior-inline:contain;scrollbar-color:var(--accent-line) transparent}
+#r-figure .rx-side svg{display:block}
+#r-figure .rx-side.wide svg{max-width:none!important}
+@media(min-width:761px){#r-figure .eq{flex-wrap:nowrap}#r-figure .arr{flex:none}}
+#r-out .ledger dd{overflow-wrap:anywhere}
 .rx-center{border-top:1px solid var(--line);padding-top:14px;margin:14px 0 0;overflow-wrap:anywhere}
 .rx-center .rx-top{gap:8px}
 .rx-center h3{font-size:15px;margin:0}
@@ -170,7 +174,9 @@ h2.sec small,.stage-top .tag,.stat span,.tile b,.tag,.ledger h4,table.data th{fo
 .rx-center li b{font:600 13px/1.6 var(--mono);color:var(--teal)}
 .rx-center p{margin:8px 0 0}
 .rx-center .badge{white-space:normal;height:auto;min-height:24px}
-.rx-caution{color:var(--warn);font-size:13px;font-weight:550}
+.rx-caution{color:var(--ink-2);font-size:13px}
+.rx-caution.warn{color:var(--warn);font-weight:550}
+.rx-symmetry{font-weight:600;color:var(--teal)}
 .rx-comparison,.rx-choice{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
 .rx-comparison{margin-top:10px}
 .rx-comparison .rx-caution{margin:0;flex:1 1 18em}

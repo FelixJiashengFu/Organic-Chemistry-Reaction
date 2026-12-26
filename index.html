@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="有机化学图解：反应机理与合成路线的单文件交互页。结构式与弯箭头手绘成 SVG，分子式、元素与电荷守恒由脚本从画出的结构核验，离线可开。">
+<meta name="description" content="有机化学图解 v2.6.0。22 个反应专题、67 道中英文推电子练习。点选原子与键，核对弯箭头、键级与形式电荷，离线复习错题。">
 <title>Organic Chemistry Graph · 有机化学图解</title>
 <style>
 :root{
@@ -80,6 +80,7 @@ footer{margin-top:30px;border-top:1px solid var(--rule);padding-block:22px 44px;
 .legend li{display:inline-flex;align-items:center;gap:6px}
 .try-it{display:inline-flex;align-items:center;min-height:40px;margin-top:14px;padding:6px 17px;border-radius:24px;background:linear-gradient(164deg,#0b71df,#0056c2);box-shadow:var(--shade);color:#fff;font-size:14px;font-weight:600;text-decoration:none}
 .try-it:hover{background:#004db0}
+.download-practice{display:inline-block;font-size:14px;margin:12px 0 0 12px}
 .sw{display:inline-block;width:14px;height:14px;border-radius:50%}
 .sw-p{background:var(--p-fill);border:1px solid var(--p-line)}
 .sw-t{background:var(--t-fill);border:1px solid var(--t-line)}
@@ -131,12 +132,13 @@ a.card p{color:var(--ink-soft);font-size:14px;margin:0 0 20px}
   <div class="hero">
     <div>
       <h1>看清结构，<br>读懂电子的流向。</h1>
-      <p>沿弯箭头学习 <span data-count="topics">22</span> 个反应专题，逐帧追踪原子、核对价键与电荷守恒。每个专题都能离线打开。</p>
+      <p>沿弯箭头学习 <span data-count="topics">22</span> 个反应专题，再用 67 道中英文练习自己补齐弯箭头。逐帧核对键级与形式电荷，离线也能复习错题。</p>
       <ul class="legend">
         <li><span class="sw sw-a" aria-hidden="true">↷</span>一对电子的流向</li>
         <li><span class="sw sw-p"></span><span class="sw sw-t"></span>追踪的原子</li>
       </ul>
       <a class="try-it" href="./practice/index.html#sn2-azide-inversion">从 SN2 开始练习推电子 →</a>
+      <a class="download-practice" href="https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/download/v2.6.0/Organic-Chemistry-Practice-2.6.0.html">下载离线练习页</a>
     </div>
     <a class="feature" href="./topics/diels-alder/index.html" aria-label="打开 Diels–Alder 协同环加成专题">
       <svg viewBox="0 0 422 206" fill="none" aria-hidden="true">
@@ -356,19 +358,19 @@ a.card p{color:var(--ink-soft);font-size:14px;margin:0 0 20px}
     <p class="group">08 / 工具与推电子练习</p>
     <div class="cards tool-cards">
       <a class="card" data-cat="tools" data-kw="推电子练习 箭头 机理 刷题 自测 错题 复习 单电子 鱼钩箭头 arrow pushing practice fishhook" href="./practice/index.html">
-        <span class="tag">互动练习 · 中英双语 · 离线可用</span>
+        <span class="tag">19 个专题 · 67 道双语练习 · v2.6.0</span>
         <h2>推电子练习</h2>
         <p>在结构式上点选原子或化学键，画出电子的去向。同一步的弯箭头可以按任意顺序完成。遇到难题可查看提示，再回到错题重练。</p>
         <span class="open">开始练习 →</span>
       </a>
       <a class="card" data-cat="tools" data-kw="app 桌面 独立 下载 macos mac dmg 离线 单文件 release 联网 模型 api claude openai deepseek pubchem" href="https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/latest">
-        <span class="tag">独立 App · macOS · 单文件 HTML · v2.5.0</span>
+        <span class="tag">独立 App · macOS · 单文件 HTML · v2.6.0</span>
         <h2>离线结构画布与机理核验</h2>
         <p>打开单文件 HTML 或 macOS App，直接画结构和反应式。编辑时查看分子式、守恒结果与反应类别，导出 RSK、CDXML 或 SVG。研究包另附六套可编辑案例和产物 NMR 预测。</p>
         <span class="open">前往下载 →</span>
       </a>
       <a class="card" data-cat="tools" data-kw="离线反应分类 工作流 结构式 工作台 playground smiles svg tpsa 官能团 ir pka lipinski morgan tanimoto 机理编辑器" href="./playground/index.html">
-        <span class="tag">在线工具 · 离线可用 · v2.5.0</span>
+        <span class="tag">在线工具 · 离线可用 · v2.6.0</span>
         <h2>结构式与机理工作台 · 离线反应分类与工作流导出</h2>
         <p>骨架式 SVG 渲染与导出、分子式 / 不饱和度 / Ertl TPSA、30+ 官能团识别、教学参考 IR 与 pKa、Lipinski 五规则、双分子 Morgan Tanimoto 相似度，以及网页版机理核验与单文件 HTML 导出。</p>
         <span class="open">打开工作台 →</span>

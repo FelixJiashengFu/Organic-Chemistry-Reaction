@@ -27,6 +27,6 @@ npm run build:app
 node --test --test-concurrency=1 tests/app.test.mjs tests/i18n.test.mjs
 ```
 
-With Playwright and its Chromium executable installed, run `node tools/check-reshiki-browser.mjs dist/app/Organic-Chemistry-Graph-2.5.0.html`. The same check accepts a research kit’s `app.html`. Set `CHROMIUM_PATH` to use a local Chromium executable. The test uses a separate offline browser context.
+With Playwright and its Chromium executable installed, run `node tools/check-reshiki-browser.mjs dist/app/Organic-Chemistry-Graph-2.6.0.html`. The same check accepts a research kit’s `app.html`. Set `CHROMIUM_PATH` to use a local Chromium executable. The test uses a separate offline browser context.
 
-To rebuild just the kit UI from a trusted local kit with the identical wheel, append `--reuse dist/Reaction-Research-2.5.0 --out dist/Organic-Chemistry-Studio-2.5.0` to the packaging command. This checks stored hashes and embedded mechanism inputs. For new calculations, omit `--reuse` and choose a fresh output directory.
+To rebuild just the kit UI from a trusted local kit with the identical wheel, append `--reuse dist/Reaction-Research-2.6.0 --out dist/Organic-Chemistry-Studio-2.6.0` to the packaging command. This checks stored hashes and embedded mechanism inputs. For new calculations, omit `--reuse` and choose a fresh output directory.

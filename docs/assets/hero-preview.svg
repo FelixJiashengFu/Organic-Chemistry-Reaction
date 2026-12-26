@@ -166,7 +166,7 @@
       <text x="658" y="580" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#5c6068">2/2 逐原子匹配</text>
     </g>
 
-    <!-- RIGHT PANEL: Playground v2.5.0 & 21-Tool MCP -->
+    <!-- RIGHT PANEL: Playground & MCP -->
     <g filter="url(#panel-shadow)">
       <rect x="730" y="54" width="396" height="552" rx="16" fill="#1d2129" stroke="#353c4a" stroke-width="1.2"/>
     </g>

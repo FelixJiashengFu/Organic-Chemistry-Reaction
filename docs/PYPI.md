@@ -11,9 +11,9 @@ A zero-dependency engine that checks organic reaction mechanisms frame by frame 
 
 [Live site · 在线目录](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/) · [GitHub](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction) · [English README](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/blob/main/README.en.md) · [中文说明](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/blob/main/README.md)
 
-**Version 2.5.0** adds a typed Python API on one running engine, `ochem batch` for whole tables, automatic balancing, curved-arrow suggestions, built-in MOL / SDF / RXN reading and electron-by-electron checks of radical steps. For the drawing canvas download the [standalone app or six-example kit](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/tag/v2.5.0). [Changelog](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/blob/main/CHANGELOG.md)
+**Version 2.6.0** fixes fishhook orientation in optional NVKChem exports and uses a dashed line only for explicit single-electron transfers. [Practice arrow pushing](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/practice/) in English or Chinese across 67 exercises. The [offline trainer, app and six-example kit](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/tag/v2.6.0) are separate downloads.
 
-**2.5.0** 新增共用一个引擎进程的带类型 Python 接口、处理整张表的 `ochem batch`、自动配平、弯箭头建议、内置的 MOL / SDF / RXN 读取，自由基步骤也逐电子核验。需要交互绘图时请下载 [独立 App 或六案例研究包](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/tag/v2.5.0)。[更新说明](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/blob/main/CHANGELOG.md)
+**2.6.0** 修正了 NVKChem 导出的鱼钩方向，只有明确标注的单电子转移才用虚线。打开[推电子练习](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/practice/)即可试做 67 道双语题。[离线练习页、独立 App 与六案例研究包](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/tag/v2.6.0)可单独下载。[更新说明](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/blob/v2.6.0/CHANGELOG.md)
 
 ## Install · 安装
 
@@ -63,7 +63,7 @@ ochem research "CCBr.[OH-]>>CCO.[Br-]" --map --reshiki --nmr -o example.zip
 ochem research --verify example.zip
 ```
 
-The ZIP includes a replayable workflow, a report, predictions and editable RSK schemes. The model ranks 12 teaching families from known reaction endpoints. Review automatic atom assignments and predicted NMR shifts before use. See the [workflow guide](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/blob/main/docs/research.md).
+The ZIP includes a replayable workflow, a report, predictions and editable RSK schemes. The model ranks 20 teaching families from known reaction endpoints. Review automatic atom assignments and predicted NMR shifts before use. See the [workflow guide](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/blob/main/docs/research.md).
 
 解压后打开 `report.html`，在工作台画布中编辑 `schemes/1.rsk`。模型只对已有产物的反应做分类。原子映射和 NMR 预测需复核。
 

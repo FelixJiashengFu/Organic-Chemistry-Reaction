@@ -3,7 +3,7 @@ name: organic-chemistry-graph
 description: 把有机反应机理画成逐帧核验过的单文件交互 HTML（骨架式 SVG、红色弯箭头、⊕/⊖、孤对电子、追踪圈），并用脚本核对每个结构的价键与电子账、每一步的元素/电荷/电子守恒、以及弯箭头推出的键级变化是否与下一帧一致。也能单独分析 SMILES（分子式、分子量、不饱和度、自由基）、画结构式 SVG、检查守恒并自动配平、由相邻两帧推出弯箭头、起草机理规格、核对构型翻转或保持，把核验过的机理导出成 ChemDraw 可编辑的 CDXML 并读回比对，或读出 .mol/.sdf/.rxn/.cdxml/.cdx 里的结构。用户说“画机理”“弯箭头”“反应机理图解”“推电子”“这一步电荷守恒吗”“画个结构式”“检查这个反应配平”“帮我配平”“arrow pushing”“draw the mechanism”“导出 ChemDraw / cdxml”，或给出一道有机机理题、合成路线题时使用。
 license: AGPL-3.0-only（代码）与 CC-BY-SA-4.0（文字），见 LICENSING
 metadata:
-  version: 2.5.0
+  version: 2.6.0
   homepage: https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/
 ---
 

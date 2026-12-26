@@ -68,11 +68,11 @@ ReShiki 导入需要含单个反应方案的原生文件。再次生成时会重
 
 ## 离线分类模型与复现
 
-仓库自编的 [120 条教学净反应](../data/reaction-families.csv) 覆盖 12 类，每类 10 条。例子表达形式上的结构变化，不附实验观测。反应类别描述净变化，例如亲核取代未细分 SN1 与 SN2。正反方向配对放入同一组，训练前检查规范输入、守恒、空指纹及重复指纹。
+仓库自编的 [210 条教学净反应](../data/reaction-families.csv) 覆盖 20 类，其中亲核取代有 20 条，其余每类 10 条。例子表达形式上的结构变化，不附实验观测。反应类别描述净变化，例如亲核取代未细分 SN1 与 SN2。正反方向配对放入同一组，训练前检查规范输入、守恒、空指纹及重复指纹。
 
 半径 2 的 OCG Morgan 指纹按反应两侧各折叠到 4096 位。将消失与新增位分开放入 8192 维向量。这个实现保留方向，但忽略原子编号、同位素、立体标记和重复片段次数。差分表示参考 [Probst、Schwaller 与 Reymond 的 DRFP 论文](https://doi.org/10.1039/D1DD00006C)，这里的特征与 DRFP 不可直接互换。用 Tanimoto 核、独热目标和 [scikit-learn KernelRidge](https://scikit-learn.org/stable/modules/generated/sklearn.kernel_ridge.KernelRidge.html) 拟合，正则系数 0.25。JSON 只保存参考例、特征、系数和元数据，网页与命令行共用一份推断代码。
 
-以 CSV 的 group 进行 [LeaveOneGroupOut](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.LeaveOneGroupOut.html) 验证。10 次各留出 12 条，未拒判前命中 117/120，宏平均 F1 为 0.9749。最近相似度低于 0.25 或前两名得分差小于 0.06 时拒判。应用阈值后覆盖 107/120，其中 106 条命中。阈值为教学用启发式设置，同系物可跨组，未使用独立文献数据或骨架外推测试。该结果仅描述内部样例。
+以 CSV 的 group 进行 [LeaveOneGroupOut](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.LeaveOneGroupOut.html) 验证。10 次各留出 21 条，未拒判前命中 203/210，宏平均 F1 为 0.9674。最近相似度低于 0.25、第一名得分低于 0.30 或前两名得分差小于 0.06 时拒判。应用阈值后覆盖 185/210，其中 182 条命中。阈值为教学用启发式设置，同系物可跨组，未使用独立文献数据或骨架外推测试。该结果仅描述内部样例。
 
 ```bash
 python -m pip install ".[train]"
@@ -101,7 +101,7 @@ MCP 的 `classify_reaction` 可用于 stdio、HTTP 与 SSE。`research_reaction`
 python -m pip install build ".[mapping,reshiki,train]"
 python -m build --outdir dist/packages
 python tests/test_research.py -v
-python tools/build-research-kit.py dist/packages/organic_chemistry_reaction-2.5.0-py3-none-any.whl
+python tools/build-research-kit.py dist/packages/organic_chemistry_reaction-2.6.0-py3-none-any.whl
 ```
 
 开发参考还包括 Kassis, T., Agarwal, V., He, Y., Patel, D., & Brueckner, A. M. (2026). [Scientific Agent Skills](https://doi.org/10.48550/arXiv.2609.00065) 中的 RDKit 操作指南。

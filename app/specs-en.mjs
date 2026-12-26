@@ -2,6 +2,50 @@
 // 只有文字：结构、箭头与核验取自 topics/<id>/spec.json；帧数或物种 id 对不上时打包会报错。
 
 export const SPECS_EN = {
+  'aldol-condensation': {
+    title: 'Base-catalysed aldol condensation of acetaldehyde to crotonaldehyde',
+    summary: 'Two molecules of acetaldehyde give **3-hydroxybutanal**, the aldol addition product. On heating, **E1cB elimination** removes water overall and gives the conjugated aldehyde crotonaldehyde. Follow the nucleophilic α-carbon C1 (purple), the second carbonyl carbon C4 (teal) and the oxygen O5 (amber) that leaves as hydroxide.',
+    notes: '**Why can hydroxide leave?** In an E1cB elimination, the base removes a proton first. The carbonyl group stabilises the resulting enolate by resonance. Loss of hydroxide then produces a C=C bond conjugated with the carbonyl.\n**Electron count** All six frames contain C₄H₉O₃⁻ (58 electrons). The reaction regenerates hydroxide, although the oxygen in it changes.',
+    frames: [
+      { title: 'Remove an α-proton to form the enolate', caption: 'Hydroxide takes H10 from C1 of the first acetaldehyde molecule. The C1–H10 electrons form the C1=C2 π bond as the C2=O3 π electrons move onto O3. The drawing shows the major resonance contributor, with the negative charge on oxygen.', labels: { oh: 'hydroxide', ald1: 'acetaldehyde (enolate precursor)', ald2: 'acetaldehyde (electrophile)' } },
+      { title: 'The enolate attacks a second acetaldehyde', caption: 'A lone pair on O3 restores C2=O3. The C1=C2 π electrons form a bond from C1 to the electrophilic carbon C4 of the second aldehyde, and the C4=O5 π electrons move onto O5. The new C1–C4 bond joins the two carbon chains.', labels: { enol: 'enolate', ald2: 'acetaldehyde', w: 'water' } },
+      { title: 'Protonate the alkoxide to give the aldol', caption: 'O5 takes H10 from water. The O9–H10 electrons stay on O9, regenerating hydroxide. At low temperature the reaction can stop here, at the β-hydroxy aldehyde 3-hydroxybutanal.', labels: { alkox: 'alkoxide intermediate', w: 'water' } },
+      { title: 'Remove another α-proton to begin E1cB elimination', caption: 'C1 still bears an α-proton, H11. On heating, hydroxide removes H11. The C1–H11 electrons form C1=C2 and the carbonyl π electrons move onto O3. This enolate still has its β-hydroxyl group.', labels: { oh: 'regenerated hydroxide', aldol: '3-hydroxybutanal (aldol)' } },
+      { title: 'Expel hydroxide to form a conjugated double bond', caption: 'A lone pair on O3 restores C2=O3. The C1=C2 π electrons form C1=C4 as the C4–O5 electrons leave with O5 as hydroxide. Conjugation of the new double bond with the carbonyl favours dehydration.', labels: { enol2: 'β-hydroxy enolate', w: 'water' } },
+      { title: 'Crotonaldehyde and water, with hydroxide regenerated', caption: 'Overall, 2 CH₃CHO → CH₃CH=CHCHO + H₂O. C1 is the α-carbon and C4 the β-carbon of the product. O5 from the second aldehyde is now in hydroxide. The original hydroxide oxygen O9 is in water.', labels: { prod: 'crotonaldehyde', oh: 'regenerated OH⁻', w: 'water' } },
+    ],
+  },
+  'eas-bromination': {
+    title: 'FeBr₃-catalysed bromination of benzene by electrophilic aromatic substitution',
+    summary: 'The Lewis acid **FeBr₃** polarises Br₂ so that benzene can attack one end. The ring briefly loses its aromaticity in the **Wheland intermediate**. Loss of a proton from the same carbon restores aromaticity and gives bromobenzene and HBr. The Kekulé drawing lets us follow individual π bonds.',
+    notes: '**Kekulé structures** The alternating single and double bonds show the change in C1–C2 bond order. The π bond disappears when the ring attacks bromine and returns when the ring loses a proton.\n**Atom count** All four frames contain C₆H₆Br₅Fe with zero net charge. The last step regenerates FeBr₃.',
+    frames: [
+      { title: 'The Lewis acid activates Br₂', caption: 'The iron centre Fe9 in FeBr₃ accepts a lone pair from Br8 of Br₂. Coordination polarises the Br7–Br8 bond towards Br8 and makes the outer bromine Br7 more electrophilic. The charges on Br8 and Fe9 in the next drawing are formal charges.', labels: { bz: 'benzene (Kekulé form)', br2: 'bromine', cat: 'FeBr₃ catalyst' } },
+      { title: 'The ring attacks activated bromine to form the Wheland intermediate', caption: 'The C1=C2 π electrons form the C1–Br7 bond. The Br7–Br8 electrons stay with Br8 to give [FeBr₄]⁻. C1 becomes tetrahedral and the ring loses aromaticity in this rate-determining step. The positive charge spreads over the ortho and para positions. The next frame shows the contributor with the charge on C2.', labels: { bz: 'benzene', cplx: 'polarised Br₂–FeBr₃ complex' } },
+      { title: 'Loss of a proton restores aromaticity', caption: 'The Br8–Fe9 bonding electrons form the Br8–H10 bond as [FeBr₄]⁻ removes H10 from C1. The C1–H10 electrons restore the C1=C2 π bond. The ring regains aromaticity, so even the weak base [FeBr₄]⁻ can remove this proton.', labels: { wheland: 'Wheland intermediate (arenium ion)', febr4: '[FeBr₄]⁻' } },
+      { title: 'Bromobenzene and HBr, with FeBr₃ regenerated', caption: 'Overall, C₆H₆ + Br₂ → C₆H₅Br + HBr. Losing a proton restores the aromatic six-electron π system. Addition of bromide to the intermediate would leave a non-aromatic cyclohexadiene. That difference favours substitution.', labels: { prod: 'bromobenzene', hbr: 'hydrogen bromide', cat: 'regenerated FeBr₃' } },
+    ],
+  },
+  'diels-alder': {
+    title: 'Diels–Alder [4+2] cycloaddition of buta-1,3-diene and acrolein',
+    summary: 'The conjugated diene supplies four π electrons and the dienophile supplies two. A single **concerted cycloaddition** forms two σ bonds and one new π bond. Follow the ends of the diene, C1 (purple) and C4 (teal), and the alkene carbons of acrolein, C5 (amber) and C6 (blue).',
+    notes: '**Stereospecificity** Both new bonds form on the same face of each π system. Substituents that start cis on the dienophile stay cis in the ring. When distinct endo and exo approaches are possible, the endo approach is often favoured.\n**Electron count** All three frames contain C₇H₁₀O (60 electrons). The three reacting π bonds give two new σ bonds and one π bond, closing a six-membered ring. The carbonyl π bond remains intact.',
+    frames: [
+      { title: 'The diene favours the s-trans conformation', caption: 'At room temperature buta-1,3-diene spends most of its time in the less crowded **s-trans** conformation. Rotation around C2–C3 brings C1 and C4 into position to meet the dienophile in the **s-cis** conformation. This rotation changes no bond orders and needs no curved arrows.', labels: { diene: 'buta-1,3-diene (s-trans)', dienophile: 'acrolein (dienophile)' } },
+      { title: 'Concerted [4πs + 2πs] cycloaddition with the s-cis diene', caption: 'Follow the three arrows as a single loop. The C1=C2 π electrons form C1–C5, the C5=C6 π electrons form C6–C4, and the C3=C4 π electrons form the new C2=C3 π bond. All six electrons move in one thermally allowed step, with no ionic or radical intermediate.', labels: { diene: 'buta-1,3-diene (s-cis)', dienophile: 'acrolein (dienophile)' } },
+      { title: 'Cyclohex-3-ene-1-carbaldehyde', caption: 'The new C1–C5 and C4–C6 σ bonds close the six-membered ring, and the original C2–C3 bond is now double. The electron-withdrawing –CHO group lowers the energy of the dienophile’s LUMO, narrowing the gap to the diene’s HOMO and making the reaction faster.', labels: { adduct: 'cyclohex-3-ene-1-carbaldehyde' } },
+    ],
+  },
+  'alkene-hbr-addition': {
+    title: 'Markovnikov addition of HBr to propene',
+    summary: 'In the ionic reaction, H3 bonds to the terminal carbon **C1** (purple) of propene, leaving the positive charge on the more substituted **C2** (teal). Bromide Br4 (amber) then attacks C2 to give **2-bromopropane**, the Markovnikov product.',
+    notes: '**Why does H add to the carbon with more hydrogens?** The Hammond postulate predicts that the transition state for endothermic protonation resembles the carbocation. The two methyl groups stabilise the developing positive charge on C2 by hyperconjugation and electron donation. This lowers the barrier to forming the secondary carbocation.\n**Electron count** All three frames contain C₃H₇Br (60 electrons) with zero net charge.',
+    frames: [
+      { title: 'Protonate the π bond to form a secondary carbocation', caption: 'The C1=C2 π electrons form a bond between C1 and H3. The H3–Br4 bond breaks and both electrons go to Br4. Choosing C1 for the new bond leaves the positive charge on C2, where two methyl groups stabilise it. Protonation at C2 would give a less stable primary carbocation. This first step controls the rate.', labels: { ene: 'propene', hbr: 'HBr' } },
+      { title: 'Bromide captures the planar carbocation', caption: 'A lone pair on Br4 enters the empty p orbital on C2 to form the C2–Br4 bond. Bromide can approach either face of the planar carbocation. Here C2 has two identical methyl groups, so both approaches give the same product.', labels: { cat: 'isopropyl cation', br: 'bromide' } },
+      { title: '2-Bromopropane, the Markovnikov product', caption: 'Overall, CH₂=CHCH₃ + HBr → CH₃CHBrCH₃. Peroxides can initiate a different, **radical chain reaction** in which Br· adds to C1 first. That route gives the anti-Markovnikov product 1-bromopropane.', labels: { prod: '2-bromopropane' } },
+    ],
+  },
   'sn2-azide-inversion': {
     title: 'SN2 substitution with inversion: (R)-2-bromobutane + N₃⁻ → (S)-2-azidobutane',
     summary: 'Azide attacks **C1** (purple circle) from behind the C–Br bond. The C–N bond forms and the C–Br bond breaks in one step, with no intermediate. N5 (teal circle) comes in, Br2 (amber circle) leaves with the bonding electrons, and C1 changes from R to S (Walden inversion).',

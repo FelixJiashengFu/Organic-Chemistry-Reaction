@@ -64,12 +64,12 @@ export const SPEC_EN = {
   },
 };
 
-// 以下专题只翻译封面那一帧（图里有标题和物种标签）：专题页本身还是中文
+// 兼容仅取封面的调用者，封面与逐帧练习用同一份译文。
 export const COVER_EN = {
-  'aldol-condensation': { title: 'The enolate attacks a second acetaldehyde', labels: { enol: 'enolate', ald2: 'acetaldehyde', w: 'water' } },
-  'eas-bromination': { title: 'The ring attacks activated bromine, giving the Wheland intermediate', labels: { bz: 'benzene', cplx: 'polarised Br₂–FeBr₃ complex' } },
-  'diels-alder': { title: 'Concerted [4πs + 2πs] cycloaddition (three arrows in a loop)', labels: { diene: 'buta-1,3-diene (s-cis)', dienophile: 'acrolein (dienophile)' } },
-  'alkene-hbr-addition': { title: 'Protonate the π bond: secondary carbocation (rate-determining)', labels: { ene: 'propene', hbr: 'HBr' } },
+  'aldol-condensation': SPECS_EN['aldol-condensation'].frames[1],
+  'eas-bromination': SPECS_EN['eas-bromination'].frames[1],
+  'diels-alder': SPECS_EN['diels-alder'].frames[1],
+  'alkene-hbr-addition': SPECS_EN['alkene-hbr-addition'].frames[0],
 };
 
 const CJK = /[\u3400-\u9fff]/;

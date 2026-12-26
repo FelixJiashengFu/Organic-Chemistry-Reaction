@@ -6,7 +6,9 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import * as core from '../core/index.js';
+import { specInEnglish } from '../app/catalog-en.mjs';
 import { buildAppHTML } from '../tools/build-app.mjs';
+import { specTopics } from '../tools/topic-facts.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = p => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n?/g, '\n');
@@ -67,15 +69,35 @@ test('目录、封面与示例规格的英文版：没有中文，核验结果�
     for (const k of ['short', 'title', 'subtitle', 'kind']) { assert.ok(t.en[k], `${t.id}.${k}`); assert.doesNotMatch(t.en[k], CJK); }
     assert.doesNotMatch(t.en.cover || t.cover, CJK, `${t.id} 封面`);
   }
-  const bare = s => s.frames.map(f => [f.species.map(x => [x.id, x.smiles]), f.arrows, f.hidden]);
-  // 首页动画、示例，以及全部带整份英文规格的专题
-  const pairs = [data.topics.find(t => t.id === data.stageTopic), ...data.demos, ...data.topics.filter(t => t.en.spec && t.id !== data.stageTopic)];
-  assert.ok(pairs.length >= 17, `只有 ${pairs.length} 份英文规格`);
-  for (const x of pairs) {
+  const bare = s => s.frames.map(f => [f.species.map(x => [x.id, x.smiles, x.mol]), f.arrows, f.hidden]);
+  // 按原始规格选专题，英文版漏掉整份规格时也要报错。
+  const topics = data.topics.filter(t => t.spec);
+  assert.deepEqual(topics.map(t => t.id).sort(), specTopics(root));
+  for (const x of [...data.demos, ...topics]) {
+    assert.ok(x.en.spec, x.id);
+    for (const k of ['title', 'summary', 'notes']) if (x.spec[k]) {
+      assert.ok(x.en.spec[k], `${x.id}.${k}`);
+      assert.doesNotMatch(x.en.spec[k], CJK, `${x.id}.${k}`);
+    }
+    assert.ok(x.en.spec.frames.every(f => f.title && f.caption), x.id);
     assert.doesNotMatch(JSON.stringify(x.en.spec.frames), CJK, x.id);
     assert.deepEqual(bare(x.en.spec), bare(x.spec), x.id);
     const a = core.verifyMechanism(x.spec), b = core.verifyMechanism(x.en.spec);
     assert.deepEqual([b.ok, b.summary], [a.ok, a.summary], x.id);
+  }
+});
+
+test('专题中英文说明的总电子数与每帧分子图和离子电荷一致', () => {
+  for (const id of ['aldol-condensation', 'diels-alder', 'alkene-hbr-addition']) {
+    const spec = JSON.parse(read(`topics/${id}/spec.json`));
+    const en = specInEnglish(spec);
+    const html = read(`topics/${id}/index.html`);
+    for (const frame of spec.frames) {
+      const electrons = frame.species.reduce((n, s) => n + core.analyze(s.smiles ?? s.mol).electrons, 0);
+      assert.ok(spec.notes.includes(`（${electrons} 个电子）`), id);
+      assert.ok(html.includes(`（${electrons} 个电子）`), id);
+      assert.ok(en.notes.includes(`(${electrons} electrons)`), id);
+    }
   }
 });
 

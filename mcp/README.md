@@ -6,7 +6,7 @@
 - **官能团与化学信息学（本地零依赖）**：识别 30+ 种有机官能团、Ertl TPSA、HBD/HBA、可旋转键、Fsp³、Lipinski 五规则、逐原子杂化、潜在立体中心、教学参考 IR 吸收峰与参考 pKa 区间，以及 Morgan 圆形指纹 Tanimoto 相似度与结构对比；
 - **开源公共化学服务（免 API Key）**：集成 EMBL-EBI OPSIN（系统 IUPAC 名 → SMILES 算法解析）与 NCBI PubChem PUG REST / PUG View（化合物名称/CID/InChIKey 查询、XLogP、别名、GHS 安全象形图与 H/P 语句、2D 相似物检索），自动经本地引擎复算核验；可用 `OCG_OFFLINE=1` 一键关闭联网；
 - **画结构式**：骨架式 SVG（⊕/⊖、孤对、单电子、追踪圈）；
-- **反应守恒与配平**：`check_reaction` 查元素 / 电荷 / 电子 / 原子映射号；`balance_reaction` 求系数、补出缺少的小分子（标明是建议）、按酸碱介质配氧化还原半反应；
+- **反应守恒与配平**：`check_reaction` 查元素、同位素、电荷、电子与映射号。结果里的 `center` 列出净成键、断键、键级与原子状态变化。只有 `complete` 表示守恒且映射完整，`partial` 可能遗漏变化，`unmapped` 和 `invalid` 无法给出可靠比较。`balance_reaction` 求系数、补出缺少的小分子（标明是建议）、按酸碱介质配氧化还原半反应；
 - **核验机理**：逐帧电子账 + 守恒 + 按弯箭头推算下一帧的键级变化与每对电子的去向（非键电子增减），与画出的结构对照；
 - **起草机理**：`draft_mechanism` 把映射 SMILES 变成规格草稿，`suggest_arrows` 由相邻两帧推出弯箭头；
 - **生成页面**：单文件、离线可开的交互机理页（核验通过时页内带 ChemDraw `.cdxml` 下载）；

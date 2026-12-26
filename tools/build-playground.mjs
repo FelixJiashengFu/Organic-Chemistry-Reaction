@@ -148,6 +148,12 @@ summary{font-size:14px;font-weight:550;cursor:pointer;color:var(--link)}
 .rx-vis{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:14px;margin-top:14px;padding-top:14px;border-top:1px solid var(--rule)}
 .rx-vis>div{max-width:100%}
 .rx-arrow{font-size:24px;color:var(--accent);font-weight:600}
+.rx-center{border-top:1px solid var(--rule);padding-top:12px;margin:14px 0 0;overflow-wrap:anywhere}
+.rx-center h3{font-size:15px;margin:0}
+.rx-center h3 span{font-weight:400;margin-inline-start:10px}
+.rx-center th{width:25%;max-width:12em;color:var(--ink);background:none;font-family:var(--mono)}
+.rx-center td{font-variant-numeric:tabular-nums}
+.rx-center p{font-size:13px;margin:8px 0 0}
 .bar{padding-bottom:14px;border-bottom:1px solid var(--rule);margin:0 0 16px}
 .bar button{min-width:36px;padding:7px 10px}
 .muted{font-size:14px;color:var(--ink-soft);overflow-wrap:anywhere}
@@ -236,7 +242,7 @@ summary{font-size:14px;font-weight:550;cursor:pointer;color:var(--link)}
 <div class="card" id="mecho"></div>
 </section>
 </main>
-<footer><div class="wrap">Organic Chemistry Graph 机理引擎 v2.6.0 · 与 MCP 服务器、Agent Skill 共用同一份代码（core/）</div></footer>
+<footer><div class="wrap">Organic Chemistry Graph 机理引擎 v2.7.0 · 与 MCP 服务器、Agent Skill 共用同一份代码（core/）</div></footer>
 <script>
 ${lib}
 (function(){
@@ -298,6 +304,7 @@ ${lib}
 
   var RXEX=[
     ['Fischer 酯化','CC(=O)O.OCC>>CC(=O)OCC.O'],
+    ['SN2 · 原子映射','[CH3:1][Br:2].[OH-:3]>>[CH3:1][OH:3].[Br-:2]'],
     ['¹⁸O 示踪酯化','CC(=O)[18OH].OCC>>CC(=O)OCC.[18OH2]'],
     ['羟醛缩合','CC=O.CC=O>>CC=CC=O.O'],
     ['Diels–Alder [4+2]','C=CC=C.C=CC=O>>O=CC1CC=CCC1'],
@@ -325,6 +332,35 @@ ${lib}
   if(rxex&&rxex.appendChild){
     RXEX.forEach(function(e){var b=document.createElement('button');b.type='button';b.textContent=e[0];b.onclick=function(){$('rx').value=e[1];runRx()};rxex.appendChild(b)});
   }
+  function centerPanel(c){
+    if(c.status==='unmapped')return '<p class="rx-center muted">'+(c.reason==='no_shared_maps'
+      ?'两侧没有可匹配的映射号。请给同一原子使用相同编号。'
+      :'选择「SN2 · 原子映射」示例，查看反应中心的净变化。')+'</p>';
+    if(c.status==='invalid')return '<p class="rx-center err">无法比较反应中心。请核对价键和映射号，确保编号在每侧唯一且对应相同元素和同位素。</p>';
+    var rows=[],notes=[],kinds={formed:'成键',broken:'断键',order:'键级变化'};
+    if(c.status==='partial')notes.push(c.reason==='not_conserved'
+      ?'反应式不守恒，净变化仅供参考。':'映射不完整，只能比较两侧匹配的原子，可能遗漏变化。');
+    if(c.missingLeft.length)notes.push('反应物缺少映射号 '+c.missingLeft.join('、')+'。');
+    if(c.missingRight.length)notes.push('产物缺少映射号 '+c.missingRight.join('、')+'。');
+    function row(name,text){rows.push('<tr><th scope="row">'+esc(name)+'</th><td>'+esc(text)+'</td></tr>')}
+    c.bonds.forEach(function(b){
+      var name=b.maps.map(function(m,i){return b.elements[i]+m}).join('–');
+      row(name,kinds[b.kind]+' '+b.before+' → '+b.after);
+    });
+    var props={charge:'形式电荷',h:'附带氢数',nonbonding:'非键电子',unpaired:'未配对电子'};
+    function value(n){return n==null?'未知':String(n)}
+    c.atoms.forEach(function(a){
+      var changes=Object.keys(props).filter(function(k){return a.before[k]!==a.after[k]})
+        .map(function(k){return props[k]+' '+value(a.before[k])+' → '+value(a.after[k])});
+      if(changes.length)row(a.el+a.map,changes.join(' · '));
+    });
+    if(!rows.length&&c.matched)notes.push('匹配范围内未检测到净变化。');
+    if(c.ignoredKekuleBonds)notes.push('已忽略芳环等价画法中的 '+c.ignoredKekuleBonds+' 处键级差异。');
+    if(c.atoms.some(function(a){return a.before.h!==a.after.h}))notes.push('附带氢数包括隐含氢和方括号内的氢计数，不含单独列出的氢原子。');
+    notes.push('净变化不能证明反应机理或立体化学。');
+    return '<section class="rx-center"><h3>反应中心 · 净变化<span class="muted">匹配 '+esc(c.matched)+' 个原子</span></h3>'+
+      (rows.length?'<table aria-label="原子与键的净变化">'+rows.join('')+'</table>':'')+'<p class="muted">'+esc(notes.join(' '))+'</p></section>';
+  }
   function runRx(){
     $('family').hidden=true;
     try{
@@ -334,12 +370,12 @@ ${lib}
       try{
         var p=parseReaction(raw);
         if(p.left&&p.right){
-          var sL=renderMolecule(p.left,{bondLength:28});
-          var sR=renderMolecule(p.right,{bondLength:28});
+          var sL=renderReactionSide(p.left,r.center);
+          var sR=renderReactionSide(p.right,r.center);
           vis='<div class="rx-vis"><div>'+sL+'</div><div class="rx-arrow">→</div><div>'+sR+'</div></div>';
         }
       }catch(e2){}
-      $('rxo').innerHTML='<ul class="is"><li class="'+(r.balanced?'pass':'error')+'">'+(r.balanced?'守恒':'不守恒')+'：左 '+esc(r.left.formula)+'（电荷 '+r.left.charge+'，电子 '+r.left.electrons+'） → 右 '+esc(r.right.formula)+'（电荷 '+r.right.charge+'，电子 '+r.right.electrons+'）</li>'+r.issues.map(function(x){return '<li class="'+x.level+'">'+esc(x.msg)+'</li>'}).join('')+'</ul>'+vis;
+      $('rxo').innerHTML='<ul class="is"><li class="'+(r.balanced?'pass':'error')+'">'+(r.balanced?'守恒':'不守恒')+'：左 '+esc(r.left.formula)+'（电荷 '+r.left.charge+'，电子 '+r.left.electrons+'） → 右 '+esc(r.right.formula)+'（电荷 '+r.right.charge+'，电子 '+r.right.electrons+'）</li>'+r.issues.map(function(x){return '<li class="'+x.level+'">'+esc(x.msg)+'</li>'}).join('')+'</ul>'+vis+centerPanel(r.center);
       try{
         var pred=classifyReaction(raw,model),family=families[pred.label||pred.reason];
         $('family-name').textContent='离线分类 · '+family[0];

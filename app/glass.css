@@ -161,6 +161,14 @@ h2.sec small,.stage-top .tag,.stat span,.tile b,.tag,.ledger h4,table.data th{fo
 .rs-viewport{border:1px solid var(--glass-edge);border-radius:22px;box-shadow:var(--rim),var(--shadow-2);background:var(--ice)}
 .view.reader{width:100%}
 .reader-bar .t span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#r-out .eq>div:not(.arr){max-width:100%;overflow-x:auto}
+.rx-center{border-top:1px solid var(--line);padding-top:14px;margin:14px 0 0;overflow-wrap:anywhere}
+.rx-center .rx-top{gap:8px}
+.rx-center h3{font-size:15px;margin:0}
+.rx-center ul{list-style:none;margin:9px 0 0;padding:0}
+.rx-center li{display:grid;grid-template-columns:minmax(6.5em,1fr) minmax(0,4fr);gap:12px;padding:5px 0;font-size:13px;font-variant-numeric:tabular-nums}
+.rx-center li b{font:600 13px/1.6 var(--mono);color:var(--teal)}
+.rx-center p{margin:8px 0 0}
 #rs-analysis{padding-left:10px}
 #rs-note:not(:empty){background:var(--ice);border-radius:17px}
 @media(max-width:1180px){

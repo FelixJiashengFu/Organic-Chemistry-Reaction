@@ -278,7 +278,7 @@ claude.ai、ChatGPT、Dify 等的连接器从它们自己的服务器发请求�
 | `analyze_functional_groups` | 30+ 官能团识别、Ertl TPSA、HBD/HBA、Lipinski、杂化、潜在立体中心、教学参考 IR 与 pKa |
 | `compare_molecules` | 半径-2 Morgan 指纹 Tanimoto 相似度、同分异构/同系物判定、物化与官能团差异 |
 | `render_structure` | SMILES → 骨架式 SVG（追踪圈、孤对、⊕/⊖） |
-| `check_reaction` | 反应 SMILES 的元素 / 电荷 / 电子 / 映射号守恒 |
+| `check_reaction` | 反应 SMILES 的元素 / 同位素 / 电荷 / 电子 / 映射号守恒，以及 `center` 中的净成键、断键和原子状态变化 |
 | `balance_reaction` | 反应配平：求系数，缺小分子时给出建议，可按酸 / 碱介质配氧化还原半反应 |
 | `classify_reaction` | 20 类离线教学模型、相似样例和拒判原因 |
 | `research_reaction` | 仅 stdio。RDKit 结构、键变化和构型复核，可选 Chython 自动映射与 ReShiki NMR 预测 |

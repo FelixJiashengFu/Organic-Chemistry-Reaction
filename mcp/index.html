@@ -132,7 +132,7 @@ td+td{min-width:8em}
   <div class="grid">
     <div class="card"><span class="tag">只读</span><h3>analyze_molecule</h3><p>SMILES → 分子式、分子量、单同位素质量、不饱和度（与共振式写法无关）、逐原子非键电子账、价键/八隅体检查。</p></div>
     <div class="card"><span class="tag">可写/只读</span><h3>render_structure</h3><p>绘制带电荷、孤对电子与追踪圈的 SVG。默认图适应深浅配色。本地 stdio 支持另一套矢量绘图样式。</p></div>
-    <div class="card"><span class="tag">只读</span><h3>check_reaction</h3><p>核对反应 SMILES 两侧的元素、同位素示踪（如 ¹⁸O）、电荷、电子总数与原子映射号守恒。</p></div>
+    <div class="card"><span class="tag">只读</span><h3>check_reaction</h3><p>核对元素、同位素、电荷、电子总数与原子映射。查看成键、断键、键级与原子状态变化，区分完整与部分映射。</p></div>
     <div class="card"><span class="tag">离线 · 只读</span><h3>balance_reaction</h3><p>给反应 SMILES 配系数。缺水、HBr 这类小分子时给出候选并标明是建议；可按酸性或碱性介质配氧化还原半反应。</p></div>
     <div class="card"><span class="tag">离线 · 只读</span><h3>classify_reaction</h3><p>用 20 类教学模型检索反应近邻，返回分类、相似度与拒判原因。</p></div>
     <div class="card"><span class="tag">stdio · 需扩展</span><h3>research_reaction</h3><p>核对结构、守恒与立体化学，提取断键与成键。可选自动原子映射与产物 NMR 位移预测。</p></div>

@@ -2,7 +2,7 @@
 // 红色弯箭头 = 一对电子的流向（二次贝塞尔 + 实心箭头）、鱼钩（半边箭头）= 单个电子、虚线鱼钩 = 单电子转移、紫 / 青圈追踪原子。
 // 颜色全部写成 var(--token, 兜底色)：嵌进本库页面时跟随浅色 / 深色主题；standaloneSVG 自带两套配色与底色，单独打开也能看。
 // 每个图元画出来时都记下自己的范围（文字按字宽估算），物种间距、“+” 号位置、视框都按实际画出的范围算。
-import { toMol, ChemError } from './smiles.js';
+import { toMol, ChemError, components, subMol } from './smiles.js';
 import { atomElectrons, neighbors, isCarbenoid } from './chem.js';
 import { layout, transform, sssr } from './layout.js';
 
@@ -461,7 +461,7 @@ export function scene(items, arrows = [], opts = {}) {
   if (!Array.isArray(items) || !items.length) throw new ChemError('场景里至少要有一个物种');
   const L = posNum(opts.bondLength, 30, 'bondLength'), scale = posNum(opts.scale, 1, 'scale');
   const prepared = items.map(it => {
-    const m = prepare(it.mol ?? it.smiles, { ...opts, bondLength: L, rotate: it.rotate, flipX: it.flipX, flipY: it.flipY, lonePairs: it.lonePairs ?? opts.lonePairs, lonePairsFor: it.lonePairsFor });
+    const m = prepare(it.mol ?? it.smiles, { ...opts, bondLength: L, rotate: it.rotate, flipX: it.flipX, flipY: it.flipY, showCarbons: it.showCarbons ?? opts.showCarbons, lonePairs: it.lonePairs ?? opts.lonePairs, lonePairsFor: it.lonePairsFor });
     return { it, m };
   });
   // 摆放：给了 at 的按 at；否则从左到右排，中间可加 “+”。间距按实际画出的范围（含 H、孤对、电荷、物种名）算
@@ -734,6 +734,18 @@ function endpoint(ref, resolve, role) {
   const r = resolve(ref);
   if (role === 'from') return { p: lonePairPoint(r.A), atom: r.A, ref: r };
   return { p: P(r.A.x, r.A.y), atom: r.A, ref: r };
+}
+
+// Split connected components, not the SMILES string: ring closures may cross dots.
+// Small mapped species need the carbon label so a terminal carbon is not just a halo.
+export function renderReactionSide(input, center, opts = {}) {
+  const mol = toMol(input), mapped = center.status === 'complete' || center.status === 'partial';
+  const items = components(mol).map((indices, i) => ({
+    id: String(i), mol: subMol(mol, indices),
+    showCarbons: opts.showCarbons ?? (mapped && indices.length <= 3),
+  }));
+  const highlight = Object.fromEntries(center.maps.map(id => [id, 'teal']));
+  return scene(items, [], { bondLength: 38, showMaps: mapped, scale: mapped ? 1.7 : 1.2, highlight, ...opts }).svg;
 }
 
 // 单个分子 → SVG

@@ -317,22 +317,21 @@ export function parseReaction(rxn) {
 }
 
 const sumEl = list => {
-  const el = {}, iso = {};
-  let q = 0, e = 0;
+  const el = {}, iso = {}, maps = new Map();
+  let q = 0, e = 0, valid = true;
   for (const m of list) {
     const a = analyze(m);
     for (const k in a.elements) el[k] = (el[k] || 0) + a.elements[k];
     for (const k in a.isotopes) iso[k] = (iso[k] || 0) + a.isotopes[k];
     q += a.charge; e += a.electrons;
+    valid &&= a.ok;
+    for (const atom of a.atoms) if (atom.map != null) {
+      const n = atom.map;
+      if (maps.has(n)) maps.get(n).dup = true;
+      else maps.set(n, { ...atom, label: (atom.isotope ?? '') + atom.el });
+    }
   }
-  return { el, iso, q, e };
-};
-const mapsOf = list => {
-  const out = new Map();
-  for (const m of list) for (const a of (typeof m === 'object' && m.atoms && 'idx' in (m.atoms[0] || {}) ? m : toMol(m)).atoms) if (a.map != null) {
-    if (out.has(a.map)) out.get(a.map).dup = true; else out.set(a.map, { el: a.el, label: a.isotope != null ? a.isotope + a.el : a.el });
-  }
-  return out;
+  return { el, iso, q, e, valid, maps };
 };
 const countDiff = (L, R) => {
   const d = {};
@@ -345,13 +344,17 @@ const describeDiff = (diff, fmt = k => k) => Object.entries(diff).map(([k, d]) =
 // 同位素标记按示踪原子记账：[18O] 必须在另一侧仍是 [18O]（经典的 ¹⁸O 酯化示踪就靠这一条），
 // 映射号标记的原子在两侧的元素与同位素都要一致。
 export function checkBalance(left, right) {
-  const L = sumEl(left), R = sumEl(right), diff = countDiff(L.el, R.el), isoDiff = countDiff(L.iso, R.iso);
+  return compareTotals(sumEl(left), sumEl(right));
+}
+
+function compareTotals(L, R) {
+  const diff = countDiff(L.el, R.el), isoDiff = countDiff(L.iso, R.iso);
   const issues = [];
   if (Object.keys(diff).length) issues.push({ level: 'error', msg: '元素不守恒：产物比反应物' + describeDiff(diff) });
   if (Object.keys(isoDiff).length) issues.push({ level: 'error', msg: '同位素标记不守恒：产物比反应物' + describeDiff(isoDiff, k => `[${k}]`) });
   if (L.q !== R.q) issues.push({ level: 'error', msg: `电荷不守恒：左 ${fmtQ(L.q)}，右 ${fmtQ(R.q)}` });
   if (L.e !== R.e && !Object.keys(diff).length && L.q === R.q) issues.push({ level: 'error', msg: `电子数不守恒：左 ${L.e}，右 ${R.e}` });
-  const ml = mapsOf(left), mr = mapsOf(right);
+  const ml = L.maps, mr = R.maps;
   for (const [k, v] of ml) {
     if (v.dup) issues.push({ level: 'error', msg: `映射号 ${k} 在左侧重复` });
     if (!mr.has(k)) issues.push({ level: 'warning', msg: `映射号 ${k}（${v.label}）在右侧消失了` });
@@ -371,14 +374,113 @@ export function checkBalance(left, right) {
   };
 }
 
+// Atom maps are identities supplied by the caller. Never pair by position or
+// mistake a missing endpoint for an absent bond. H counts exclude H vertices.
+function mappedChanges(left, right, L, R, balanced) {
+  const a = L.maps, b = R.maps, numeric = (p, q) => p - q;
+  const only = (p, q) => [...p.keys()].filter(k => !q.has(k)).sort(numeric);
+  const common = [...a.keys()].filter(k => b.has(k)).sort(numeric);
+  const center = {
+    status: 'invalid', reason: '', matched: common.length, maps: [],
+    missingLeft: only(b, a), missingRight: only(a, b),
+    bonds: [], atoms: [], ignoredKekuleBonds: 0,
+  };
+  const result = (status, reason) => ({ ...center, status, reason });
+  for (const table of [a, b]) for (const [id, atom] of table) {
+    if (!Number.isSafeInteger(id)) return result('invalid', 'invalid_map');
+    if (atom.dup) return result('invalid', 'duplicate_map');
+  }
+  if (common.some(k => a.get(k).label !== b.get(k).label)) return result('invalid', 'identity_mismatch');
+  if (!L.valid || !R.valid) return result('invalid', 'invalid_valence');
+  if (!common.length) return result('unmapped', a.size || b.size ? 'no_shared_maps' : 'no_maps');
+
+  const active = new Set(), edges = new Map();
+  for (const [mol, side] of [[left, 'before'], [right, 'after']]) {
+    for (const edge of mol.bonds) {
+      const x = mol.atoms[edge.a].map, y = mol.atoms[edge.b].map;
+      if (!a.has(x) || !b.has(x) || !a.has(y) || !b.has(y)) continue;
+      const maps = x < y ? [x, y] : [y, x], key = maps.join('-');
+      if (!edges.has(key)) edges.set(key, { maps, before: 0, after: 0 });
+      const pair = edges.get(key);
+      pair[side] = edge.order;
+      if (edge.aromatic) pair[side + 'Aromatic'] = true;
+    }
+  }
+  const changes = [...edges.values()].filter(x => x.before !== x.after);
+  const equivalent = kekuleShifts(changes, a, b);
+  center.ignoredKekuleBonds = equivalent.size;
+  for (const edge of changes) {
+    if (equivalent.has(edge)) continue;
+    const { maps, before, after } = edge;
+    center.bonds.push({ maps, elements: maps.map(n => a.get(n).el), before, after,
+      kind: !before ? 'formed' : !after ? 'broken' : 'order' });
+    maps.forEach(n => active.add(n));
+  }
+  center.bonds.sort((p, q) => p.maps[0] - q.maps[0] || p.maps[1] - q.maps[1]);
+  const state = x => ({
+    charge: x.charge, h: x.h,
+    nonbonding: x.lonePairs == null ? null : 2 * x.lonePairs + x.unpaired,
+    unpaired: x.unpaired ?? null,
+  });
+  for (const map of common) {
+    const x = a.get(map), before = state(x), after = state(b.get(map));
+    if (Object.keys(before).some(k => before[k] !== after[k])) {
+      center.atoms.push({ map, el: x.el, ...(x.isotope != null && { isotope: x.isotope }), before, after });
+      active.add(map);
+    }
+  }
+  center.maps = [...active].sort(numeric);
+  if (!balanced) return result('partial', 'not_conserved');
+  if (common.length !== left.atoms.length || common.length !== right.atoms.length) return result('partial', 'incomplete_mapping');
+  return result('complete', 'mapped');
+}
+
+// Ignore only a closed alternating 1↔2 cycle. A path (e.g. de-aromatization)
+// retains every edit. For explicit Kekulé on both sides use the conservative
+// six-membered neutral C/N case; otherwise require an aromatic SMILES ring.
+function kekuleShifts(changes, left, right) {
+  const adj = new Map(), visited = new Set(), ignored = new Set();
+  for (const e of changes) if (e.before * e.after === 2) for (const n of e.maps) {
+    if (!adj.has(n)) adj.set(n, []);
+    adj.get(n).push(e);
+  }
+  for (const start of adj.keys()) {
+    if (visited.has(start)) continue;
+    const pending = [start], cycle = new Set();
+    let closed = true, neutralCN = true;
+    while (pending.length) {
+      const n = pending.pop();
+      if (visited.has(n)) continue;
+      visited.add(n);
+      const pair = adj.get(n), x = left.get(n), y = right.get(n);
+      if (pair.length !== 2 || pair[0].before === pair[1].before || x.charge !== y.charge) closed = false;
+      if (x.charge || !['C', 'N'].includes(x.el) || x.unpaired || y.unpaired) neutralCN = false;
+      for (const e of pair) { cycle.add(e); pending.push(...e.maps); }
+    }
+    if (!closed) continue;
+    const ring = [...cycle];
+    if ((neutralCN && ring.length === 6) || ring.every(e => e.beforeAromatic) || ring.every(e => e.afterAromatic)) {
+      for (const e of ring) ignored.add(e);
+    }
+  }
+  return ignored;
+}
+
 export function checkReaction(rxn) {
   const r = parseReaction(rxn);
   if (!/[^\s.]/.test(r.left + r.right)) throw new ChemError('反应两侧都是空的：>> 两边要写反应物与产物，如 "CC(=O)O.OCC>>CC(=O)OCC.O"');
-  const split = s => (s ? s.split('.').filter(Boolean) : []);
   // 组分里可能有环闭合跨点号的情况极少，这里按整串解析后再拆
-  const L = r.left ? [r.left] : [], R = r.right ? [r.right] : [];
-  const out = checkBalance(L, R);
-  out.reactants = split(r.left).length; out.products = split(r.right).length;
+  const left = r.left ? toMol(r.left) : null, right = r.right ? toMol(r.right) : null;
+  const L = sumEl(left ? [left] : []), R = sumEl(right ? [right] : []);
+  const out = compareTotals(L, R);
+  out.center = mappedChanges(left, right, L, R, out.balanced);
+  out.reactants = left ? components(left).length : 0;
+  out.products = right ? components(right).length : 0;
   if (r.agents) out.agents = r.agents;
   return out;
+}
+
+/** Net edits at supplied atom maps, not atom mapping or a mechanism prediction. */
+export function reactionCenter(rxn) {
+  return checkReaction(rxn).center;
 }

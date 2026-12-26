@@ -7,30 +7,71 @@ A zero-dependency engine that checks organic reaction mechanisms frame by frame 
 
 零依赖的有机反应机理引擎：逐帧核对价键，核对元素、电荷与电子守恒，以及每根弯箭头推出的键级变化是否与下一帧一致；把结构式画成 SVG，生成可离线打开的单文件机理页和 可编辑的 CDXML，并通过 MCP 服务器（24 个工具、3 个提示词）和 Agent Skill 提供给 AI 智能体。
 
-![Organic Chemistry Graph · 有机化学图解](https://raw.githubusercontent.com/FelixJiashengFu/Organic-Chemistry-Reaction/main/docs/assets/app-home.png)
+**[New in 2.7.0](https://pypi.org/project/organic-chemistry-reaction/2.7.0/)** · Identify the reaction center in mapped SMILES. The same report is available in Python, the CLI and MCP. Try **SN2 · Atom maps** in the [online Playground](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/playground/#reactions).
+
+**2.7.0 新增反应中心分析**。在[在线工作台](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/playground/#reactions)选择「SN2 · 原子映射」，查看哪些原子参与成键、断键，哪些原子的形式电荷发生变化。
+
+![Mapped SN2 reaction with net bond and charge changes · SN2 反应中心与净变化](https://raw.githubusercontent.com/FelixJiashengFu/Organic-Chemistry-Reaction/v2.7.0/docs/assets/center-en.png)
 
 [Live site · 在线目录](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/) · [GitHub](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction) · [English README](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/blob/main/README.en.md) · [中文说明](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/blob/main/README.md)
 
-**Version 2.6.0** fixes fishhook orientation in optional NVKChem exports and uses a dashed line only for explicit single-electron transfers. [Practice arrow pushing](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/practice/) in English or Chinese across 67 exercises. The [offline trainer, app and six-example kit](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/tag/v2.6.0) are separate downloads.
+[Practice arrow pushing](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/practice/) in English or Chinese across 67 exercises. The [offline trainer, app and six-example kit](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/tag/v2.7.0) are separate downloads.
 
-**2.6.0** 修正了 NVKChem 导出的鱼钩方向，只有明确标注的单电子转移才用虚线。打开[推电子练习](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/practice/)即可试做 67 道双语题。[离线练习页、独立 App 与六案例研究包](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/tag/v2.6.0)可单独下载。[更新说明](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/blob/v2.6.0/CHANGELOG.md)
+打开[推电子练习](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/practice/)即可试做 67 道双语题。[离线练习页、独立 App 与六案例研究包](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/releases/tag/v2.7.0)可单独下载。[更新说明](https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction/blob/v2.7.0/CHANGELOG.md)
 
 ## Install · 安装
 
-```bash
-pip install organic-chemistry-reaction
-```
-
-The engine is JavaScript and runs on **Node.js ≥ 18**. If Node is not on your PATH, install it together with the package:
-
-引擎是 JavaScript，需要 **Node.js ≥ 18**。电脑上没有 Node 时，可以连同 Node 一起装：
+Use Python 3.10+ with Node.js 18+ on your PATH. 已安装 Node.js 18 以上版本时，使用 Python 3.10 以上版本运行以下命令。
 
 ```bash
-pip install "organic-chemistry-reaction[node]"
+python -m pip install organic-chemistry-reaction==2.7.0
 ```
 
-Node is looked up in this order: the `OCG_NODE` environment variable (a path or a command name), `node` on PATH, then the `[node]` extra.
-查找顺序：环境变量 `OCG_NODE`（路径或命令名）→ PATH 里的 `node` → `[node]` 附带的 Node。
+To include Node in the installation, use the following command instead. 也可以使用下方命令同时安装 Node。
+
+```bash
+python -m pip install "organic-chemistry-reaction[node]==2.7.0"
+```
+
+The engine checks `OCG_NODE` first, then `node` on PATH, then the `[node]` extra.
+引擎先查环境变量 `OCG_NODE`（路径或命令名），再查 PATH 里的 `node`，最后查 `[node]` 附带的 Node。
+
+## Reaction center · 反应中心
+
+```bash
+ochem check "[CH3:1][Br:2].[OH-:3]>>[CH3:1][OH:3].[Br-:2]"
+```
+
+```python
+from organic_chemistry_reaction import reaction_center
+
+rxn = "[CH3:1][Br:2].[OH-:3]>>[CH3:1][OH:3].[Br-:2]"
+center = reaction_center(rxn)
+print(center.status, center.matched, center.maps)  # complete 3 (1, 2, 3)
+for bond in center.bonds:
+    print(bond.kind, bond.maps, bond.before, bond.after)
+for atom in center.atoms:
+    print(atom.el, atom.map, atom.before.charge, atom.after.charge)
+```
+
+C1–Br2 breaks and C1–O3 forms. The negative formal charge shifts from O3 to Br2. The map numbers come from the input. `matched` counts shared atom maps, while `maps` is a tuple of the numbers involved in changes. C1 changes bonding partners but keeps the same local state, so `atoms` lists only Br2 and O3.
+
+C1–Br2 断裂，C1–O3 形成。O3 的形式电荷从 −1 变为 0，Br2 从 0 变为 −1。映射号由输入提供。`matched` 是两侧共有的映射号数量，`maps` 是参与变化的映射号元组。C1 换了成键对象，自身状态未变，因此 `atoms` 只列出 Br2 和 O3。
+
+| Python | Result · 结果 |
+| --- | --- |
+| `center.bonds` | Tuple of `BondChange` records with `kind`, endpoint `maps` and bond orders `before` and `after`. 每项记录变化类型、两端的映射号和前后键级，0 表示无键。 |
+| `center.atoms` | Tuple of `AtomChange` records with `map`, `el`, `isotope` and states `before` and `after`. Each state has `charge`, `h`, `nonbonding` and `unpaired`. H counts exclude separate H atoms. Unknown electron counts are `None`. 每项含映射号、元素、同位素及前后的形式电荷、附带氢数、非键电子数和未配对电子数。氢数不含单独列出的 H 原子，无法确定的电子数为 `None`。 |
+
+**Check `status` before interpreting changes.** A fully mapped, balanced reaction gives `complete`. Incomplete maps or an unbalanced equation give `partial`, which can miss changes. No shared maps give `unmapped` and failed structure or map checks give `invalid`. Both leave the changes empty. Net changes alone cannot establish a mechanism or stereochemistry.
+
+**先看 `status`。** `complete` 表示映射完整且反应式守恒。`partial` 表示映射不全或反应式不守恒，可能遗漏变化。`unmapped` 表示没有共有的映射号，`invalid` 表示结构或映射有误，后两种情况下无法判断变化。起点与终点之间的净变化不能证明机理或立体化学。
+
+Python also exposes `check(rxn).center`. JavaScript supports `reactionCenter(rxn)` and `checkReaction(rxn).center`. The CLI command `ochem check` and MCP tool `check_reaction` return a JSON `center` field. 在 Python 中需要一起核对守恒时，可直接读取 `check(rxn).center`。
+
+Version 2.7.0 also checks valence and map identities in `hidden`, `enter` and `exit` species, tracks isotope labels across frames and tests whether required species can all have positive balancing coefficients.
+
+机理核验也会检查隐藏、进入和离开体系的物种的价键与映射，并逐帧追踪同位素。配平时会检查必需物种能否同时取得正系数，区分无解与多解。
 
 ## Command line · 命令行
 

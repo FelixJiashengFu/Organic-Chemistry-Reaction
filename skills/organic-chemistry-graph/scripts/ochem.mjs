@@ -54,6 +54,8 @@ ${STRUCTURE}文件里的坐标会用来排版。
                                              例：ochem check "CC(=O)O.OCC>>CC(=O)OCC.O"`,
     more: `选项:\n  ${OUT}\n
 不守恒时退出码 2，结果里的 suggestion 给出怎样才能配平（补上的物种只是提议）。
+center 列出共同映射原子的净成键、断键、键级和原子状态变化。partial 只覆盖部分，unmapped 或 invalid 时不能判断。
+例：ochem check "[CH3:1][Br:2].[OH-:3]>>[CH3:1][OH:3].[Br-:2]"
 check 不看 @ / @@ 与 / \\；构型翻转还是保持请用 ochem stereo。${REACTION}`,
   },
   balance: {

@@ -19,6 +19,65 @@ const why = r => JSON.stringify(r.checks.filter(c => !c.ok), null, 1);
 const ledger = r => r.checks.find(c => /弯箭头电子账/.test(c.name));
 const clean = (s, what) => { const r = verifyMechanism(s); assert.ok(r.ok && !r.summary.warnings && !r.summary.skipped, `${what}：${why(r)}`); assert.equal(r.coverage.complete, true, what); return r; };
 
+test('隔帧重新使用的映射号仍须保持元素和同位素，关闭守恒不能让示踪原子互换', () => {
+  const a = frame({ x: '[13CH4:1].[CH4:2].[OH2:3]' }), gap = frame({ x: 'O.C.[13CH4]' });
+  const swapped = '[13CH4:2].[CH4:1].[OH2:3]';
+  clean(spec(a, gap, frame({ x: '[OH2:3].[CH4:2].[13CH4:1]' })), '中途省略编号、重新排序');
+  for (const s of [
+    spec(a, gap, frame({ x: swapped })),
+    spec(a, gap, frame({ x: '[OH2:1].[CH4:2].[13CH4:3]' })),
+    spec(a, frame({ x: swapped }, null, { conserve: false })),
+  ]) {
+    const r = verifyMechanism(s);
+    assert.equal(r.ok, false);
+    assert.ok(at(r, 'error').some(c => c.code === 'map_identity' && c.name === '映射号 1' && /13C/.test(c.detail)), why(r));
+  }
+});
+
+test('隐藏和进出场物种同样核对价层与编号，不让重复编号覆盖已画原子的账', () => {
+  const water = frame({ w: '[OH2:1]' });
+  for (const role of ['hidden', 'enter', 'exit']) {
+    const verify = value => {
+      const f = frame({ w: '[OH2:1]' }, null, { [role]: [value], conserve: false });
+      return verifyMechanism(role === 'hidden' ? spec(f) : spec(water, f));
+    };
+    assert.ok(at(verify('[CH5]'), 'error').some(c => /电子账/.test(c.name)), role);
+    const duplicate = verify('[OH2:1]');
+    assert.ok(at(duplicate, 'error').some(c => /映射号 1/.test(c.detail)), role);
+    if (role !== 'hidden') assert.ok(duplicate.coverage.skipped.some(x => x.reason === 'duplicate_maps'));
+  }
+  clean(spec(water, frame({ w: '[OH2:1]', c: '[13CH4:2]' }, null, { enter: ['[13CH4:2]'] }),
+    frame({ w: '[OH2:1]' }, null, { exit: ['[13CH4:2]'] })), '正常进出场');
+  const changed = verifyMechanism(spec(frame({ w: 'O', c: '[CH4:2]' }),
+    frame({ w: 'O' }, null, { exit: ['[CH4:2]'] }),
+    frame({ w: 'O', c: '[13CH4:2]' }, null, { enter: ['[13CH4:2]'] })));
+  const issue = at(changed, 'error').find(c => c.code === 'map_identity');
+  assert.equal(issue.frame, 2);
+  assert.match(issue.detail, /第 2 帧 exit.*第 3 帧 enter/);
+});
+
+test('隐藏或离场的同种离子不能互换电子去向，即使总电荷和所有分子式仍守恒', () => {
+  const split = frame({ b: '[Br:1][Br:2]', w: 'O' }, [p(['b:1', 'b:2'], 'b:1')]);
+  for (const role of ['hidden', 'exit']) {
+    const step = products => spec(split, frame({ w: 'O' }, null, { [role]: products }));
+    clean(step(['[Br+:2]', '[Br-:1]']), role);
+    const wrong = verifyMechanism(step(['[Br+:1]', '[Br-:2]']));
+    assert.ok(wrong.checks.some(c => /守恒/.test(c.name) && c.ok));
+    assert.equal(ledger(wrong).level, 'error');
+    assert.match(ledger(wrong).detail, /Br1.*非键电子.*Br2.*箭头应指向 b:2/);
+  }
+});
+
+test('显式三线态卡宾的两个单电子不能用一根孤对箭头给出', () => {
+  const carbene = radical => ({ atoms: [{ el: 'C', h: 2, map: 1, radical }], bonds: [] });
+  const donate = n => spec(frame({ c: carbene(n), acid: '[H+:2]' }, [p('c:1', 'acid:2')]), frame({ x: '[CH2+:1][H:2]' }));
+  clean(donate(0), '单线态卡宾');
+  assert.ok(at(verifyMechanism(donate(2)), 'error').some(c => /2 个单电子、0 对孤对电子/.test(c.detail)));
+  clean(spec(frame({ c: carbene(2), x: '[H:2]', y: '[H:3]' }, [
+    h('c:1', 'x:2'), h('x:2', 'c:1'), h('c:1', 'y:3'), h('y:3', 'c:1'),
+  ]), frame({ x: '[H:2][CH2:1][H:3]' })), '单电子可以分别参与成键');
+});
+
 // ───────── 单电子箭头 ─────────
 const ME = { me: '[CH3:1][H:2]', cl: '[Cl:3]' };
 const ABSTRACT = [h('cl:3', ['cl:3', 'me:2']), h(['me:1', 'me:2'], ['me:2', 'cl:3']), h(['me:1', 'me:2'], 'me:1')];

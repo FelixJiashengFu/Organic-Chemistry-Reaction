@@ -46,6 +46,15 @@ test('工具清单：新工具都在，本地 24 个、远程 23 个；各处文
   for (const file of ['mcp/README.md', 'mcp/index.html']) for (const n of local) assert.ok(read(file).includes(n), `${file} 没有提到 ${n}`);
 });
 
+test('check_reaction：stdio 和 HTTP 共同返回反应中心及映射覆盖', async () => {
+  for (const call of [stdio.tool, remote.tool]) {
+    const { center } = (await call('check_reaction', { reaction: '[CH3:1][Br:2].[OH-:3]>>[CH3:1][OH:3].[Br-:2]' })).structuredContent;
+    assert.equal(center.status, 'complete');
+    assert.deepEqual(center.bonds.map(b => b.kind), ['broken', 'formed']);
+    assert.deepEqual(center.atoms.map(a => a.after.charge), [-1, 0]);
+  }
+});
+
 // ═════════ 配平 ═════════
 test('balance_reaction：补出小分子、介质、唯一与不唯一，只读', { timeout: 30000 }, async () => {
   for (const call of [stdio.tool, remote.tool]) {

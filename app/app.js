@@ -389,7 +389,7 @@
   onShow.molecule = () => { if (molDirty || mol.smi !== $('#m-smi').value.trim()) { molDirty = false; runMol(); } };
 
   // ── 反应与对比 ──
-  const RX = [[N('Fischer 酯化'), 'CC(=O)O.OCC>>CC(=O)OCC.O'], [N('¹⁸O 示踪酯化'), 'CC(=O)[18OH].OCC>>CC(=O)OCC.[18OH2]'], [N('羟醛缩合'), 'CC=O.CC=O>>CC=CC=O.O'], ['Diels–Alder', 'C=CC=C.C=CC=O>>O=CC1CC=CCC1'], [N('烯烃 + HBr'), 'C=CC.Br>>CC(Br)C'], [N('苯溴代'), 'c1ccccc1.BrBr>>Brc1ccccc1.Br'], [N('漏写水（不守恒）'), 'CC(=O)O.OCC>>CC(=O)OCC']];
+  const RX = [[N('Fischer 酯化'), 'CC(=O)O.OCC>>CC(=O)OCC.O'], [N('SN2 · 原子映射'), '[CH3:1][Br:2].[OH-:3]>>[CH3:1][OH:3].[Br-:2]'], [N('¹⁸O 示踪酯化'), 'CC(=O)[18OH].OCC>>CC(=O)OCC.[18OH2]'], [N('羟醛缩合'), 'CC=O.CC=O>>CC=CC=O.O'], ['Diels–Alder', 'C=CC=C.C=CC=O>>O=CC1CC=CCC1'], [N('烯烃 + HBr'), 'C=CC.Br>>CC(Br)C'], [N('苯溴代'), 'c1ccccc1.BrBr>>Brc1ccccc1.Br'], [N('漏写水（不守恒）'), 'CC(=O)O.OCC>>CC(=O)OCC']];
 
   $('#r-ex').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { $('#r-rx').value = RX[+b.dataset.i][1]; runRx(); } });
   function workflowOptions() {
@@ -438,6 +438,39 @@
     const b = e.target.closest('[data-fix]');
     if (b) { $('#r-rx').value = b.dataset.fix; runRx(); }
   });
+  function centerPanel(c) {
+    if (c.status === 'unmapped') return '<p class="rx-center tiny">' + (c.reason === 'no_shared_maps'
+      ? T('两侧没有可匹配的映射号。请给同一原子使用相同编号。')
+      : T('选择「SN2 · 原子映射」示例，查看反应中心的净变化。')) + '</p>';
+    if (c.status === 'invalid') return '<p class="rx-center">' + T('无法比较反应中心。请核对价键和映射号，确保编号在每侧唯一且对应相同元素和同位素。') + '</p>';
+    const partial = c.status === 'partial';
+    const rows = [], notes = [];
+    if (partial) notes.push(c.reason === 'not_conserved'
+      ? T('反应式不守恒，净变化仅供参考。')
+      : T('映射不完整，只能比较两侧匹配的原子，可能遗漏变化。'));
+    if (c.missingLeft.length) notes.push(T('反应物缺少映射号 {maps}。', { maps: c.missingLeft.join(SEP()) }));
+    if (c.missingRight.length) notes.push(T('产物缺少映射号 {maps}。', { maps: c.missingRight.join(SEP()) }));
+    const row = (name, text) => rows.push('<li><b>' + esc(name) + '</b><span>' + esc(text) + '</span></li>');
+    const kinds = { formed: T('成键'), broken: T('断键'), order: T('键级变化') };
+    for (const b of c.bonds) {
+      const name = b.maps.map((m, i) => b.elements[i] + m).join('–');
+      row(name, kinds[b.kind] + ' ' + b.before + ' → ' + b.after);
+    }
+    const properties = { charge: T('形式电荷'), h: T('附带氢数'), nonbonding: T('非键电子'), unpaired: T('未配对电子') };
+    const value = n => n == null ? T('未知') : String(n);
+    for (const a of c.atoms) {
+      const changes = Object.keys(properties).filter(k => a.before[k] !== a.after[k])
+        .map(k => properties[k] + ' ' + value(a.before[k]) + ' → ' + value(a.after[k]));
+      if (changes.length) row(a.el + a.map, changes.join(' · '));
+    }
+    if (!rows.length && c.matched) notes.push(T('匹配范围内未检测到净变化。'));
+    if (c.ignoredKekuleBonds) notes.push(T('已忽略芳环等价画法中的 {n} 处键级差异。', { n: c.ignoredKekuleBonds }));
+    if (c.atoms.some(a => a.before.h !== a.after.h)) notes.push(T('附带氢数包括隐含氢和方括号内的氢计数，不含单独列出的氢原子。'));
+    notes.push(T('净变化不能证明反应机理或立体化学。'));
+    return '<section class="rx-center"><div class="rx-top"><h3>' + T('反应中心 · 净变化') + '</h3><span class="badge ' + (partial ? 'warn' : 'neutral') + '">' +
+      T('匹配 {n} 个原子', { n: c.matched }) + '</span></div>' + (rows.length ? '<ul>' + rows.join('') + '</ul>' : '') +
+      '<p class="tiny">' + esc(notes.join(' ')) + '</p></section>';
+  }
   function runRx() {
     $('#r-model').hidden = true;
     const out = $('#r-out');
@@ -447,13 +480,13 @@
       let vis = '';
       try {
         const p = L.parseReaction(raw);
-        if (p.left && p.right) vis = '<div class="eq"><div>' + L.renderMolecule(p.left, { bondLength: 34 }) + '</div><div class="arr">' + I.longArrow + '</div><div>' + L.renderMolecule(p.right, { bondLength: 34 }) + '</div></div>';
+        if (p.left && p.right) vis = '<div class="eq"><div>' + L.renderReactionSide(p.left, r.center) + '</div><div class="arr">' + I.longArrow + '</div><div>' + L.renderReactionSide(p.right, r.center) + '</div></div>';
       } catch (e2) { /* 只画能解析的 */ }
       const side = (h, s) => '<div class="side-' + h + '"><h4>' + (h === 'l' ? T('反应物') : T('产物')) + '</h4><dl><dt>' + T('分子式') + '</dt><dd>' + esc(s.formula) + '</dd><dt>' + T('电荷') + '</dt><dd>' + esc(s.charge) + '</dd><dt>' + T('电子总数') + '</dt><dd>' + esc(s.electrons) + '</dd></dl></div>';
       out.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px"><span class="badge ' + (r.balanced ? 'ok' : 'bad') + '">' + (r.balanced ? I.check + T('守恒') : I.x + T('不守恒')) + '</span><span class="tiny">' + T('元素 · 同位素 · 电荷 · 电子 · 映射号') + '</span></div>' + vis +
         '<div class="ledger" style="margin-top:10px">' + side('l', r.left) + '<div class="eqs">' + (r.balanced ? '=' : '≠') + '</div>' + side('r', r.right) + '</div>' +
         (r.issues.length ? '<ul class="issues" style="margin-top:14px">' + r.issues.map(x => '<li class="' + esc(x.level) + '">' + esc(x.msg) + '</li>').join('') + '</ul>' : '') +
-        (r.balanced ? '' : balanceHint(raw));
+        (r.balanced ? '' : balanceHint(raw)) + centerPanel(r.center);
       try { showModel(raw); } catch { /* Keep the balance visible for unsupported inputs. */ }
     } catch (e) { out.innerHTML = '<p class="err" style="color:var(--bad);margin:0">' + esc(errMsg(e)) + '</p>'; }
   }

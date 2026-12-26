@@ -5,6 +5,84 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as core from '../core/index.js';
 import { analyze, checkReaction, checkBalance, parseSmiles, normalizeMol, atomElectrons, valenceElectrons, ChemError, renderMolecule, verifyMechanism, buildPage, externalResources } from '../core/index.js';
+import { reactionCenter, renderReactionSide } from '../core/index.js';
+
+test('反应示意图按实际连通分量插入加号，标出变化位点并保留编号', () => {
+  const raw = '[CH3:1][Br:2].[OH-:3]>>[CH3:1][OH:3].[Br-:2]';
+  const c = reactionCenter(raw);
+  for (const side of raw.split('>>')) {
+    const svg = renderReactionSide(side, c);
+    assert.equal((svg.match(/--t-fill/g) || []).length, 3);
+    assert.match(svg, />\+<\/text>/);
+    assert.match(svg, />C<\/text>/);
+  }
+  const joined = checkReaction('C1.C1>>CC');
+  assert.deepEqual([joined.reactants, joined.products], [1, 1]);
+  assert.doesNotMatch(renderReactionSide('C1.C1', joined.center), />\+<\/text>/);
+});
+
+test('反应中心按映射号比较，忽略中间试剂、分子顺序和不变的旁观离子', () => {
+  const first = '[CH3:1][Br:2].[18OH-:3].[Na+:9]>O>[CH3:1][18OH:3].[Br-:2].[Na+:9]';
+  const reverseOrder = '[Na+:9].[18OH-:3].[Br:2][CH3:1]>>[Br-:2].[Na+:9].[18OH:3][CH3:1]';
+  const c = reactionCenter(first);
+  assert.deepEqual(c, checkReaction(reverseOrder).center);
+  assert.deepEqual([c.status, c.matched, c.maps], ['complete', 4, [1, 2, 3]]);
+  assert.deepEqual(c.bonds, [
+    { kind: 'broken', maps: [1, 2], elements: ['C', 'Br'], before: 1, after: 0 },
+    { kind: 'formed', maps: [1, 3], elements: ['C', 'O'], before: 0, after: 1 },
+  ]);
+  assert.deepEqual(c.atoms.map(x => [x.map, x.before.charge, x.after.charge, x.before.nonbonding, x.after.nonbonding]),
+    [[2, 0, -1, 6, 8], [3, -1, 0, 6, 4]]);
+  assert.equal(c.atoms[1].isotope, 18);
+});
+
+test('键级、自由基、转移的显式 H 与附带氢分开比较，不猜测金属的未配对电子数', () => {
+  const h = reactionCenter('[CH2:3]=[CH2:4].[H:1][H:2]>>[H:1][CH2:3][CH2:4][H:2]');
+  assert.deepEqual(h.bonds.map(b => [b.kind, b.before, b.after]), [['broken', 1, 0], ['formed', 0, 1], ['formed', 0, 1], ['order', 2, 1]]);
+  assert.deepEqual(h.atoms, []);
+  const homolysis = reactionCenter('[Br:1][Br:2]>>[Br:1].[Br:2]');
+  assert.deepEqual(homolysis.atoms.map(a => [a.before.unpaired, a.after.unpaired]), [[0, 1], [0, 1]]);
+  const hMove = reactionCenter('[OH2:1].[NH3:2]>>[OH-:1].[NH4+:2]');
+  assert.deepEqual(hMove.atoms.map(a => [a.before.h, a.after.h]), [[2, 1], [3, 4]]);
+  assert.deepEqual(hMove.bonds, []);
+  const fe = reactionCenter('[Fe+2:0].[Fe+3:9]>>[Fe+3:0].[Fe+2:9]');
+  assert.equal(fe.atoms[0].before.nonbonding, null);
+  assert.equal(fe.atoms[0].after.unpaired, null);
+  assert.deepEqual(fe.maps, [0, 9]);
+});
+
+test('映射残缺时不凭空造键，守恒与映射覆盖是独立结论', () => {
+  const c = reactionCenter('[CH3:1][Br:2].[OH-:3]>>[CH3:1][OH:3].[Br-:8]');
+  assert.deepEqual([c.status, c.missingLeft, c.missingRight], ['partial', [8], [2]]);
+  assert.deepEqual(c.bonds.map(b => b.kind), ['formed']);
+  assert.equal(reactionCenter('CCO>>COC').status, 'unmapped');
+  assert.equal(reactionCenter('[CH4:1]>>[CH4:2]').reason, 'no_shared_maps');
+  assert.equal(reactionCenter('[CH3:1]CO>>[CH3:1]OC').reason, 'incomplete_mapping');
+  assert.equal(reactionCenter('[CH4:1]>>[CH3:1]').reason, 'not_conserved');
+  for (const [s, reason] of [
+    ['[CH4:1].[CH4:1]>>[CH4:1].[CH4:2]', 'duplicate_map'],
+    ['[13CH4:1].[CH4:2]>>[CH4:1].[13CH4:2]', 'identity_mismatch'],
+    ['[CH5:1]>>[CH5:1]', 'invalid_valence'],
+  ]) {
+    const x = reactionCenter(s);
+    assert.deepEqual([x.status, x.reason, x.maps, x.atoms, x.bonds], ['invalid', reason, [], [], []]);
+  }
+  assert.throws(() => checkReaction('[CH4:9007199254740992]>>[CH4:9007199254740993]'), /映射号/);
+  for (const map of [1.5, -1, 'NaN', '', false]) assert.throws(() => normalizeMol({ atoms: [{ el: 'C', map }] }), /映射号/);
+});
+
+test('苯环等价交替键不算反应中心，芳环加成与开链共轭变化仍然保留', () => {
+  const benzene = '[CH:1]1=[CH:2][CH:3]=[CH:4][CH:5]=[CH:6]1';
+  const other = '[CH:1]1[CH:2]=[CH:3][CH:4]=[CH:5][CH:6]=1';
+  const c = reactionCenter(benzene + '>>' + other);
+  assert.deepEqual([c.ignoredKekuleBonds, c.maps], [6, []]);
+  const mixed = reactionCenter(benzene + '.[Br:7][Br:8]>>' + other + '.[Br:7].[Br:8]');
+  assert.deepEqual([mixed.ignoredKekuleBonds, mixed.maps], [6, [7, 8]]);
+  const add = reactionCenter(benzene + '.[H:7][H:8]>>[CH:1]1([H:7])[CH:2]([H:8])[CH:3]=[CH:4][CH:5]=[CH:6]1');
+  assert.deepEqual([add.ignoredKekuleBonds, add.maps], [0, [1, 2, 7, 8]]);
+  const enol = reactionCenter('[CH2-:1][CH:2]=[O:3]>>[CH2:1]=[CH:2][O-:3]');
+  assert.deepEqual(enol.bonds.map(b => [b.before, b.after]), [[1, 2], [2, 1]]);
+});
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const fischer = JSON.parse(fs.readFileSync(path.join(repo, 'topics/fischer-esterification/spec.json'), 'utf8'));

@@ -2,6 +2,7 @@
 // 反应两侧的元素 / 同位素标记 / 电荷 / 电子守恒与原子映射号守恒。
 import { ELEMENTS, valenceElectrons, standardValence, isotopeMass } from './elements.js';
 import { toMol, components, subMol, ChemError } from './smiles.js';
+import { inferAtomMapping, mappingInfo } from './mapping.js';
 
 export function neighbors(mol, i) {
   const out = [];
@@ -374,8 +375,8 @@ function compareTotals(L, R) {
   };
 }
 
-// Atom maps are identities supplied by the caller. Never pair by position or
-// mistake a missing endpoint for an absent bond. H counts exclude H vertices.
+// Compare only shared atom identities. Missing endpoints are not absent bonds.
+// H counts exclude separate H vertices.
 function mappedChanges(left, right, L, R, balanced) {
   const a = L.maps, b = R.maps, numeric = (p, q) => p - q;
   const only = (p, q) => [...p.keys()].filter(k => !q.has(k)).sort(numeric);
@@ -466,7 +467,8 @@ function kekuleShifts(changes, left, right) {
   return ignored;
 }
 
-export function checkReaction(rxn) {
+export function checkReaction(rxn, { autoMap = true } = {}) {
+  if (typeof autoMap !== 'boolean') throw new ChemError('autoMap 应为布尔值');
   const r = parseReaction(rxn);
   if (!/[^\s.]/.test(r.left + r.right)) throw new ChemError('反应两侧都是空的：>> 两边要写反应物与产物，如 "CC(=O)O.OCC>>CC(=O)OCC.O"');
   // 组分里可能有环闭合跨点号的情况极少，这里按整串解析后再拆
@@ -474,13 +476,41 @@ export function checkReaction(rxn) {
   const L = sumEl(left ? [left] : []), R = sumEl(right ? [right] : []);
   const out = compareTotals(L, R);
   out.center = mappedChanges(left, right, L, R, out.balanced);
+  let mapping;
+  if (out.center.status === 'invalid') mapping = mappingInfo('invalid');
+  else if (L.maps.size || R.maps.size) {
+    // Even one supplied label is deliberate. Do not silently fill, renumber
+    // or reinterpret partially mapped reactions.
+    const pairs = [];
+    for (const [map, atom] of L.maps) if (R.maps.has(map)) {
+      pairs.push({ map, left: atom.index, right: R.maps.get(map).index, el: atom.el });
+    }
+    mapping = mappingInfo('provided', String(rxn), pairs);
+  } else if (!autoMap) mapping = mappingInfo('disabled');
+  else if (!out.balanced || !left || !right) mapping = mappingInfo('unbalanced');
+  else {
+    mapping = inferAtomMapping(left, right, r.agents);
+    if (mapping.reaction) {
+      // Reparse the materialized reaction through the normal verifier. This
+      // also makes replaying its SMILES reproduce the same aromatic placement.
+      const mapped = checkReaction(mapping.reaction, { autoMap: false });
+      if (mapped.center.status === 'complete') out.center = mapped.center;
+      else mapping = mappingInfo('invalid');
+    }
+  }
+  out.center.mapping = mapping;
   out.reactants = left ? components(left).length : 0;
   out.products = right ? components(right).length : 0;
   if (r.agents) out.agents = r.agents;
   return out;
 }
 
-/** Net edits at supplied atom maps, not atom mapping or a mechanism prediction. */
-export function reactionCenter(rxn) {
-  return checkReaction(rxn).center;
+/** Net edits and their provenance. Use autoMap:false for supplied maps only. */
+export function reactionCenter(rxn, options) {
+  return checkReaction(rxn, options).center;
+}
+
+/** Return a bounded structural assignment or the reason one was not made. */
+export function mapReaction(rxn) {
+  return reactionCenter(rxn).mapping;
 }

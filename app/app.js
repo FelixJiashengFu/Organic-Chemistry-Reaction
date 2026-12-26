@@ -389,7 +389,17 @@
   onShow.molecule = () => { if (molDirty || mol.smi !== $('#m-smi').value.trim()) { molDirty = false; runMol(); } };
 
   // ── 反应与对比 ──
-  const RX = [[N('Fischer 酯化'), 'CC(=O)O.OCC>>CC(=O)OCC.O'], [N('SN2 · 原子映射'), '[CH3:1][Br:2].[OH-:3]>>[CH3:1][OH:3].[Br-:2]'], [N('¹⁸O 示踪酯化'), 'CC(=O)[18OH].OCC>>CC(=O)OCC.[18OH2]'], [N('羟醛缩合'), 'CC=O.CC=O>>CC=CC=O.O'], ['Diels–Alder', 'C=CC=C.C=CC=O>>O=CC1CC=CCC1'], [N('烯烃 + HBr'), 'C=CC.Br>>CC(Br)C'], [N('苯溴代'), 'c1ccccc1.BrBr>>Brc1ccccc1.Br'], [N('漏写水（不守恒）'), 'CC(=O)O.OCC>>CC(=O)OCC']];
+  const RX = [
+    [N('Fischer 酯化'), 'CC(=O)O.OCC>>CC(=O)OCC.O'],
+    [N('SN2 · 自动映射'), 'CCBr.[OH-]>>CCO.[Br-]'],
+    [N('SN2 · 原子映射'), '[CH3:1][Br:2].[OH-:3]>>[CH3:1][OH:3].[Br-:2]'],
+    [N('¹⁸O 示踪酯化'), 'CC(=O)[18OH].OCC>>CC(=O)OCC.[18OH2]'],
+    [N('羟醛缩合'), 'CC=O.CC=O>>CC=CC=O.O'],
+    ['Diels–Alder', 'C=CC=C.C=CC=O>>O=CC1CC=CCC1'],
+    [N('烯烃 + HBr'), 'C=CC.Br>>CC(Br)C'],
+    [N('苯溴代'), 'c1ccccc1.BrBr>>Brc1ccccc1.Br'],
+    [N('漏写水（不守恒）'), 'CC(=O)O.OCC>>CC(=O)OCC'],
+  ];
 
   $('#r-ex').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { $('#r-rx').value = RX[+b.dataset.i][1]; runRx(); } });
   function workflowOptions() {
@@ -437,15 +447,54 @@
   $('#r-out').addEventListener('click', e => {
     const b = e.target.closest('[data-fix]');
     if (b) { $('#r-rx').value = b.dataset.fix; runRx(); }
+    if (e.target.matches('.rx-mapped input')) e.target.select();
+    const button = e.target.closest('.rx-mapped button');
+    if (button) copy($('input', button.parentElement).value, 'SMILES');
   });
-  function centerPanel(c) {
-    if (c.status === 'unmapped') return '<p class="rx-center tiny">' + (c.reason === 'no_shared_maps'
-      ? T('两侧没有可匹配的映射号。请给同一原子使用相同编号。')
-      : T('选择「SN2 · 原子映射」示例，查看反应中心的净变化。')) + '</p>';
+  // 切换候选只重算指定编号下的变化，保留最初推断的来源、提示和候选集。
+  let rxView;
+  $('#r-out').addEventListener('change', e => {
+    if (e.target.id !== 'r-choice') return;
+    const n = +e.target.value, first = rxView.result.center;
+    const c = n ? L.checkReaction(first.mapping.alternatives[n - 1], { autoMap: false }).center : first;
+    rxView.center = c;
+    rxView.choice = n;
+    $('#r-mapped').value = c.mapping.reaction;
+    $('#r-figure').innerHTML = reactionFigure(c, rxView.raw);
+    $('#r-changes').innerHTML = centerChanges(c);
+  });
+  function centerPanel(c, m, choice) {
+    if (c.status === 'unmapped') {
+      const reasons = {
+        provided: T('两侧没有可匹配的映射号。请给同一原子使用相同编号。'),
+        unbalanced: T('反应式不守恒，已跳过自动映射。请先配平。'),
+        atom_inventory: T('两侧单独列出的原子无法一一对应。请统一两侧氢原子的显式写法。'),
+        size_limit: T('反应规模超出自动映射范围。请提供原子映射号。'),
+        search_limit: T('达到搜索上限，未找到映射。请提供原子映射号。'),
+      };
+      return '<p class="rx-center tiny">' + (reasons[m.reason] || T('请提供原子映射号以比较反应中心。')) + '</p>';
+    }
     if (c.status === 'invalid') return '<p class="rx-center">' + T('无法比较反应中心。请核对价键和映射号，确保编号在每侧唯一且对应相同元素和同位素。') + '</p>';
-    const partial = c.status === 'partial';
+    const partial = c.status === 'partial', inferred = m.source === 'inferred';
+    const source = inferred ? T('自动推断') : T('沿用输入编号');
+    const caution = [];
+    if (m.ambiguous) caution.push(T('存在多种可能的映射。请核对所示方案。'));
+    if (m.truncated) caution.push(T('这里只列出部分等代价方案。'));
+    const count = Math.min(4, m.alternatives.length + 1);
+    const chooser = count > 1 ? '<label class="rx-choice">' + T('比较映射') +
+      '<select id="r-choice" aria-describedby="r-caution">' +
+      Array.from({ length: count }, (_, n) => '<option value="' + n + '"' + (n === choice ? ' selected' : '') + '>' +
+        T('方案 {i} / {count}', { i: n + 1, count }) + '</option>').join('') + '</select></label>' : '';
+    const mapped = inferred && m.reaction ? '<div class="rx-mapped"><label class="tiny" for="r-mapped">' + T('映射 SMILES') + '</label>' +
+      '<input id="r-mapped" readonly spellcheck="false" value="' + esc(c.mapping.reaction) + '"><button type="button" class="btn sm">' + I.copy + T('拷贝') + '</button></div>' : '';
+    return '<section class="rx-center"><div class="rx-top"><h3>' + T('反应中心 · 净变化') + '</h3><span class="badge ' + (partial || caution.length ? 'warn' : 'neutral') + '">' +
+      source + ' · ' + T('匹配 {n} 个原子', { n: c.matched }) + '</span></div>' +
+      (caution.length ? '<div class="rx-comparison">' + chooser + '<p class="rx-caution" id="r-caution">' + caution.join(' ') + '</p></div>' : '') + mapped +
+      '<div id="r-changes" aria-live="polite" aria-atomic="true">' + centerChanges(c) + '</div></section>';
+  }
+  function centerChanges(c) {
     const rows = [], notes = [];
-    if (partial) notes.push(c.reason === 'not_conserved'
+    if (c.status === 'partial') notes.push(c.reason === 'not_conserved'
       ? T('反应式不守恒，净变化仅供参考。')
       : T('映射不完整，只能比较两侧匹配的原子，可能遗漏变化。'));
     if (c.missingLeft.length) notes.push(T('反应物缺少映射号 {maps}。', { maps: c.missingLeft.join(SEP()) }));
@@ -467,26 +516,31 @@
     if (c.ignoredKekuleBonds) notes.push(T('已忽略芳环等价画法中的 {n} 处键级差异。', { n: c.ignoredKekuleBonds }));
     if (c.atoms.some(a => a.before.h !== a.after.h)) notes.push(T('附带氢数包括隐含氢和方括号内的氢计数，不含单独列出的氢原子。'));
     notes.push(T('净变化不能证明反应机理或立体化学。'));
-    return '<section class="rx-center"><div class="rx-top"><h3>' + T('反应中心 · 净变化') + '</h3><span class="badge ' + (partial ? 'warn' : 'neutral') + '">' +
-      T('匹配 {n} 个原子', { n: c.matched }) + '</span></div>' + (rows.length ? '<ul>' + rows.join('') + '</ul>' : '') +
-      '<p class="tiny">' + esc(notes.join(' ')) + '</p></section>';
+    return (rows.length ? '<ul>' + rows.join('') + '</ul>' : '') + '<p class="tiny">' + esc(notes.join(' ')) + '</p>';
   }
-  function runRx() {
+  function reactionFigure(c, raw) {
+    try {
+      const p = L.parseReaction(c.mapping.reaction || raw);
+      if (p.left && p.right) return '<div class="eq"><div>' + L.renderReactionSide(p.left, c) + '</div><div class="arr">' + I.longArrow + '</div><div>' + L.renderReactionSide(p.right, c) + '</div></div>';
+    } catch { /* 保留可用的文字结果 */ }
+    return '';
+  }
+  function runRx(keepChoice) {
     $('#r-model').hidden = true;
     const out = $('#r-out');
     const raw = $('#r-rx').value.trim();
     try {
-      const r = L.checkReaction(raw);
-      let vis = '';
-      try {
-        const p = L.parseReaction(raw);
-        if (p.left && p.right) vis = '<div class="eq"><div>' + L.renderReactionSide(p.left, r.center) + '</div><div class="arr">' + I.longArrow + '</div><div>' + L.renderReactionSide(p.right, r.center) + '</div></div>';
-      } catch (e2) { /* 只画能解析的 */ }
+      if (keepChoice !== true || rxView?.raw !== raw) {
+        const result = L.checkReaction(raw);
+        rxView = { raw, result, center: result.center, choice: 0 };
+      }
+      const { result: r, center, choice } = rxView;
+      const vis = '<div id="r-figure">' + reactionFigure(center, raw) + '</div>';
       const side = (h, s) => '<div class="side-' + h + '"><h4>' + (h === 'l' ? T('反应物') : T('产物')) + '</h4><dl><dt>' + T('分子式') + '</dt><dd>' + esc(s.formula) + '</dd><dt>' + T('电荷') + '</dt><dd>' + esc(s.charge) + '</dd><dt>' + T('电子总数') + '</dt><dd>' + esc(s.electrons) + '</dd></dl></div>';
       out.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px"><span class="badge ' + (r.balanced ? 'ok' : 'bad') + '">' + (r.balanced ? I.check + T('守恒') : I.x + T('不守恒')) + '</span><span class="tiny">' + T('元素 · 同位素 · 电荷 · 电子 · 映射号') + '</span></div>' + vis +
         '<div class="ledger" style="margin-top:10px">' + side('l', r.left) + '<div class="eqs">' + (r.balanced ? '=' : '≠') + '</div>' + side('r', r.right) + '</div>' +
         (r.issues.length ? '<ul class="issues" style="margin-top:14px">' + r.issues.map(x => '<li class="' + esc(x.level) + '">' + esc(x.msg) + '</li>').join('') + '</ul>' : '') +
-        (r.balanced ? '' : balanceHint(raw)) + centerPanel(r.center);
+        (r.balanced ? '' : balanceHint(raw)) + centerPanel(center, r.center.mapping, choice);
       try { showModel(raw); } catch { /* Keep the balance visible for unsupported inputs. */ }
     } catch (e) { out.innerHTML = '<p class="err" style="color:var(--bad);margin:0">' + esc(errMsg(e)) + '</p>'; }
   }
@@ -502,7 +556,7 @@
       }
       const { left, right } = L.parseReaction(value);
       if (!left || !right) return { text: T('缺少反应角色'), warn: true };
-      if (!L.checkReaction(value).balanced) return { text: T('不守恒'), warn: true };
+      if (!L.checkReaction(value, { autoMap: false }).balanced) return { text: T('不守恒'), warn: true };
       const pred = L.classifyReaction(value, DATA.reactionModel);
       const label = DATA.reactionModel.labels[pred.label || pred.reason];
       return { text: T('守恒') + '  ·  ' + label[isEN() ? 1 : 0], warn: false };
@@ -514,7 +568,7 @@
       } else {
         const { left, right } = L.parseReaction(value);
         if (!left || !right) throw new Error(T('反应两侧都要有结构。'));
-        L.checkReaction(value);
+        L.checkReaction(value, { autoMap: false });
       }
     },
     apply(format, value) {
@@ -1131,7 +1185,7 @@
     applyLang();
     renderHome(); renderLib(); renderChips(); renderSamples(); renderPresets(); buildStage();
     if (molShown) runMol();
-    if (rxDone) { runRx(); runCmp(); }
+    if (rxDone) { runRx(true); runCmp(); }
     relangStudio();
     practice?.setLang(I18.lang);
     renderNet();

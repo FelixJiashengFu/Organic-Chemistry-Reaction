@@ -17,6 +17,8 @@ const HELP = `ochem batch — 一个进程处理许多分子、反应或机理�
 用法:
   ochem batch < 请求.jsonl > 回复.jsonl
       每行一个请求：{"id":1,"op":"analyze","smiles":"CCO"}
+      check 默认尝试为未编号的配平反应推断原子映射。关闭示例：
+      {"op":"check","reaction":"CBr.[OH-]>>CO.[Br-]","options":{"autoMap":false}}
       每行一个回复：{"id":1,"ok":true,"result":{…}} 或 {"id":1,"ok":false,"error":{"type":"…","message":"…"}}
   ochem batch --op analyze --input molecules.csv --column smiles -o out.jsonl
       对表格的每一行做同一件事
@@ -47,7 +49,11 @@ const OPS = {
   analyze: q => analyze(q.smiles),
   groups: q => descriptors(q.smiles),
   compare: q => compareMolecules(q.smiles_a, q.smiles_b),
-  check: q => checkReaction(q.reaction),
+  check: q => {
+    const { autoMap = true } = q.options;
+    if (typeof autoMap !== 'boolean') throw new UsageError('options.autoMap 应为 true 或 false');
+    return checkReaction(q.reaction, { autoMap });
+  },
   classify: async q => (await import('./research.mjs')).classify(q.reaction), // 模型文件用到才读
   balance: q => balanceReaction(q.reaction, q.options),
   draft: q => draftMechanism(q.reaction, q.options),

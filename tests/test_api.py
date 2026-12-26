@@ -124,11 +124,62 @@ class Results(unittest.TestCase):
         self.assertEqual([(b.maps, b.kind) for b in center.bonds], [((1, 2), "formed"), ((2, 3), "broken")])
         self.assertEqual([(a.map, a.before.charge, a.after.charge) for a in center.atoms], [(1, -1, 0), (3, 0, -1)])
         self.assertEqual(center.atoms[0].before.nonbonding, 6)
-        self.assertEqual(ocr.reaction_center(ESTER).status, "unmapped")
+        self.assertEqual((center.mapping.source, center.mapped_reaction), ("provided", SN2))
+        inferred = ocr.reaction_center(ESTER)
+        self.assertEqual((inferred.status, inferred.mapping.source), ("complete", "inferred"))
+        self.assertTrue(inferred.bonds)
+        skipped = ocr.reaction_center(ESTER, auto_map=False)
+        self.assertEqual((skipped.status, skipped.mapping.reason, skipped.mapped_reaction), ("unmapped", "disabled", None))
+        self.assertEqual(ocr.check(SN2, auto_map=False).center.mapping, center.mapping)
         self.assertEqual(ocr.check("[CH3:1]O>>[OH:1]C").center.reason, "identity_mismatch")
         self.assertEqual(ocr.reaction_center("[CH4:1]>>[CH4:2]").missing_left, (2,))
         self.assertEqual(ocr.reaction_center("[CH4:1]>>[CH4:2]").missing_right, (1,))
         self.assertEqual(pickle.loads(pickle.dumps(center)), center)
+
+    def test_automatic_mapping(self):
+        reaction = "CBr.[OH-]>>CO.[Br-]"
+        with ocr.Engine() as engine:
+            report = ocr.check(reaction, engine=engine)
+            mapping = ocr.map_reaction(reaction, engine=engine)
+        # Reading the mapping and the center requires no additional engine call.
+        self.assertEqual(report.reaction, reaction)
+        self.assertTrue(report.balanced)
+        center = report.center
+        self.assertEqual(center.mapping, mapping)
+        self.assertEqual(mapping.raw, report.raw["center"]["mapping"])
+        self.assertIsInstance(mapping, ocr.AtomMapping)
+        self.assertEqual((mapping.source, mapping.reason), ("inferred", "inferred"))
+        self.assertEqual((mapping.ambiguous, mapping.truncated, mapping.alternatives), (False, False, ()))
+        self.assertEqual(mapping.pairs, (
+            ocr.AtomPair(1, 0, 0, "C"), ocr.AtomPair(2, 1, 2, "Br"), ocr.AtomPair(3, 2, 1, "O"),
+        ))
+        self.assertEqual((center.status, center.maps, center.matched), ("complete", (1, 2, 3), 3))
+        self.assertEqual([(b.maps, b.kind) for b in center.bonds], [((1, 2), "broken"), ((1, 3), "formed")])
+        self.assertTrue(center.mapped_reaction)
+        self.assertEqual(ocr.reaction_center(center.mapped_reaction, auto_map=False).bonds, center.bonds)
+        self.assertEqual(ocr.check(reaction, auto_map=False).center.mapping.source, "none")
+        self.assertEqual(ocr.map_reaction("CBr.[OH-]>O>CO.[Br-]").pairs, mapping.pairs)
+        symmetric = ocr.map_reaction("CC>>CC")
+        self.assertTrue(symmetric.ambiguous)
+        self.assertEqual(len(symmetric.alternatives), 1)
+        self.assertNotIn(symmetric.reaction, symmetric.alternatives)
+        self.assertTrue(symmetric.note)
+        with self.assertRaises(AttributeError):
+            mapping.ambiguous = True
+        with self.assertRaises(AttributeError):
+            mapping.pairs[0].map = 9
+
+    def test_mapping_preserves_input_and_reports_skips(self):
+        partial = "[CH3:42]Br.[OH-]>>[CH3:42]O.[Br-]"
+        center = ocr.reaction_center(partial)
+        self.assertEqual((center.status, center.mapping.source, center.mapped_reaction), ("partial", "provided", partial))
+        self.assertEqual(center.mapping.pairs, (ocr.AtomPair(42, 0, 0, "C"),))
+        for reaction, reason in (("C>>O", "unbalanced"), ("[H]O[H]>>O", "atom_inventory")):
+            mapping = ocr.map_reaction(reaction)
+            self.assertEqual((mapping.source, mapping.reason, mapping.reaction, mapping.pairs), ("none", reason, None, ()))
+        for bad in ("false", 1, None):
+            with self.assertRaisesRegex(ocr.ChemInputError, "auto_map"):
+                ocr.check(ESTER, auto_map=bad)
 
     def test_fields(self):
         molecule = ocr.analyze("CC(=O)[O-]")
@@ -243,7 +294,7 @@ class Results(unittest.TestCase):
         self.assertEqual(kinds, ["C2H6O", *[ocr.ChemInputError] * 4, "H2O"])
 
     def test_results_and_errors_survive_pickling(self):
-        for result in (ocr.analyze("CCO"), ocr.verify(FISCHER), ocr.check(ESTER), ocr.draft(SN2)):
+        for result in (ocr.analyze("CCO"), ocr.verify(FISCHER), ocr.check(ESTER), ocr.map_reaction(ESTER), ocr.draft(SN2)):
             copy = pickle.loads(pickle.dumps(result))
             self.assertEqual((copy, copy.raw, hash(copy)), (result, result.raw, hash(result)))
         for error in (ocr.ChemInputError("a", "k"), ocr.VerificationError("a", ("b",)), ocr.OchemError("a", 1, "o", "e")):
@@ -572,6 +623,10 @@ import organic_chemistry_reaction as ocr
 molecule: ocr.Molecule = ocr.analyze("CCO")
 center: ocr.ReactionCenter = ocr.reaction_center("[Br:1][Br:2]>>[Br:1].[Br:2]")
 bonds: Tuple[ocr.BondChange, ...] = ocr.check("CC>>CC").center.bonds
+mapping: ocr.AtomMapping = ocr.map_reaction("CBr.[OH-]>>CO.[Br-]")
+pairs: Tuple[ocr.AtomPair, ...] = mapping.pairs
+mapped: Optional[str] = ocr.reaction_center("CC>>CC", auto_map=False).mapped_reaction
+alternatives: Tuple[str, ...] = ocr.check("CC>>CC", auto_map=True).center.mapping.alternatives
 weight: float = molecule.molecular_weight
 label: Optional[str] = ocr.classify("CCBr.[OH-]>>CCO.[Br-]").label
 errors: Tuple[str, ...] = ocr.verify(Path("spec.json")).raise_if_failed().errors
@@ -582,6 +637,7 @@ equations: Tuple[str, ...] = ocr.balance("C>>C", medium="acid").equations
 '''
 MISTAKES = (
     "ocr.analyze(1)", "ocr.analyze('C').formla", "ocr.balance('C>>C', medium='water')",
+    "ocr.check('CC>>CC', auto_map='no')", "ocr.reaction_center('C>>C', auto_map=None)", "pairs[0].left = 1",
     "ocr.analyze_many(['C'], errors='ignore')", "ocr.anlyze('C')", "x: int = ocr.render('C')",
 )
 
@@ -607,7 +663,9 @@ class Types(unittest.TestCase):
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
             sample.write_text(SAMPLE + "\n".join(MISTAKES) + "\n")
             done = self.mypy(str(sample))
-            lines = {int(line.split(":")[1]) for line in done.stdout.splitlines() if ": error:" in line}
+            # A Windows drive letter adds a colon before the path.
+            lines = {int(line.partition(": error:")[0].rsplit(":", 1)[-1])
+                     for line in done.stdout.splitlines() if ": error:" in line}
             first = SAMPLE.count("\n") + 1
             self.assertEqual(lines, set(range(first, first + len(MISTAKES))), done.stdout)
 

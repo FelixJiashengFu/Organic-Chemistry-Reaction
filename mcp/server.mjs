@@ -157,8 +157,15 @@ const TOOLS = [
   {
     name: 'check_reaction',
     title: '反应守恒检查',
-    description: `检查反应 SMILES（"反应物>>产物" 或 "反应物>试剂>产物"）两侧的元素、同位素、电荷、电子总数与原子映射号。center 列出已有映射的净成键、断键、键级与原子状态变化。仅 complete 表示两侧图中全部原子已对应且守恒。不能据此推定机理或构型。最长 ${LIMITS.reaction} 个字符。`,
-    inputSchema: { type: 'object', properties: { reaction: { type: 'string', description: '如 CC(=O)O.OCC>>CC(=O)OCC.O' } }, required: ['reaction'] },
+    description: `检查反应 SMILES（"反应物>>产物" 或 "反应物>试剂>产物"）两侧的元素、同位素、电荷、电子总数与原子映射号。center 列出净成键、断键、键级与原子状态变化。complete 仅表示映射完整且守恒。center.mapping.source 为 inferred 时是近似推断，请复核原子去向，不能据此推定机理或构型。最长 ${LIMITS.reaction} 个字符。`,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        reaction: { type: 'string', description: '如 CBr.[OH-]>>CO.[Br-]' },
+        auto_map: { type: 'boolean', description: '默认 true。只对守恒且两侧均无编号的反应尝试离线映射。false 时仅使用输入中的编号。始终保留已有的完整或部分编号。' },
+      },
+      required: ['reaction'],
+    },
     annotations: { title: '反应守恒检查', ...RO },
   },
   {
@@ -424,6 +431,15 @@ const outAtomState = obj({
 });
 const outCenter = obj({
   status: str('complete / partial / unmapped / invalid'), reason: str(), matched: int(),
+  mapping: obj({
+    source: T('string', 'inferred 是近似推断，仍需复核。provided 表示使用输入中的编号。', { enum: ['inferred', 'provided', 'none'] }),
+    reason: T('string', '', { enum: ['inferred', 'provided', 'disabled', 'unbalanced', 'atom_inventory', 'size_limit', 'search_limit', 'invalid'] }),
+    note: str('推断结果的使用限制或跳过映射的原因'),
+    reaction: T(['string', 'null'], '带映射号的反应 SMILES'),
+    ambiguous: bool('有多种等代价的候选对应'), truncated: bool('未列出全部候选'),
+    alternatives: arr(str(), '其他候选映射的反应 SMILES'),
+    pairs: arr(obj({ map: int(), left: int('反应物中的原子序号，从 0 开始'), right: int('产物中的原子序号，从 0 开始'), el: str() })),
+  }),
   maps: arr(int(), '所有变化涉及的映射号'), missingLeft: arr(int()), missingRight: arr(int()), ignoredKekuleBonds: int(),
   bonds: arr(obj({ maps: arr(int()), elements: arr(str()), kind: str('formed / broken / order'), before: int(), after: int() })),
   atoms: arr(optional(obj({ map: int(), el: str(), before: outAtomState, after: outAtomState }), { isotope: int() })),
@@ -907,7 +923,7 @@ function readStructureText(text, format) {
   if (noStereo.length) warnings.push(`第 ${noStereo.slice(0, 30).join('、')} 个结构有立体中心或可顺反的双键；内置解析器只读连接方式，SMILES 里没有构型`);
   const out = { count: structures.length, structures, warnings, reader: 'ocg' };
   if (r.reaction) {
-    const b = checkReaction(r.reaction);
+    const b = checkReaction(r.reaction, { autoMap: false });
     Object.assign(out, { reaction: r.reaction, balance: { balanced: b.balanced, issues: b.issues } });
   }
   return out;
@@ -1114,7 +1130,7 @@ const HANDLERS = {
     if (out) { writeOut(out, res.svg, a.overwrite === true); res.saved = out; }
     return ok(res);
   },
-  check_reaction: a => ok(checkReaction(strArg(a, 'reaction', LIMITS.reaction))),
+  check_reaction: a => ok(checkReaction(strArg(a, 'reaction', LIMITS.reaction), { autoMap: a.auto_map !== false })),
   balance_reaction: a => ok(balanceReaction(strArg(a, 'reaction', LIMITS.reaction), { medium: a.medium ?? null, extra: a.extra !== false })),
   classify_reaction: async a => {
     const { classify } = await import('./research.mjs');
@@ -1132,7 +1148,7 @@ const HANDLERS = {
     const { checkStereochemistry, EXPECTATIONS } = await import('./stereo.mjs');
     if (!EXPECTATIONS.includes(expect)) throw new UserError('expect 只能是 ' + EXPECTATIONS.join(' / '));
     // 守恒先于构型：映射号对不上时构型无从比起，把 check_reaction 的结论一起带回去
-    const balance = checkReaction(reaction);
+    const balance = checkReaction(reaction, { autoMap: false });
     const res = checkStereochemistry(reaction, expect, deadline);
     return ok({ ...res, balance: { balanced: balance.balanced, issues: balance.issues } });
   },

@@ -51,6 +51,7 @@ test('check_reaction：stdio 和 HTTP 共同返回反应中心及映射覆盖', 
     const { center } = (await call('check_reaction', { reaction: '[CH3:1][Br:2].[OH-:3]>>[CH3:1][OH:3].[Br-:2]' })).structuredContent;
     assert.equal(center.status, 'complete');
     assert.equal(center.mapping.source, 'provided');
+    assert.equal(center.mapping.symmetryCollapsed, false);
     assert.deepEqual(center.bonds.map(b => b.kind), ['broken', 'formed']);
     assert.deepEqual(center.atoms.map(a => a.after.charge), [-1, 0]);
     const reaction = 'CBr.[OH-]>>CO.[Br-]';
@@ -64,6 +65,32 @@ test('check_reaction：stdio 和 HTTP 共同返回反应中心及映射覆盖', 
     const invalid = await call('check_reaction', { reaction, auto_map: 'false' });
     assert.equal(invalid.isError, true);
     assert.match(textOf(invalid), /auto_map 必须是布尔值/);
+  }
+});
+
+test('check_reaction：结果 schema 区分对称等价与剩余歧义，两种传输方式都支持大分子', async () => {
+  const response = await remote.rpc({ jsonrpc: '2.0', id: 1, method: 'tools/list' }, { 'MCP-Protocol-Version': '2025-06-18' });
+  const { outputSchema } = response.json().result.tools.find(t => t.name === 'check_reaction');
+  const schema = outputSchema.properties.center.properties.mapping;
+  assert.equal(schema.properties.symmetryCollapsed.type, 'boolean');
+  assert.ok(schema.required.includes('symmetryCollapsed'));
+  for (const call of [stdio.tool, remote.tool]) {
+    const check = async reaction => (await call('check_reaction', { reaction })).structuredContent;
+    for (const reaction of ['CC>>CC', 'C=C.BrBr>>BrCCBr']) {
+      const { mapping } = (await check(reaction)).center;
+      assert.deepEqual([mapping.symmetryCollapsed, mapping.ambiguous, mapping.alternatives], [true, false, []]);
+    }
+    const ester = (await check('CC(=O)O.CCO>>CC(=O)OCC.O')).center;
+    assert.ok(ester.mapping.ambiguous);
+    assert.equal(ester.mapping.alternatives.length, 1);
+    const chain = 'C'.repeat(80);
+    const long = (await check(chain + 'Br.[OH-]>>' + chain + 'O.[Br-]')).center;
+    assert.equal(long.matched, 82);
+    assert.deepEqual(long.bonds.map(b => b.maps), [[80, 81], [80, 82]]);
+    const huge = 'C'.repeat(257);
+    const skipped = await check(huge + '>>' + huge);
+    assert.deepEqual([skipped.balanced, skipped.center.mapping.reason, skipped.center.mapping.symmetryCollapsed],
+      [true, 'size_limit', false]);
   }
 });
 

@@ -1,5 +1,5 @@
 // Optional UI check: npm run build:app && node tools/check-center-browser.mjs
-// Set OCG_SCREENSHOTS=docs/assets to capture auto-map-zh.png and auto-map-en.png.
+// Set OCG_SCREENSHOTS=docs/assets to capture mapping-290-zh.png and mapping-290-en.png.
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import fs from 'node:fs';
@@ -12,7 +12,14 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 const errors = [];
 const sn2 = 'CCBr.[OH-]>>CCO.[Br-]';
 const ester = 'CC(=O)O.OCC>>CC(=O)OCC.O';
-const large = 'C'.repeat(65);
+const ethene = 'C=C.BrBr>>BrCCBr';
+// Each isotope admits a distinct choice of the ester oxygen. Eight tied combinations exceed the display cap.
+const labels = [16, 17, 18];
+const manyTies = labels.map(n => 'O=C[' + n + 'OH].[' + n + 'OH]C').join('.') + '>>' +
+  labels.map(n => 'O=C[' + n + 'O]C.[' + n + 'OH2]').join('.');
+const chain = 'C'.repeat(78);
+const longSN2 = chain + 'Br.[OH-]>>' + chain + 'O.[Br-]';
+const large = 'C'.repeat(257);
 const desktop = { width: 1360, height: 1200 };
 try {
   const page = await browser.newPage({ offline: true, locale: 'zh-CN', viewport: desktop });
@@ -32,7 +39,7 @@ try {
     async function esterView(zh) {
       assert.equal(await input.inputValue(), ester);
       assert.match(await text(), zh ? /自动推断/ : /Inferred mapping/);
-      assert.match(await panel.locator('.rx-caution').innerText(), zh ? /多种可能/ : /Multiple mappings/);
+      assert.match(await panel.locator('.rx-caution').innerText(), zh ? /多个不同的映射方案/ : /Distinct mappings/);
       const smiles = await output.inputValue();
       const water = smiles.match(/\[OH2:([45])\]$/);
       assert.ok(water, smiles);
@@ -45,6 +52,26 @@ try {
       assert.equal(highlights.length, 6);
       return { smiles, highlights };
     }
+    async function checkChain(zh) {
+      await input.fill(longSN2);
+      assert.equal(await input.inputValue(), longSN2);
+      assert.match(await text(), zh ? /匹配 80 个原子/ : /80 matched atoms/);
+      assert.match(await text(), /C78–Br79/);
+      assert.match(await text(), /C78–O80/);
+      assert.equal(await halos.count(), 6);
+      const mapped = await output.inputValue();
+      assert.equal((mapped.match(/:\d+\]/g) || []).length, 160);
+      await output.click();
+      assert.equal(await output.evaluate(el => el.value.slice(el.selectionStart, el.selectionEnd)), mapped);
+      const visible = await panel.locator('.rx-side').evaluateAll(sides => sides.map(side => {
+        const box = side.getBoundingClientRect();
+        const halo = side.querySelector('circle[style*="--t-fill"]').getBoundingClientRect();
+        return side.tabIndex === 0 && side.scrollWidth > side.clientWidth &&
+          halo.left >= box.left && halo.right <= box.right && halo.top >= box.top && halo.bottom <= box.bottom;
+      }));
+      assert.deepEqual(visible, [true, true], 'Long diagrams must scroll and reveal the reacting sites');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
     assert.equal(await input.inputValue(), ester);
     for (const lang of isApp ? ['zh', 'en'] : ['zh']) {
       const zh = lang === 'zh';
@@ -54,6 +81,7 @@ try {
       assert.equal(await choice.count(), 0);
       const result = await text();
       assert.match(result, zh ? /自动推断 · 匹配 4 个原子/ : /Inferred mapping · 4 matched atoms/);
+      assert.match(result, zh ? /核对原子来源/ : /Check the atom origins/);
       assert.match(result, /C2–Br3/);
       assert.match(result, /C2–O4/);
       assert.match(result, /1 → 0/);
@@ -65,14 +93,6 @@ try {
       assert.equal(sides.length, 2);
       assert.equal(new Set(sides[0]).size, 4);
       assert.deepEqual(sides[0], sides[1]);
-      if (isApp && process.env.OCG_SCREENSHOTS) {
-        await page.mouse.move(1, 1);
-        const box = await panel.boundingBox();
-        const height = Math.ceil(box.y + box.height + 16);
-        assert.ok(height <= desktop.height, 'The reaction panel no longer fits the capture');
-        await page.screenshot({ path: process.env.OCG_SCREENSHOTS + '/auto-map-' + lang + '.png', animations: 'disabled',
-          clip: { x: 0, y: 0, width: desktop.width, height } });
-      }
       await output.click();
       assert.equal(await output.evaluate(el => el.value.slice(el.selectionStart, el.selectionEnd)), mapped);
       assert.equal(await input.inputValue(), sn2);
@@ -82,8 +102,26 @@ try {
       assert.match(await text(), /C1–O3/);
       assert.equal(await output.count(), 0);
       assert.equal(await halos.count(), 6);
-      await input.fill('C=C.BrBr>>BrCCBr');
-      assert.match(await panel.locator('.rx-caution').innerText(), zh ? /多种可能/ : /Multiple mappings/);
+      await examples.filter({ hasText: zh ? '乙烯加溴' : 'Ethene + Br₂' }).click();
+      assert.equal(await input.inputValue(), ethene);
+      assert.equal(await choice.count(), 0);
+      assert.equal(await halos.count(), 8);
+      assert.match(await panel.locator('.rx-symmetry').innerText(), zh ? /对称等价/ : /symmetry-equivalent/);
+      assert.match(await text(), zh ? /核对原子来源/ : /Check the atom origins/);
+      assert.doesNotMatch(await text(), /多个不同的映射方案|Distinct mappings/);
+      assert.match(await text(), /C1–C2/);
+      assert.match(await text(), /Br3–Br4/);
+      assert.match(await text(), /2 → 1/);
+      assert.equal(((await text()).match(/0 → 1/g) || []).length, 2);
+      if (isApp && process.env.OCG_SCREENSHOTS) {
+        await page.mouse.move(1, 1);
+        await page.locator('#main').evaluate(el => { el.scrollTop = 0; });
+        const box = await panel.boundingBox();
+        const height = Math.ceil(box.y + box.height + 16);
+        assert.ok(height <= desktop.height, 'The reaction panel no longer fits the capture');
+        await page.screenshot({ path: process.env.OCG_SCREENSHOTS + '/mapping-290-' + lang + '.png', animations: 'disabled',
+          clip: { x: 0, y: 0, width: desktop.width, height } });
+      }
       await input.fill(ester);
       assert.equal(await panel.getByRole('combobox', { name: zh ? '比较映射' : 'Compare mappings' }).count(), 1);
       assert.equal(await choice.locator('option').count(), 2);
@@ -105,13 +143,16 @@ try {
       assert.deepEqual(await esterView(zh), first);
       await choice.selectOption('1');
       await input.fill('C.C.C.C>>C.C.C.C');
+      assert.equal(await choice.count(), 0);
+      await input.fill(manyTies);
       assert.equal(await choice.inputValue(), '0');
       assert.equal(await choice.locator('option').count(), 4);
-      assert.match(await panel.locator('.rx-caution').innerText(), zh ? /部分等代价/ : /Only some equally scored/);
+      assert.match(await text(), zh ? /还可能有其他得分相同/ : /Other mappings may share/);
+      await checkChain(zh);
       for (const [rxn, msg] of [
         ['CCO>>CC', zh ? /请先配平/ : /Balance the reaction first/],
         ['[H]O[H]>>O', zh ? /氢原子/ : /hydrogen atoms/],
-        [large + '>>' + large, zh ? /超出自动映射范围/ : /too large/],
+        [large + '>>' + large, zh ? /256 个显式原子/ : /256 explicit atoms/],
         ['[CH4:1]>>[CH4:2]', zh ? /没有可匹配/ : /No map numbers match/],
       ]) {
         await input.fill(rxn);
@@ -121,6 +162,7 @@ try {
       }
     }
     await page.setViewportSize({ width: 375, height: 812 });
+    await checkChain(!isApp);
     await input.fill(ester);
     await choice.selectOption('1');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -140,7 +182,7 @@ try {
     assert.match(await text(), isApp ? /Inferred mapping/ : /自动推断/);
   }
   assert.deepEqual(errors, []);
-  console.log('Offline App and playground checks passed for inferred, supplied, ambiguous, partial, skipped and invalid maps.');
+  console.log('Offline App and playground passed for inferred, supplied, symmetric, tied, long, partial, skipped and invalid maps.');
 } finally {
   await browser.close();
 }

@@ -319,9 +319,10 @@ export function parseReaction(rxn) {
 
 const sumEl = list => {
   const el = {}, iso = {}, maps = new Map();
-  let q = 0, e = 0, valid = true;
+  let q = 0, e = 0, valid = true, states;
   for (const m of list) {
     const a = analyze(m);
+    if (list.length === 1) states = a.atoms;
     for (const k in a.elements) el[k] = (el[k] || 0) + a.elements[k];
     for (const k in a.isotopes) iso[k] = (iso[k] || 0) + a.isotopes[k];
     q += a.charge; e += a.electrons;
@@ -332,7 +333,7 @@ const sumEl = list => {
       else maps.set(n, { ...atom, label: (atom.isotope ?? '') + atom.el });
     }
   }
-  return { el, iso, q, e, valid, maps };
+  return { el, iso, q, e, valid, maps, states };
 };
 const countDiff = (L, R) => {
   const d = {};
@@ -489,7 +490,7 @@ export function checkReaction(rxn, { autoMap = true } = {}) {
   } else if (!autoMap) mapping = mappingInfo('disabled');
   else if (!out.balanced || !left || !right) mapping = mappingInfo('unbalanced');
   else {
-    mapping = inferAtomMapping(left, right, r.agents);
+    mapping = inferAtomMapping(left, right, r.agents, L.states, R.states);
     if (mapping.reaction) {
       // Reparse the materialized reaction through the normal verifier. This
       // also makes replaying its SMILES reproduce the same aromatic placement.

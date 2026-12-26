@@ -408,9 +408,11 @@ class AtomPair:
 class AtomMapping:
     """Atom correspondence returned by :func:`map_reaction`.
 
-    ``reaction`` holds mapped reaction SMILES when available. Inferred maps are
-    proposals. Inspect ``ambiguous``, ``alternatives`` and ``truncated`` before
-    relying on a particular correspondence. ``reason`` explains a skipped search.
+    ``reaction`` holds mapped reaction SMILES when available. ``symmetry_collapsed``
+    records whether the engine merged symmetry-equivalent assignments. A separate
+    ``ambiguous`` flag indicates that equally ranked candidates remain. Inspect
+    ``alternatives`` and ``truncated`` before using an inferred correspondence.
+    ``reason`` explains a skipped search.
     """
 
     source: Literal["inferred", "provided", "none"]
@@ -424,6 +426,7 @@ class AtomMapping:
     pairs: Tuple[AtomPair, ...]
     note: str
     raw: Mapping[str, Any] = _raw()
+    symmetry_collapsed: bool = False
 
     @classmethod
     def _decode(cls, data: Mapping[str, Any]) -> AtomMapping:
@@ -431,7 +434,7 @@ class AtomMapping:
             data["source"], data["reaction"], data["reason"], data["ambiguous"], data["truncated"],
             tuple(data["alternatives"]),
             tuple(AtomPair(p["map"], p["left"], p["right"], p["el"]) for p in data["pairs"]),
-            data.get("note", ""), data,
+            data.get("note", ""), data, symmetry_collapsed=data.get("symmetryCollapsed", False),
         )
 
 
@@ -706,6 +709,9 @@ def map_reaction(reaction: str, *, engine: Optional[Engine] = None) -> AtomMappi
 
     Supplied numbers, including partial maps, are preserved. Inference requires
     balanced sides with matching explicit atom inventories, including isotopes.
+    Each side can have at most 256 graph atoms, counting explicit hydrogen atoms.
+    Larger inputs return ``size_limit``. A bounded search that cannot confirm the
+    best score returns ``search_limit``. Both leave ``reaction`` unset.
     For a reaction already checked, use ``result.center.mapping`` to reuse it.
     """
     return reaction_center(reaction, engine=engine).mapping

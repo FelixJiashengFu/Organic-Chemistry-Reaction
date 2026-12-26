@@ -123,7 +123,10 @@ th{background:var(--surface-2);font-weight:600}
 details{border-top:1px solid var(--rule);margin-top:14px;padding-top:14px}
 summary{font-size:14px;font-weight:550;cursor:pointer;color:var(--link)}
 .rx-vis{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:14px;margin-top:14px;padding-top:14px;border-top:1px solid var(--rule)}
-.rx-vis>div{max-width:100%}
+.rx-side{max-width:100%;min-width:0;max-height:48vh;overflow:auto;overscroll-behavior-inline:contain;scrollbar-color:var(--ink-soft) transparent}
+.rx-side svg{display:block}
+.rx-side.wide svg{max-width:none!important}
+@media(min-width:741px){.rx-vis{flex-wrap:nowrap}.rx-arrow{flex:none}}
 .rx-arrow{font-size:24px;color:var(--accent);font-weight:600}
 .rx-center{border-top:1px solid var(--rule);padding-top:12px;margin:14px 0 0;overflow-wrap:anywhere}
 .rx-center h3{font-size:15px;margin:0}
@@ -131,7 +134,9 @@ summary{font-size:14px;font-weight:550;cursor:pointer;color:var(--link)}
 .rx-center th{width:25%;max-width:12em;color:var(--ink);background:none;font-family:var(--mono)}
 .rx-center td{font-variant-numeric:tabular-nums}
 .rx-center p{font-size:13px;margin:8px 0 0}
-.rx-center .rx-caution{color:var(--warn);font-weight:550}
+.rx-center .rx-caution{color:var(--ink-soft)}
+.rx-center .rx-caution.warn{color:var(--warn);font-weight:550}
+.rx-symmetry{color:var(--t-line);font-weight:600}
 .rx-comparison,.rx-choice{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
 .rx-comparison{margin-top:10px}
 .rx-comparison .rx-caution{margin:0;flex:1 1 18em}
@@ -230,7 +235,7 @@ summary{font-size:14px;font-weight:550;cursor:pointer;color:var(--link)}
 <div class="card" id="mecho"></div>
 </section>
 </main>
-<footer><div class="wrap">Organic Chemistry Graph 机理引擎 v2.8.0 · 与 MCP 服务器、Agent Skill 共用同一份代码（core/）</div></footer>
+<footer><div class="wrap">Organic Chemistry Graph 机理引擎 v2.9.0 · 与 MCP 服务器、Agent Skill 共用同一份代码（core/）</div></footer>
 <script>
 // ── core/elements.js ──
 // 元素表：平均原子量（IUPAC 2021 常用值）、最丰同位素单同位素质量、主族族号、周期；
@@ -891,27 +896,136 @@ function subMol(mol, idxs) {
   return sub;
 }
 
+// ── core/map-equivalence.js ──
+// A candidate ties each left atom i to a right atom p[i]. Two candidates
+// describe the same change iff some permutation f preserves L and induces
+// an automorphism p[i] -> q[f(i)] of R. Never merge on a fingerprint alone.
+function equivalentMappings(L, R, p, q, budget) {
+  const n = L.atoms.length;
+  if (n !== R.atoms.length || p.length !== n || q.length !== n || !Number.isSafeInteger(budget?.left)) return false;
+  function spend(work) {
+    if (budget.left < work) { budget.left = 0; return false; }
+    budget.left -= work;
+    return true;
+  }
+  if (!spend(n + 1)) return false;
+  const inverseP = new Int32Array(n).fill(-1), inverseQ = new Int32Array(n).fill(-1), moved = [];
+  let stereo = L.stereoIgnored || R.stereoIgnored;
+  for (let i = 0; i < n; i++) {
+    const a = p[i], b = q[i];
+    if (!Number.isInteger(a) || !Number.isInteger(b) || inverseP[a] !== -1 || inverseQ[b] !== -1) return false;
+    inverseP[a] = inverseQ[b] = i;
+    if (a !== b) moved.push(i);
+    if (L.atoms[i].stereoMark || R.atoms[i].stereoMark) stereo = true;
+  }
+  if (!moved.length) return true;
+  // The caller also excludes directional bonds, which are absent from edges.
+  if (stereo) return false;
+
+  const state = a => [a.el, a.isotope ?? '', a.h ?? 0, a.charge ?? 0, +!!a.aromatic, a.radical ?? ''].join(',');
+  // Most ties swap equivalent ends of a single molecule or identical copies
+  // of a fragment. Only edges incident to moved vertices can differ.
+  function symmetry(g, vertex, image) {
+    for (const k of moved) {
+      const i = vertex(k), j = image(i);
+      if (!spend(1 + g.adjacent[i].length) || state(g.atoms[i]) !== state(g.atoms[j])) return false;
+      for (const v of g.adjacent[i]) if (g.edges[i][v] !== g.edges[j][image(v)]) return false;
+    }
+    return true;
+  }
+  if (symmetry(R, i => p[i], j => q[inverseP[j]]) || symmetry(L, i => i, i => inverseQ[p[i]])) return true;
+
+  // Pull the product graph back onto the reactant indices. Each edge has an
+  // ordered pair of bond types (0 absent, 1..4 ordinary, 5 aromatic).
+  const edge = (map, i, j) => 8 * L.edges[i][j] + R.edges[map[i]][map[j]];
+  function transition(map, inverse) {
+    const adj = [], labels = [];
+    let work = n;
+    for (let i = 0; i < n; i++) {
+      if (!spend(1 + L.adjacent[i].length + R.adjacent[map[i]].length)) return null;
+      const ns = L.adjacent[i].slice();
+      for (const j of R.adjacent[map[i]]) if (!L.edges[i][inverse[j]]) ns.push(inverse[j]);
+      adj.push(ns);
+      labels.push(state(L.atoms[i]) + '>' + state(R.atoms[map[i]]));
+      work += ns.length;
+    }
+    return { map, adj, labels, work };
+  }
+  const a = transition(p, inverseP), b = transition(q, inverseQ);
+  if (!a || !b) return false;
+
+  // Shared, collision-free colors only restrict the candidate sets. A few
+  // rounds suffice for pruning; even indistinguishable colors still require
+  // the exact adjacency checks below.
+  let bins, classes = 0;
+  for (let round = 0; round <= 6; round++) {
+    if (!spend(round ? a.work + b.work : 2 * n)) return false;
+    const ids = new Map();
+    for (const g of [a, b]) {
+      g.labels = g.labels.map((label, i) => {
+        const key = round ? label + '/' + g.adj[i].map(j => edge(g.map, i, j) + ':' + g.labels[j]).sort().join(',') : label;
+        if (!ids.has(key)) ids.set(key, ids.size);
+        return ids.get(key);
+      });
+    }
+    bins = Array.from({ length: ids.size }, () => []);
+    b.labels.forEach((color, j) => bins[color].push(j));
+    const counts = bins.map(bin => bin.length);
+    for (const color of a.labels) if (--counts[color] < 0) return false;
+    if (ids.size === classes || ids.size === n) break;
+    classes = ids.size;
+  }
+  // Start each connected component at a rare color, then follow neighbors
+  // so most incompatible branches fail as soon as a vertex is considered.
+  const choices = a.labels.map(color => bins[color]), order = [], seen = new Set();
+  const priority = (i, j) => choices[i].length - choices[j].length || a.adj[j].length - a.adj[i].length;
+  function grow(i) {
+    if (seen.has(i)) return;
+    seen.add(i); order.push(i);
+    a.adj[i].sort(priority).forEach(grow);
+  }
+  [...choices.keys()].sort(priority).forEach(grow);
+  const f = new Int32Array(n).fill(-1), rev = new Int32Array(n).fill(-1);
+  function match(depth) {
+    if (depth === n) return true;
+    const i = order[depth];
+    for (const j of choices[i]) {
+      if (!spend(1)) return false;
+      if (rev[j] !== -1) continue;
+      if (!spend(1 + a.adj[i].length + b.adj[j].length)) return false;
+      if (a.adj[i].some(k => f[k] >= 0 && edge(p, i, k) !== edge(q, j, f[k]))) continue;
+      if (b.adj[j].some(k => rev[k] >= 0 && edge(q, j, k) !== edge(p, i, rev[k]))) continue;
+      f[i] = j; rev[j] = i;
+      if (match(depth + 1)) return true;
+      f[i] = rev[j] = -1;
+    }
+    return false;
+  }
+  return match(0);
+}
+
 // ── core/mapping.js ──
 // Bounded atom assignment for balanced reactions with no user-supplied maps.
 // This compares endpoint graphs, not pathways or stereochemistry. The integer
 // objective is a ranking heuristic, never a probability or an energy.
-const MAP_ATOM_LIMIT = 64, MAP_SEARCH_LIMIT = 400000, MAP_KEEP = 4;
+
+const MAP_ATOM_LIMIT = 256, MAP_SEARCH_LIMIT = 1000000, MAP_KEEP = 4;
 const mappingNotes = {
   provided: '',
   disabled: '已关闭自动原子映射。',
   invalid: '原子价态或已有映射号无效，未自动映射。',
   unbalanced: '反应式不守恒，请先补齐反应物和产物。',
   atom_inventory: '两侧显式原子的元素或同位素清单不同，请统一氢原子的写法。',
-  size_limit: '自动映射每侧最多支持 64 个显式原子。',
+  size_limit: '自动映射每侧最多支持 256 个显式原子。',
   search_limit: '在搜索预算内无法确定最低代价的配对，请提供原子映射号。',
 };
 
 function mappingInfo(reason, reaction = null, pairs = []) {
   return { source: reason === 'provided' ? 'provided' : 'none', reason, reaction, pairs,
-    ambiguous: false, truncated: false, alternatives: [], note: mappingNotes[reason] };
+    ambiguous: false, truncated: false, symmetryCollapsed: false, alternatives: [], note: mappingNotes[reason] };
 }
 
-function mappingGraph(mol) {
+function mappingGraph(mol, states) {
   const labels = mol.atoms.map(a => (a.isotope ?? '') + a.el);
   const edges = labels.map(() => new Uint8Array(labels.length));
   const adjacent = labels.map(() => []);
@@ -926,47 +1040,125 @@ function mappingGraph(mol) {
     for (const n of ns) counts.set(labels[n], (counts.get(labels[n]) || 0) + 1);
     return counts;
   });
-  return { atoms: mol.atoms, labels, edges, adjacent, shells };
+  return { atoms: mol.atoms, labels, edges, adjacent, shells, stereoIgnored: !!mol.stereoIgnored,
+    unpaired: mol.atoms.map((_, i) => states?.[i].unpaired ?? 0) };
 }
 
-// Each missing or newly introduced bond costs 12. Changing an existing bond
-// order costs less. Aromatic-vs-Kekulé comparisons must not depend on which
+// An explicit hydrogen transfer changes two H bonds. Scoring them like heavy
+// bonds can favor a fictitious heavy-group migration over a hydride transfer.
+function mappingGap(a, b) {
+  return a.endsWith('H') || b.endsWith('H') ? 5 : 12;
+}
+
+// Changing an existing bond order costs less than replacing a heavy bond.
+// Aromatic-vs-Kekulé comparisons must not depend on which
 // of two equivalent alternating representations was used.
-function mappingEdgeCost(a, b) {
+function mappingEdgeCost(a, b, gap) {
   if (a === b) return 0;
-  if (!a || !b) return 12;
+  if (!a || !b) return gap;
   if (a === 5 || b === 5) return 2;
   return Math.min(12, 4 * Math.abs(a - b));
 }
 
 // Lower bound on incident edits, counting each neighbor by element/isotope.
 // Even a free permutation of neighbors cannot avoid these deletions/additions.
-function mappingShellBound(a, b) {
+function mappingShellBound(label, a, b) {
   let loss = 0;
-  for (const [k, n] of a) loss += Math.abs(n - (b.get(k) || 0));
-  for (const [k, n] of b) if (!a.has(k)) loss += n;
-  return 12 * loss;
+  for (const [k, n] of a) loss += mappingGap(label, k) * Math.abs(n - (b.get(k) || 0));
+  for (const [k, n] of b) if (!a.has(k)) loss += mappingGap(label, k) * n;
+  return loss;
+}
+
+// For every element/isotope pair we know the excess of reactant over product
+// bonds before search. A surplus of D bonds means every solution pays for at
+// least D deletions. Every additional insertion then forces another deletion.
+// Charging that insertion twice (and deletions zero) is exact at a leaf.
+function mappingEdgeBound(L, R) {
+  const delta = new Map(), edgeKey = (x, y) => x < y ? x + '/' + y : y + '/' + x;
+  let base = 0;
+  for (const g of [L, R]) g.adjacent.forEach((neighbors, i) => {
+    for (const j of neighbors) if (j > i) {
+      const x = g.labels[i], y = g.labels[j], key = edgeKey(x, y);
+      const old = delta.get(key) || 0, next = old + (g === L ? 1 : -1);
+      delta.set(key, next);
+      base += (Math.abs(next) - Math.abs(old)) * mappingGap(x, y);
+    }
+  });
+  function penalties(g, sign) {
+    return g.adjacent.map((neighbors, i) => {
+      const costs = new Uint8Array(g.atoms.length);
+      for (const j of neighbors) {
+        const x = g.labels[i], y = g.labels[j];
+        costs[j] = mappingGap(x, y) * (1 + sign * Math.sign(delta.get(edgeKey(x, y))));
+      }
+      return costs;
+    });
+  }
+  return { base, broken: penalties(L, -1), formed: penalties(R, 1) };
+}
+
+// Atom twins with exactly the same neighbors can be interchanged without
+// altering either graph. Keep just the first unused member at each branch.
+function mappingTwins(g) {
+  const last = new Map();
+  return g.atoms.map((a, i) => {
+    const key = [g.labels[i], a.h, a.charge, +!!a.aromatic, a.radical ?? '',
+      ...g.adjacent[i].map(j => j + ':' + g.edges[i][j]).sort()].join('/');
+    const previous = last.get(key);
+    last.set(key, i);
+    return previous ?? -1;
+  });
+}
+
+// Pick a reproducible representative for equivalent labels: prefer edits at
+// lower input locants. This convention is not chemical evidence and does not
+// affect the score. Use both adjacency lists to include entirely new bonds.
+function mappingLocants(L, R, p) {
+  const n = p.length, edits = [], inverse = new Int16Array(n);
+  p.forEach((j, i) => { inverse[j] = i; });
+  for (let i = 0; i < n; i++) {
+    for (const x of L.adjacent[i]) if (x > i && L.edges[i][x] !== R.edges[p[i]][p[x]]) edits.push(i * n + x);
+    for (const y of R.adjacent[p[i]]) if (inverse[y] > i && !L.edges[i][inverse[y]]) edits.push(i * n + inverse[y]);
+  }
+  return edits.sort((a, b) => a - b);
+}
+
+function compareLocants(a, b) {
+  for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) return a[i] - b[i];
+  return a.length - b.length;
 }
 
 function assignmentSearch(L, R) {
   const n = L.atoms.length;
+  const edgeBound = mappingEdgeBound(L, R);
+  const allowSymmetry = !L.stereoIgnored && !R.stereoIgnored;
+  const twins = allowSymmetry ? mappingTwins(R) : Array(n).fill(-1);
+  const hasTwins = twins.some(j => j >= 0);
+  const columnMin = Array(n).fill(Infinity);
   const options = L.atoms.map((a, i) => R.atoms.flatMap((b, j) => {
     if (L.labels[i] !== R.labels[j]) return [];
     // Do not trade a spurious hydrogen transfer for two fewer pi-bond edits
     // in a cycloaddition. Aromatic labels are a preference, not a constraint.
     const atomCost = 5 * Math.abs(a.h - b.h) + Math.abs(a.charge - b.charge)
+      + 2 * Math.abs(L.unpaired[i] - R.unpaired[j])
       + (Boolean(a.aromatic) !== Boolean(b.aromatic) ? 6 : 0);
-    const shell = mappingShellBound(L.shells[i], R.shells[j]);
+    const shell = mappingShellBound(L.labels[i], L.shells[i], R.shells[j]);
+    columnMin[j] = Math.min(columnMin[j], 2 * atomCost + shell);
     return [{ j, atomCost, shell }];
   }));
   // Grow a connected frontier, starting with rare labels. This makes bond
   // disagreements visible early. Ties always follow the input atom order.
+  const patterns = L.atoms.map((a, i) => [L.labels[i], a.h, a.charge,
+    ...L.adjacent[i].map(x => L.labels[x] + ':' + L.edges[i][x]).sort()].join('/'));
+  const counts = new Map();
+  for (const pattern of patterns) counts.set(pattern, (counts.get(pattern) || 0) + 1);
   const order = [], seen = new Set();
   while (order.length < n) {
     let next = -1, best = -Infinity;
     for (let i = 0; i < n; i++) if (!seen.has(i)) {
       const links = L.adjacent[i].filter(x => seen.has(x)).length;
-      const priority = links * 1000 - options[i].length * 10 + L.adjacent[i].length;
+      const priority = links * 4096 - Math.min(100, options[i].length) * 4
+        - Math.min(160, counts.get(patterns[i]) * 2) + L.adjacent[i].length;
       if (priority > best) { best = priority; next = i; }
     }
     seen.add(next); order.push(next);
@@ -977,12 +1169,25 @@ function assignmentSearch(L, R) {
     remaining[k] = remaining[k + 1] + Math.min(...choices.map(o => o.atomCost));
     star[k] = star[k + 1] + Math.min(...choices.map(o => 2 * o.atomCost + o.shell));
   }
+  const columnTotal = columnMin.reduce((s, c) => s + c, 0);
+  const rootBound = Math.max(edgeBound.base + remaining[0], star[0] / 2, columnTotal / 2);
   const forward = new Int16Array(n).fill(-1), reverse = new Int16Array(n).fill(-1);
-  let best = Infinity, solutions = [], overflow = false, exhausted = false;
+  let best = Infinity, solutions = [], overflow = false, exhausted = false, collapsed = false;
+  const symmetryBudget = { left: 400000 };
   let budget = MAP_SEARCH_LIMIT;
-  function visit(k, cost, lower) {
+  function visit(k, cost, lower, columns) {
     if (k === n) {
-      if (cost < best) { best = cost; solutions = []; overflow = false; }
+      if (!solutions.length || cost < best) { best = cost; solutions = []; overflow = false; collapsed = hasTwins; }
+      // Compare before applying the four-candidate cap. Never collapse on
+      // equal cost, identical changed-site count or a fingerprint alone.
+      const same = allowSymmetry ? solutions.findIndex(p => equivalentMappings(L, R, p, forward, symmetryBudget)) : -1;
+      if (same >= 0) {
+        collapsed = true;
+        if (cost && compareLocants(mappingLocants(L, R, forward), mappingLocants(L, R, solutions[same])) < 0) {
+          solutions[same] = Array.from(forward);
+        }
+        return;
+      }
       if (solutions.length < MAP_KEEP) solutions.push(Array.from(forward));
       else overflow = true;
       return;
@@ -991,22 +1196,28 @@ function assignmentSearch(L, R) {
     for (const { j, atomCost, shell } of options[i]) {
       if (reverse[j] !== -1) continue;
       if (--budget < 0) { exhausted = true; return; }
-      let links = 0, leftFree = 0, rightFree = 0;
+      if (twins[j] >= 0 && reverse[twins[j]] === -1) continue;
+      let links = 0, excess = 0, leftFree = 0, rightFree = 0;
       for (const x of L.adjacent[i]) {
-        const y = forward[x];
-        if (y < 0) leftFree++;
-        else links += mappingEdgeCost(L.edges[i][x], R.edges[j][y]);
+        const y = forward[x], gap = mappingGap(L.labels[i], L.labels[x]);
+        if (y < 0) leftFree += gap;
+        else {
+          const edit = mappingEdgeCost(L.edges[i][x], R.edges[j][y], gap);
+          links += edit;
+          excess += R.edges[j][y] ? edit : edgeBound.broken[i][x];
+        }
       }
       for (const y of R.adjacent[j]) {
         const x = reverse[y];
-        if (x < 0) rightFree++;
-        else if (!L.edges[i][x]) links += 12;
+        const gap = mappingGap(R.labels[j], R.labels[y]);
+        if (x < 0) rightFree += gap;
+        else if (!L.edges[i][x]) { links += gap; excess += edgeBound.formed[j][y]; }
       }
-      const exact = cost + atomCost + links;
-      // Two independent lower bounds. The second sums per-atom bounds, so
-      // bonds appear twice. Never add that quantity to the exact edge cost.
-      const bound = lower + 2 * atomCost + Math.max(shell, links + 12 * Math.abs(leftFree - rightFree));
-      const min = Math.max(exact + remaining[k + 1], (bound + star[k + 1]) / 2);
+      const exact = cost + atomCost + excess;
+      // Remaining atom pairs must consume each unused row AND each unused
+      // column. Each incident-edge bound counts both ends, hence the / 2.
+      const bound = lower + 2 * atomCost + Math.max(shell, links + Math.abs(leftFree - rightFree));
+      const min = Math.max(exact + remaining[k + 1], (bound + Math.max(star[k + 1], columns - columnMin[j])) / 2);
       // Explore ring-preserving candidates first, even if preserving a ring
       // requires editing its attachment. This affects order only, not score.
       const ringPenalty = Boolean(L.atoms[i].aromatic) === Boolean(R.atoms[j].aromatic) ? 0 : 96;
@@ -1016,15 +1227,29 @@ function assignmentSearch(L, R) {
     for (const c of choices) {
       if (c.min > best || (overflow && c.min === best)) continue;
       forward[i] = c.j; reverse[c.j] = i;
-      visit(k + 1, c.exact, c.bound);
+      visit(k + 1, c.exact, c.bound, columns - columnMin[c.j]);
       reverse[c.j] = -1; forward[i] = -1;
       if (exhausted) return;
+      // Any zero-cost mapping is an isomorphism. Once a second permutation
+      // is known, every other zero-cost solution is equivalent to it.
+      if (allowSymmetry && !best && collapsed) return;
     }
   }
-  visit(0, 0, 0);
+  // First search narrow score bands. For a local reaction at the end of a
+  // long chain this prunes expensive chain permutations before the first leaf.
+  // Widen only when the band has no solution. All passes share one budget.
+  for (const allowance of [8, 20, Infinity]) {
+    best = rootBound + allowance;
+    visit(0, edgeBound.base, 0, columnTotal);
+    if (solutions.length || exhausted) break;
+  }
   // On budget exhaustion the best traversal seen may still be suboptimal.
   // Allow a partial enumeration only when the root bound certifies its cost.
-  if (exhausted && 2 * best !== star[0]) return null;
+  if (exhausted && best !== rootBound) return null;
+  return { solutions, truncated: overflow || exhausted, collapsed };
+}
+
+function rankMappings(L, R, solutions) {
   // Rank equally good assignments without masking the tie. Prefer preserving
   // alkyl C–O bonds (e.g. alcohol oxygen retained in Fischer esterification).
   // An isotope label always wins, because it is a hard constraint above.
@@ -1034,8 +1259,8 @@ function assignmentSearch(L, R) {
     for (const j of L.adjacent[i]) if (L.atoms[j].el === 'O') alkoxy.push([i, j]);
   });
   const retained = ids => alkoxy.filter(([i, j]) => R.edges[ids[i]][ids[j]] === 1).length;
-  if (alkoxy.length) solutions.sort((p, q) => retained(q) - retained(p));
-  return { solutions, truncated: overflow || exhausted };
+  solutions.sort((p, q) => retained(q) - retained(p) ||
+    compareLocants(mappingLocants(L, R, p), mappingLocants(L, R, q)));
 }
 
 // Preserve original atom order, branching, ring digits, isotopes, @/@@ and
@@ -1051,15 +1276,26 @@ function numberSide(mol, numbers) {
   });
 }
 
-function inferAtomMapping(left, right, agents) {
+function inferAtomMapping(left, right, agents, leftStates, rightStates) {
   const n = left.atoms.length;
   if (n !== right.atoms.length) return mappingInfo('atom_inventory');
   if (n > MAP_ATOM_LIMIT) return mappingInfo('size_limit');
-  const a = mappingGraph(left), b = mappingGraph(right);
+  const a = mappingGraph(left, leftStates), b = mappingGraph(right, rightStates);
   const inventory = g => [...g.labels].sort().join('|');
   if (inventory(a) !== inventory(b)) return mappingInfo('atom_inventory');
-  const found = assignmentSearch(a, b);
+  let found = assignmentSearch(a, b);
+  // Scores are symmetric. If the first frontier stalls, a product-side
+  // anchor may be much more selective. Invert back to reactant numbering.
+  if (!found) {
+    found = assignmentSearch(b, a);
+    if (found) found.solutions = found.solutions.map(p => {
+      const inverse = Array(n);
+      p.forEach((i, j) => { inverse[i] = j; });
+      return inverse;
+    });
+  }
   if (!found || !found.solutions.length) return mappingInfo('search_limit');
+  rankMappings(a, b, found.solutions);
   const lhs = numberSide(left, a.atoms.map((_, i) => i + 1));
   const reactions = found.solutions.map(solution => {
     const ids = Array(n);
@@ -1070,9 +1306,10 @@ function inferAtomMapping(left, right, agents) {
   const ambiguous = reactions.length > 1;
   return {
     source: 'inferred', reason: 'inferred', reaction: reactions[0], pairs,
-    ambiguous, truncated: found.truncated, alternatives: reactions.slice(1),
+    ambiguous, truncated: found.truncated, symmetryCollapsed: found.collapsed, alternatives: reactions.slice(1),
     note: '基于结构变化代价推断，不能证明实际机理、立体化学或原子来源。'
-      + (ambiguous ? '存在等代价配对，可能涉及对称原子。' : '')
+      + (found.collapsed ? '已合并对称等价的编号方案。' : '')
+      + (ambiguous ? '存在其他等代价配对。' : '')
       + (found.truncated ? '未列出全部可能配对。' : ''),
   };
 }
@@ -1396,9 +1633,10 @@ function parseReaction(rxn) {
 
 const sumEl = list => {
   const el = {}, iso = {}, maps = new Map();
-  let q = 0, e = 0, valid = true;
+  let q = 0, e = 0, valid = true, states;
   for (const m of list) {
     const a = analyze(m);
+    if (list.length === 1) states = a.atoms;
     for (const k in a.elements) el[k] = (el[k] || 0) + a.elements[k];
     for (const k in a.isotopes) iso[k] = (iso[k] || 0) + a.isotopes[k];
     q += a.charge; e += a.electrons;
@@ -1409,7 +1647,7 @@ const sumEl = list => {
       else maps.set(n, { ...atom, label: (atom.isotope ?? '') + atom.el });
     }
   }
-  return { el, iso, q, e, valid, maps };
+  return { el, iso, q, e, valid, maps, states };
 };
 const countDiff = (L, R) => {
   const d = {};
@@ -1566,7 +1804,7 @@ function checkReaction(rxn, { autoMap = true } = {}) {
   } else if (!autoMap) mapping = mappingInfo('disabled');
   else if (!out.balanced || !left || !right) mapping = mappingInfo('unbalanced');
   else {
-    mapping = inferAtomMapping(left, right, r.agents);
+    mapping = inferAtomMapping(left, right, r.agents, L.states, R.states);
     if (mapping.reaction) {
       // Reparse the materialized reaction through the normal verifier. This
       // also makes replaying its SMILES reproduce the same aromatic placement.
@@ -2000,41 +2238,47 @@ function tutte(atoms, adjL, outer) {
 // ctx.deg[a]：原子 a 的总连接数；ctx.plain[a]：骨架式里不写元素符号的碳（键角拉直了就“消失”）
 function systemScore(pos, atoms, bonds, rings, ctx = null) {
   let s = 0;
-  const pts = atoms.map(a => pos.get(a)), bonded = new Set(bonds.map(b => edgeKey(b.a, b.b)));
-  for (const b of bonds) {
-    const d = gdist(pos.get(b.a), pos.get(b.b));
+  const pts = [], adj = [];
+  for (const a of atoms) { pts[a] = pos.get(a); adj[a] = []; }
+  const segments = bonds.map(b => {
+    const p = pts[b.a], q = pts[b.b];
+    adj[b.a].push(b.b); adj[b.b].push(b.a);
+    const d = gdist(p, q);
     s += 20 * (d - 1) ** 2;
     // 读者靠键长认原子：短于 0.7 或长于 1.4 个键长的键一律重罚，比一处交叉还重
     if (d < 0.7) s += 150 + 400 * (0.7 - d); else if (d > 1.4) s += 150 + 400 * (d - 1.4);
-  }
+    return { p, q, x0: Math.min(p.x, q.x), x1: Math.max(p.x, q.x), y0: Math.min(p.y, q.y), y1: Math.max(p.y, q.y) };
+  });
   for (let i = 0; i < atoms.length; i++) for (let j = i + 1; j < atoms.length; j++) {
-    if (bonded.has(edgeKey(atoms[i], atoms[j]))) continue;
-    const d = gdist(pts[i], pts[j]);
+    const a = atoms[i], b = atoms[j], p = pts[a], q = pts[b];
+    if (Math.abs(p.x - q.x) >= 0.8 || Math.abs(p.y - q.y) >= 0.8 || adj[a].includes(b)) continue;
+    const d = gdist(p, q);
     // 两个原子几乎重合（读者看不出那里有两个原子）和一处交叉一样糟
     if (d < 0.35) s += xpen(atoms.length);
     if (d < 0.6) s += 150 + 400 * (0.6 - d);
     else if (d < 0.8) s += 40 * (0.8 - d);
   }
   for (let i = 0; i < bonds.length; i++) for (let j = i + 1; j < bonds.length; j++) {
-    const p = bonds[i], q = bonds[j];
-    if (p.a === q.a || p.a === q.b || p.b === q.a || p.b === q.b) continue;
-    if (segCross(pos.get(p.a), pos.get(p.b), pos.get(q.a), pos.get(q.b))) s += xpen(atoms.length);
+    const a = segments[i], b = segments[j];
+    if (a.x0 > b.x1 || a.x1 < b.x0 || a.y0 > b.y1 || a.y1 < b.y0) continue;
+    if (segCross(a.p, a.q, b.p, b.q)) s += xpen(atoms.length);
   }
   // 原子贴在一根不相连的键上：几乎压上去的（看着像连着）和一处交叉一样糟，靠得近的按距离加分
   for (const a of atoms) {
-    const p = pos.get(a);
-    for (const b of bonds) {
-      if (b.a === a || b.b === a) continue;
-      const u = pos.get(b.a), v = pos.get(b.b), d = dSegXY(p.x, p.y, u.x, u.y, v.x, v.y);
+    const p = pts[a];
+    for (const b of segments) {
+      if (b.p === p || b.q === p) continue;
+      if (p.x < b.x0 - 0.45 || p.x > b.x1 + 0.45 || p.y < b.y0 - 0.45 || p.y > b.y1 + 0.45) continue;
+      const d = dSegXY(p.x, p.y, b.p.x, b.p.y, b.q.x, b.q.y);
       if (d < 0.2) s += xpen(atoms.length); else if (d < 0.45) s += 150 * (0.45 - d);
     }
   }
   // 只有两个环系邻居的原子被拉成一条直线（桥被画成对角线）时，看起来像一根键，读者数不出原子；
   // 没有别的取代基、又不写元素符号的碳（CH2 桥）尤其如此，重罚
   for (const a of atoms) {
-    const nb = bonds.filter(b => b.a === a || b.b === a).map(b => pos.get(b.a === a ? b.b : b.a));
+    const nb = adj[a];
     if (nb.length !== 2) continue;
-    let t = Math.abs(gang(pos.get(a), nb[0]) - gang(pos.get(a), nb[1]));
+    let t = Math.abs(gang(pts[a], pts[nb[0]]) - gang(pts[a], pts[nb[1]]));
     if (t > Math.PI) t = 2 * Math.PI - t;
     const bare = ctx && ctx.deg[a] === 2 && ctx.plain[a];
     if (t > Math.PI * 165 / 180) s += bare ? 80 : 12;
@@ -2088,19 +2332,19 @@ function placeSystem(sys, adjL, bonds, ctx = null) {
   const idx = new Map(sys.atoms.map((a, k) => [a, k])), edges = sb.map(b => [idx.get(b.a), idx.get(b.b)]);
   // 逐点、带交叉检查的优化每步都要扫一遍全部键，代价约 n × 键数：真实分子里的笼、桥环（马钱子碱 ≈ 800）做，
   // 更密的（人造的高密度环图）不做
-  const load = n * sb.length, nPol = load <= 1500 ? 1 : 0, work = (ctx && ctx.work) || { left: Infinity };
+  const polishEnabled = n * sb.length <= 1500, work = (ctx && ctx.work) || { left: Infinity };
   const stressWork = (ctx && ctx.stress) || { left: Infinity };
   // 收尾打磨：只管键长（= 1）和不相连原子的间距（不近于 0.75，只推不拉），逐点移动、每步不许新增交叉。
   // 从排名靠前、只差一两根过长 / 过短键的候选出发很管用（整体被挤扁的 Tutte 起点推不动，所以不拿它们来磨）
-  const bondedL = new Set(edges.flatMap(([a, b]) => [a * n + b, b * n + a]));
-  const TP = sys.atoms.map((_, i) => sys.atoms.map((_, j) => (bondedL.has(i * n + j) ? 1 : 0.75)));
-  const WP = sys.atoms.map((_, i) => sys.atoms.map((_, j) => (i === j ? 0 : 1)));
-  const oneP = sys.atoms.map((_, i) => sys.atoms.map((_, j) => !bondedL.has(i * n + j)));
+  const bondedL = polishEnabled && new Set(edges.flatMap(([a, b]) => [a * n + b, b * n + a]));
+  const TP = polishEnabled && sys.atoms.map((_, i) => sys.atoms.map((_, j) => (bondedL.has(i * n + j) ? 1 : 0.75)));
+  const WP = polishEnabled && sys.atoms.map((_, i) => sys.atoms.map((_, j) => (i === j ? 0 : 1)));
+  const oneP = polishEnabled && sys.atoms.map((_, i) => sys.atoms.map((_, j) => !bondedL.has(i * n + j)));
   // 没有交叉的嵌入（Tutte 的内圈常被挤得很小）做保持平面性的应力优化，把键长撑匀：
   // 一种按环系目标距离，一种只当弹簧（键 = 1，不相连的只推不拉）
-  const T2 = T.map((r, i) => r.map((d, j) => (d === 1 ? 1 : i === j ? 0 : Math.abs(d - Math.sqrt(3)) < 1e-9 ? 1.35 : 1)));
-  const W2 = T2.map((r, i) => r.map((d, j) => (i === j ? 0 : 1)));
-  const one2 = T.map(r => r.map(d => d !== 1));
+  const T2 = polishEnabled && T.map((r, i) => r.map((d, j) => (d === 1 ? 1 : i === j ? 0 : Math.abs(d - Math.sqrt(3)) < 1e-9 ? 1.35 : 1)));
+  const W2 = WP;
+  const one2 = polishEnabled && T.map(r => r.map(d => d !== 1));
   const tidy = (pos, springs = false) => {
     const P = sys.atoms.map(a => pos.get(a)), it = 200;
     const Q = springs ? guardedRelax(P, T2, W2, edges, it, one2, 0.2, work) : guardedRelax(P, T, W, edges, it, null, 0.2, work);
@@ -2110,14 +2354,13 @@ function placeSystem(sys, adjL, bonds, ctx = null) {
     const Q = guardedRelax(sys.atoms.map(a => pos.get(a)), TP, WP, edges, 300, oneP, 0.05, work);
     return new Map(sys.atoms.map((a, k) => [a, Q[k]]));
   };
-  const nCross = pos => {
-    let c = 0;
+  const hasCrossing = pos => {
     for (let i = 0; i < sb.length; i++) for (let j = i + 1; j < sb.length; j++) {
       const p = sb[i], q = sb[j];
       if (p.a === q.a || p.a === q.b || p.b === q.a || p.b === q.b) continue;
-      if (segCross(pos.get(p.a), pos.get(p.b), pos.get(q.a), pos.get(q.b))) c++;
+      if (segCross(pos.get(p.a), pos.get(p.b), pos.get(q.a), pos.get(q.b))) return true;
     }
-    return c;
+    return false;
   };
   // Tutte 嵌入里，夹在两个邻居正中间的桥原子三点共线，看上去像一根键；
   // 把它们往同一侧推开一点，得到常见的“弯桥”画法（对称的应力推不弯它，只能显式给出这个候选）
@@ -2205,15 +2448,18 @@ function placeSystem(sys, adjL, bonds, ctx = null) {
   const uniq = list => { const out = [], seen = new Set(); for (const c of list) { const g = sig(c.pos); if (!seen.has(g)) { seen.add(g); out.push(c); } } return out; };
   const byScore = (a, b) => a.score - b.score;
   // 没有交叉的起点只挑分数最好的几个来撑（全都撑一遍太慢：150 个原子的环系要好几秒）
-  const flat = uniq(plane.filter(p => nCross(p) === 0).map(rate).sort(byScore)).slice(0, Math.round(4 * nPol));
+  // Dense systems never enter guarded polishing. Skip its plane tests and
+  // the second identical sort/deduplication pass in that case.
+  if (!polishEnabled) return uniq(opts.map(rate).sort(byScore)).slice(0, 8);
+  const flat = uniq(plane.filter(p => !hasCrossing(p)).map(rate).sort(byScore)).slice(0, 4);
   for (const c of flat) opts.push(tidy(c.pos), tidy(c.pos, true));
   const first = uniq(opts.map(rate).sort(byScore));
   // 排名靠前的几个再打磨一遍，与原样的一起重新排名
   // （没有交叉的也单独挑几个：交叉的候选磨完键长全是 1，不能让它们只因为键长好看就压过平面的）
-  const top = [...first.slice(0, Math.round(6 * nPol)), ...first.filter(c => nCross(c.pos) === 0).slice(0, Math.round(3 * nPol))];
+  const top = [...first.slice(0, 6), ...first.filter(c => !hasCrossing(c.pos)).slice(0, 3)];
   let polished = [...new Set(top)].map(c => rate(polish(c.pos)));
   // 小环系（≤ 40 个原子）：没有交叉的再多磨两遍（二金刚烷第一遍磨完还有 1.5 倍长的键）
-  if (n <= 40) polished = polished.concat(polished.filter(c => nCross(c.pos) === 0).map(c => rate(polish(polish(c.pos)))));
+  if (n <= 40) polished = polished.concat(polished.filter(c => !hasCrossing(c.pos)).map(c => rate(polish(polish(c.pos)))));
   return uniq([...first, ...polished].sort(byScore)).slice(0, 8);
 }
 
@@ -5623,6 +5869,7 @@ function externalResources(html) {
 
   var RXEX=[
     ['Fischer 酯化','CC(=O)O.OCC>>CC(=O)OCC.O'],
+    ['乙烯加溴','C=C.BrBr>>BrCCBr'],
     ['SN2 · 自动映射','CCBr.[OH-]>>CCO.[Br-]'],
     ['SN2 · 原子映射','[CH3:1][Br:2].[OH-:3]>>[CH3:1][OH:3].[Br-:2]'],
     ['¹⁸O 示踪酯化','CC(=O)[18OH].OCC>>CC(=O)OCC.[18OH2]'],
@@ -5669,6 +5916,7 @@ function externalResources(html) {
     $('rx-mapped').value=c.mapping.reaction;
     $('rx-copy').textContent='复制';
     $('rx-figure').innerHTML=reactionFigure(c);
+    revealReactionCenter();
     $('rx-changes').innerHTML=centerChanges(c);
   });
   function centerPanel(c){
@@ -5678,22 +5926,24 @@ function externalResources(html) {
         provided:'两侧没有可匹配的映射号。请给同一原子使用相同编号。',
         unbalanced:'反应式不守恒，已跳过自动映射。请先配平。',
         atom_inventory:'两侧单独列出的原子无法一一对应。请统一两侧氢原子的显式写法。',
-        size_limit:'反应规模超出自动映射范围。请提供原子映射号。',
+        size_limit:'自动映射每侧最多支持 256 个显式原子。请提供原子映射号。',
         search_limit:'达到搜索上限，未找到映射。请提供原子映射号。'
       };
       return '<p class="rx-center muted">'+(reasons[m.reason]||'请提供原子映射号以比较反应中心。')+'</p>';
     }
     if(c.status==='invalid')return '<p class="rx-center err">无法比较反应中心。请核对价键和映射号，确保编号在每侧唯一且对应相同元素和同位素。</p>';
     var inferred=m.source==='inferred',source=inferred?'自动推断':'沿用输入编号',caution=[];
-    if(m.ambiguous)caution.push('存在多种可能的映射。请核对所示方案。');
-    if(m.truncated)caution.push('这里只列出部分等代价方案。');
+    if(m.symmetryCollapsed)caution.push('<strong class="rx-symmetry">已合并仅交换对称等价原子编号的方案。</strong>');
+    if(m.ambiguous)caution.push('有多个不同的映射方案得分相同，请比较原子去向。');
+    else if(inferred)caution.push('映射根据结构变化推断，请核对原子来源。');
+    if(m.truncated)caution.push('还可能有其他得分相同的方案。');
     var count=Math.min(4,m.alternatives.length+1);
     var chooser=count>1?'<label class="rx-choice">比较映射<select id="rx-choice" aria-describedby="rx-caution">'+
       Array.from({length:count},function(_,n){return '<option value="'+n+'">方案 '+(n+1)+' / '+count+'</option>'}).join('')+'</select></label>':'';
     var mapped=inferred&&m.reaction?'<div class="rx-mapped"><label for="rx-mapped">映射 SMILES</label>'+
       '<input id="rx-mapped" readonly spellcheck="false" value="'+esc(m.reaction)+'"><button type="button" id="rx-copy" class="btn">复制</button></div>':'';
     return '<section class="rx-center"><h3>反应中心 · 净变化<span class="muted">'+source+' · 匹配 '+esc(c.matched)+' 个原子</span></h3>'+
-      (caution.length?'<div class="rx-comparison">'+chooser+'<p class="rx-caution" id="rx-caution">'+caution.join(' ')+'</p></div>':'')+mapped+
+      (caution.length?'<div class="rx-comparison">'+chooser+'<p class="rx-caution'+(m.ambiguous||m.truncated?' warn':'')+'" id="rx-caution">'+caution.join(' ')+'</p></div>':'')+mapped+
       '<div id="rx-changes" aria-live="polite" aria-atomic="true">'+centerChanges(c)+'</div></section>';
   }
   function centerChanges(c){
@@ -5723,9 +5973,25 @@ function externalResources(html) {
   function reactionFigure(c,raw){
     try{
       var p=parseReaction(c.mapping.reaction||raw);
-      if(p.left&&p.right)return '<div class="rx-vis"><div>'+renderReactionSide(p.left,c)+'</div><div class="rx-arrow">→</div><div>'+renderReactionSide(p.right,c)+'</div></div>';
+      var view=c.matched>12||(raw||'').length>96?'rx-side wide':'rx-side';
+      function side(s,label){return '<div class="'+view+'" role="group" aria-label="'+label+'">'+renderReactionSide(s,c)+'</div>'}
+      if(p.left&&p.right)return '<div class="rx-vis">'+side(p.left,'反应物')+'<div class="rx-arrow">→</div>'+side(p.right,'产物')+'</div>';
     }catch(e){}
     return '';
+  }
+  // 在长链的结构图中显示首个发生变化的原子，页面本身保持原来的滚动位置。
+  function revealReactionCenter(){
+    var out=$('rxo');
+    if(!out.querySelectorAll)return;
+    out.querySelectorAll('.rx-side').forEach(function(side){
+      if(side.scrollWidth<=side.clientWidth&&side.scrollHeight<=side.clientHeight)return;
+      side.tabIndex=0;
+      var halo=side.querySelector('circle[style*="--t-fill"]');
+      if(!halo)return;
+      var box=side.getBoundingClientRect(),point=halo.getBoundingClientRect();
+      side.scrollLeft=point.left-box.left+(point.width-side.clientWidth)/2;
+      side.scrollTop=point.top-box.top+(point.height-side.clientHeight)/2;
+    });
   }
   function runRx(){
     $('family').hidden=true;
@@ -5735,6 +6001,7 @@ function externalResources(html) {
       primaryCenter=r.center;
       var vis='<div id="rx-figure">'+reactionFigure(primaryCenter,raw)+'</div>';
       $('rxo').innerHTML='<ul class="is"><li class="'+(r.balanced?'pass':'error')+'">'+(r.balanced?'守恒':'不守恒')+'：左 '+esc(r.left.formula)+'（电荷 '+r.left.charge+'，电子 '+r.left.electrons+'） → 右 '+esc(r.right.formula)+'（电荷 '+r.right.charge+'，电子 '+r.right.electrons+'）</li>'+r.issues.map(function(x){return '<li class="'+x.level+'">'+esc(x.msg)+'</li>'}).join('')+'</ul>'+vis+centerPanel(r.center);
+      revealReactionCenter();
       try{
         var pred=classifyReaction(raw,model),family=families[pred.label||pred.reason];
         $('family-name').textContent='离线分类 · '+family[0];
@@ -5838,6 +6105,7 @@ function externalResources(html) {
   if($('cmpB'))$('cmpB').addEventListener('input',runCmp);
   var section=['#molecules','#reactions','#mechanisms'].includes(location.hash);
   if(!section&&location.hash.length>1){try{$('smi').value=decodeURIComponent(location.hash.slice(1))}catch(e){}}
+  if(location.search==='?example=ethene')$('rx').value='C=C.BrBr>>BrCCBr';
   if(location.search==='?example=sn2')$('rx').value='CCBr.[OH-]>>CCO.[Br-]';
   run(section);runRx();runCmp();runMech();
 })();

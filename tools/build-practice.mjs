@@ -25,7 +25,7 @@ const html = read('practice/template.html')
   .replace('__FAVICON__', () => 'data:image/svg+xml,' + encodeURIComponent(logo))
   .replace('/*__STYLE__*/', () => read('practice/trainer.css'))
   .replace('__TOPICS__', () => JSON.stringify(topics).replace(/</g, '\\u003c'))
-  .replace('/*__LIB__*/', () => [bundleCore(['elements', 'smiles', 'mapping', 'chem', 'layout', 'svg', 'mechanism']), practiceScript()].join('\n').replace(/<\/script/gi, '<\\/script'));
+  .replace('/*__LIB__*/', () => [bundleCore(['elements', 'smiles', 'map-equivalence', 'mapping', 'chem', 'layout', 'svg', 'mechanism']), practiceScript()].join('\n').replace(/<\/script/gi, '<\\/script'));
 const external = lib.externalResources(html);
 if (external.length) throw new Error('Unexpected external resources ' + external);
 const dest = file('practice/index.html');

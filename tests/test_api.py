@@ -159,15 +159,41 @@ class Results(unittest.TestCase):
         self.assertEqual(ocr.reaction_center(center.mapped_reaction, auto_map=False).bonds, center.bonds)
         self.assertEqual(ocr.check(reaction, auto_map=False).center.mapping.source, "none")
         self.assertEqual(ocr.map_reaction("CBr.[OH-]>O>CO.[Br-]").pairs, mapping.pairs)
-        symmetric = ocr.map_reaction("CC>>CC")
-        self.assertTrue(symmetric.ambiguous)
-        self.assertEqual(len(symmetric.alternatives), 1)
-        self.assertNotIn(symmetric.reaction, symmetric.alternatives)
-        self.assertTrue(symmetric.note)
+        self.assertFalse(mapping.symmetry_collapsed)
         with self.assertRaises(AttributeError):
             mapping.ambiguous = True
         with self.assertRaises(AttributeError):
             mapping.pairs[0].map = 9
+
+    def test_symmetry_and_distinct_mappings(self):
+        for reaction in ("CC>>CC", "C=C.BrBr>>BrCCBr"):
+            mapping = ocr.map_reaction(reaction)
+            self.assertTrue(mapping.symmetry_collapsed)
+            self.assertTrue(mapping.raw["symmetryCollapsed"])
+            self.assertEqual((mapping.ambiguous, mapping.alternatives), (False, ()))
+            self.assertTrue(mapping.note)
+            self.assertEqual(pickle.loads(pickle.dumps(mapping)), mapping)
+        ester = ocr.reaction_center("CC(=O)O.CCO>>CC(=O)OCC.O")
+        self.assertTrue(ester.mapping.ambiguous)
+        self.assertEqual(len(ester.mapping.alternatives), 1)
+        other = ocr.reaction_center(ester.mapping.alternatives[0])
+        self.assertNotEqual(ester.bonds, other.bonds)
+        # Older serialized reports have no symmetry flag.
+        legacy = dict(ester.mapping.raw)
+        del legacy["symmetryCollapsed"]
+        self.assertFalse(ocr.AtomMapping._decode(legacy).symmetry_collapsed)
+
+    def test_automatic_mapping_limits(self):
+        chain = "C" * 254
+        center = ocr.reaction_center(f"{chain}Br.[OH-]>>{chain}O.[Br-]")
+        self.assertEqual((center.status, center.matched), ("complete", 256))
+        self.assertEqual([(b.kind, b.maps) for b in center.bonds], [("broken", (254, 255)), ("formed", (254, 256))])
+        larger = "C" * 255
+        skipped = ocr.check(f"{larger}Br.[OH-]>>{larger}O.[Br-]")
+        self.assertTrue(skipped.balanced)
+        self.assertEqual((skipped.center.status, skipped.center.mapping.reason), ("unmapped", "size_limit"))
+        self.assertIsNone(skipped.center.mapped_reaction)
+        self.assertFalse(skipped.center.mapping.symmetry_collapsed)
 
     def test_mapping_preserves_input_and_reports_skips(self):
         partial = "[CH3:42]Br.[OH-]>>[CH3:42]O.[Br-]"
@@ -624,6 +650,7 @@ molecule: ocr.Molecule = ocr.analyze("CCO")
 center: ocr.ReactionCenter = ocr.reaction_center("[Br:1][Br:2]>>[Br:1].[Br:2]")
 bonds: Tuple[ocr.BondChange, ...] = ocr.check("CC>>CC").center.bonds
 mapping: ocr.AtomMapping = ocr.map_reaction("CBr.[OH-]>>CO.[Br-]")
+collapsed: bool = mapping.symmetry_collapsed
 pairs: Tuple[ocr.AtomPair, ...] = mapping.pairs
 mapped: Optional[str] = ocr.reaction_center("CC>>CC", auto_map=False).mapped_reaction
 alternatives: Tuple[str, ...] = ocr.check("CC>>CC", auto_map=True).center.mapping.alternatives

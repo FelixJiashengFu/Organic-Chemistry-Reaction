@@ -1,5 +1,5 @@
 // Optional end-to-end smoke test. Install Playwright and its Chromium binary first.
-// node tools/check-reshiki-browser.mjs dist/Organic-Chemistry-Studio-2.8.0/app.html
+// node tools/check-reshiki-browser.mjs dist/Organic-Chemistry-Studio-2.9.0/app.html
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';

@@ -391,6 +391,7 @@
   // ── 反应与对比 ──
   const RX = [
     [N('Fischer 酯化'), 'CC(=O)O.OCC>>CC(=O)OCC.O'],
+    [N('乙烯加溴'), 'C=C.BrBr>>BrCCBr'],
     [N('SN2 · 自动映射'), 'CCBr.[OH-]>>CCO.[Br-]'],
     [N('SN2 · 原子映射'), '[CH3:1][Br:2].[OH-:3]>>[CH3:1][OH:3].[Br-:2]'],
     [N('¹⁸O 示踪酯化'), 'CC(=O)[18OH].OCC>>CC(=O)OCC.[18OH2]'],
@@ -461,6 +462,7 @@
     rxView.choice = n;
     $('#r-mapped').value = c.mapping.reaction;
     $('#r-figure').innerHTML = reactionFigure(c, rxView.raw);
+    revealReactionCenter();
     $('#r-changes').innerHTML = centerChanges(c);
   });
   function centerPanel(c, m, choice) {
@@ -469,7 +471,7 @@
         provided: T('两侧没有可匹配的映射号。请给同一原子使用相同编号。'),
         unbalanced: T('反应式不守恒，已跳过自动映射。请先配平。'),
         atom_inventory: T('两侧单独列出的原子无法一一对应。请统一两侧氢原子的显式写法。'),
-        size_limit: T('反应规模超出自动映射范围。请提供原子映射号。'),
+        size_limit: T('自动映射每侧最多支持 256 个显式原子。请提供原子映射号。'),
         search_limit: T('达到搜索上限，未找到映射。请提供原子映射号。'),
       };
       return '<p class="rx-center tiny">' + (reasons[m.reason] || T('请提供原子映射号以比较反应中心。')) + '</p>';
@@ -478,8 +480,10 @@
     const partial = c.status === 'partial', inferred = m.source === 'inferred';
     const source = inferred ? T('自动推断') : T('沿用输入编号');
     const caution = [];
-    if (m.ambiguous) caution.push(T('存在多种可能的映射。请核对所示方案。'));
-    if (m.truncated) caution.push(T('这里只列出部分等代价方案。'));
+    if (m.symmetryCollapsed) caution.push('<strong class="rx-symmetry">' + T('已合并仅交换对称等价原子编号的方案。') + '</strong>');
+    if (m.ambiguous) caution.push(T('有多个不同的映射方案得分相同，请比较原子去向。'));
+    else if (inferred) caution.push(T('映射根据结构变化推断，请核对原子来源。'));
+    if (m.truncated) caution.push(T('还可能有其他得分相同的方案。'));
     const count = Math.min(4, m.alternatives.length + 1);
     const chooser = count > 1 ? '<label class="rx-choice">' + T('比较映射') +
       '<select id="r-choice" aria-describedby="r-caution">' +
@@ -487,9 +491,9 @@
         T('方案 {i} / {count}', { i: n + 1, count }) + '</option>').join('') + '</select></label>' : '';
     const mapped = inferred && m.reaction ? '<div class="rx-mapped"><label class="tiny" for="r-mapped">' + T('映射 SMILES') + '</label>' +
       '<input id="r-mapped" readonly spellcheck="false" value="' + esc(c.mapping.reaction) + '"><button type="button" class="btn sm">' + I.copy + T('拷贝') + '</button></div>' : '';
-    return '<section class="rx-center"><div class="rx-top"><h3>' + T('反应中心 · 净变化') + '</h3><span class="badge ' + (partial || caution.length ? 'warn' : 'neutral') + '">' +
+    return '<section class="rx-center"><div class="rx-top"><h3>' + T('反应中心 · 净变化') + '</h3><span class="badge ' + (partial || m.ambiguous || m.truncated ? 'warn' : 'neutral') + '">' +
       source + ' · ' + T('匹配 {n} 个原子', { n: c.matched }) + '</span></div>' +
-      (caution.length ? '<div class="rx-comparison">' + chooser + '<p class="rx-caution" id="r-caution">' + caution.join(' ') + '</p></div>' : '') + mapped +
+      (caution.length ? '<div class="rx-comparison">' + chooser + '<p class="rx-caution' + (m.ambiguous || m.truncated ? ' warn' : '') + '" id="r-caution">' + caution.join(' ') + '</p></div>' : '') + mapped +
       '<div id="r-changes" aria-live="polite" aria-atomic="true">' + centerChanges(c) + '</div></section>';
   }
   function centerChanges(c) {
@@ -521,9 +525,23 @@
   function reactionFigure(c, raw) {
     try {
       const p = L.parseReaction(c.mapping.reaction || raw);
-      if (p.left && p.right) return '<div class="eq"><div>' + L.renderReactionSide(p.left, c) + '</div><div class="arr">' + I.longArrow + '</div><div>' + L.renderReactionSide(p.right, c) + '</div></div>';
+      const view = c.matched > 12 || raw.length > 96 ? 'rx-side wide' : 'rx-side';
+      const side = (s, label) => '<div class="' + view + '" role="group" aria-label="' + label + '">' + L.renderReactionSide(s, c) + '</div>';
+      if (p.left && p.right) return '<div class="eq">' + side(p.left, T('反应物')) + '<div class="arr">' + I.longArrow + '</div>' + side(p.right, T('产物')) + '</div>';
     } catch { /* 保留可用的文字结果 */ }
     return '';
+  }
+  // 长链可能把反应位点挤出视口。只滚动结构图自身，不改变页面或输入框的焦点。
+  function revealReactionCenter() {
+    for (const side of $$('#r-figure .rx-side')) {
+      if (side.scrollWidth <= side.clientWidth && side.scrollHeight <= side.clientHeight) continue;
+      side.tabIndex = 0;
+      const halo = $('circle[style*="--t-fill"]', side);
+      if (!halo) continue;
+      const box = side.getBoundingClientRect(), point = halo.getBoundingClientRect();
+      side.scrollLeft = point.left - box.left + (point.width - side.clientWidth) / 2;
+      side.scrollTop = point.top - box.top + (point.height - side.clientHeight) / 2;
+    }
   }
   function runRx(keepChoice) {
     $('#r-model').hidden = true;
@@ -541,6 +559,7 @@
         '<div class="ledger" style="margin-top:10px">' + side('l', r.left) + '<div class="eqs">' + (r.balanced ? '=' : '≠') + '</div>' + side('r', r.right) + '</div>' +
         (r.issues.length ? '<ul class="issues" style="margin-top:14px">' + r.issues.map(x => '<li class="' + esc(x.level) + '">' + esc(x.msg) + '</li>').join('') + '</ul>' : '') +
         (r.balanced ? '' : balanceHint(raw)) + centerPanel(center, r.center.mapping, choice);
+      revealReactionCenter();
       try { showModel(raw); } catch { /* Keep the balance visible for unsupported inputs. */ }
     } catch (e) { out.innerHTML = '<p class="err" style="color:var(--bad);margin:0">' + esc(errMsg(e)) + '</p>'; }
   }

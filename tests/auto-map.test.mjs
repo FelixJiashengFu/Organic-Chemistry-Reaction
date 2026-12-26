@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { mapReaction, reactionCenter, checkReaction, parseReaction, toMol, draftMechanism } from '../core/index.js';
+import { mapReaction, reactionCenter, checkReaction, parseReaction, toMol, draftMechanism, analyze } from '../core/index.js';
 
 const reaction = 'CCBr.[OH-]>>CCO.[Br-]';
 const mapped = '[CH3:1][CH2:2][Br:3].[OH-:4]>>[CH3:1][CH2:2][OH:4].[Br-:3]';
@@ -76,15 +76,53 @@ test('同分候选可重放，首选保留醇的 C–O 键，端点不足以证�
   const alternative = reactionCenter(c.mapping.alternatives[0]);
   assert.deepEqual(alternative.bonds.map(b => b.maps), [[4, 6], [6, 7]]);
   const symmetry = mapReaction('C=C.BrBr>>BrCCBr');
-  assert.ok(symmetry.ambiguous);
-  assert.equal(new Set([symmetry.reaction, ...symmetry.alternatives]).size, 4);
+  assert.deepEqual([symmetry.ambiguous, symmetry.symmetryCollapsed, symmetry.alternatives], [false, true, []]);
   const duplicates = mapReaction('C.C.C.C>>C.C.C.C');
-  assert.equal(duplicates.truncated, true);
-  assert.equal(duplicates.alternatives.length, 3);
+  assert.deepEqual([duplicates.symmetryCollapsed, duplicates.ambiguous, duplicates.truncated], [true, false, false]);
+  const isotopes = [16, 17, 18];
+  const independent = isotopes.map(n => 'O=C[' + n + 'OH].[' + n + 'OH]C').join('.') + '>>' +
+    isotopes.map(n => 'O=C[' + n + 'O]C.[' + n + 'OH2]').join('.');
+  const capped = mapReaction(independent);
+  assert.equal(capped.truncated, true);
+  assert.equal(capped.alternatives.length, 3);
+});
+
+test('Cannizzaro：显式氢在羰基碳之间转移，不搬动整个氧基团', () => {
+  const c = reactionCenter('[H]C([O-])(O)c1ccccc1.O=Cc1ccccc1>>O=C(O)c1ccccc1.[H][CH]([O-])c1ccccc1');
+  assert.equal(c.status, 'complete');
+  assert.deepEqual(c.bonds.filter(b => b.kind !== 'order').map(b => [b.kind, b.elements]),
+    [['broken', ['H', 'C']], ['formed', ['H', 'C']]]);
+  assert.equal(c.bonds.filter(b => b.kind === 'order').length, 2);
+});
+
+test('自由基链增长：保留旁观溴自由基，区别于同时偶联和均裂', () => {
+  const c = reactionCenter('[CH3].[Br][Br].[Br]>>CBr.[Br].[Br]');
+  assert.deepEqual(c.maps, [1, 2, 3]);
+  assert.equal(c.atoms.length, 2);
+  assert.ok(c.mapping.symmetryCollapsed);
+});
+
+test('65–256 个显式原子的长链取代、加成、酯化和重排输入顺序', () => {
+  for (const n of [65, 80, 128, 256]) {
+    const tail = 'C'.repeat(n - 2);
+    for (const raw of [tail + 'Br.[OH-]>>' + tail + 'O.[Br-]', '[OH-].Br' + tail + '>>[Br-].' + tail + 'O']) {
+      const c = reactionCenter(raw);
+      assert.deepEqual([c.matched, c.status, c.mapping.ambiguous], [n, 'complete', false]);
+      assert.deepEqual(c.bonds.map(b => b.kind).sort(), ['broken', 'formed']);
+      assert.deepEqual(net(reactionCenter(c.mapping.reaction)), net(c));
+    }
+    const alkene = tail.slice(1);
+    const add = reactionCenter(alkene + '=C.BrBr>>' + alkene + '(Br)CBr');
+    assert.deepEqual([add.matched, add.bonds.length, add.mapping.symmetryCollapsed], [n, 4, true]);
+    const acid = tail.slice(4);
+    const ester = reactionCenter(acid + 'C(=O)O.CCO>>' + acid + 'C(=O)OCC.O');
+    assert.deepEqual([ester.matched, ester.status, ester.mapping.ambiguous], [n, 'complete', true]);
+    assert.deepEqual(ester.bonds.map(b => b.maps), [[n - 5, n - 3], [n - 5, n]]);
+  }
 });
 
 test('不守恒、氢表达不同、过大或超预算的反应不输出未经确认的对应', () => {
-  const large = 'C'.repeat(65);
+  const large = 'C'.repeat(257);
   for (const [raw, reason] of [
     ['CCBr.[OH-]>>CCO', 'unbalanced'], ['[H]O[H]>>O', 'atom_inventory'],
     [large + '>>' + large, 'size_limit'],
@@ -100,36 +138,53 @@ test('不守恒、氢表达不同、过大或超预算的反应不输出未经�
 // Evaluate every admissible bijection without using the production pruning logic.
 test('在小分子上穷举配对，核对最小代价与歧义标记', () => {
   for (const raw of [reaction, 'C=C.BrBr>>BrCCBr', 'C=CC=C.C=C>>C1CC=CCC1', 'CC(=O)O.CCO>>CC(=O)OCC.O',
-    'CCOC>>CCCO', 'CC(C)O>>CCCO', 'CN.CBr>>CNC.Br', 'COC>>CCO', 'CCC.O>>CCO.C', '[13CH3]O.C>>[13CH4].CO']) {
+    'CCOC>>CCCO', 'CC(C)O>>CCCO', 'CN.CBr>>CNC.Br', 'COC>>CCO', 'CCC.O>>CCO.C', '[13CH3]O.C>>[13CH4].CO',
+    '[CH3].[Br][Br].[Br]>>CBr.[Br].[Br]', '[H]C([O-])O.C=O>>O=CO.[H][CH2][O-]', '[H]Cl.N>>[Cl-].[NH3+][H]']) {
     const { left, right } = parseReaction(raw), L = toMol(left), R = toMol(right);
     const bond = (mol, i, j) => mol.bonds.find(e => (e.a === i && e.b === j) || (e.a === j && e.b === i))?.order || 0;
+    const ls = analyze(L).atoms, rs = analyze(R).atoms;
     const score = permutation => permutation.reduce((sum, j, i) => {
       const a = L.atoms[i], b = R.atoms[j];
-      let cost = 5 * Math.abs(a.h - b.h) + Math.abs(a.charge - b.charge);
+      let cost = 5 * Math.abs(a.h - b.h) + Math.abs(a.charge - b.charge) + 2 * Math.abs(ls[i].unpaired - rs[j].unpaired);
       for (let k = 0; k < i; k++) {
         const x = bond(L, i, k), y = bond(R, j, permutation[k]);
-        if (x !== y) cost += x && y ? 4 * Math.abs(x - y) : 12;
+        if (x !== y) cost += x && y ? 4 * Math.abs(x - y) : (a.el === 'H' || L.atoms[k].el === 'H' ? 5 : 12);
       }
       return sum + cost;
     }, 0);
-    let best = Infinity, count = 0;
-    function visit(p) {
-      const a = L.atoms[p.length];
+    function permutations(src, dst, fn, p = []) {
+      const a = src.atoms[p.length];
       if (a) {
-        R.atoms.forEach((b, j) => {
-          if (a.el === b.el && a.isotope === b.isotope && !p.includes(j)) visit([...p, j]);
+        dst.atoms.forEach((b, j) => {
+          if (a.el === b.el && a.isotope === b.isotope && !p.includes(j)) permutations(src, dst, fn, [...p, j]);
         });
-      } else {
-        const cost = score(p);
-        if (cost < best) { best = cost; count = 0; }
-        if (cost === best) count++;
-      }
+      } else fn(p);
     }
-    visit([]);
+    function symmetries(g) {
+      const autos = [];
+      permutations(g, g, p => {
+        if (g.atoms.every((a, i) => a.charge === g.atoms[p[i]].charge && a.h === g.atoms[p[i]].h) &&
+          g.bonds.every(e => bond(g, p[e.a], p[e.b]) === e.order)) autos.push(p);
+      });
+      return autos;
+    }
+    const l = symmetries(L), r = symmetries(R);
+    const orbit = p => l.flatMap(a => r.map(b => a.map(i => b[p[i]]).join(','))).sort()[0];
+    let best = Infinity, count = 0;
+    const classes = new Set();
+    permutations(L, R, p => {
+      const cost = score(p);
+      if (cost < best) { best = cost; count = 0; classes.clear(); }
+      if (cost === best) { count++; classes.add(orbit(p)); }
+    });
     const m = mapReaction(raw);
     assert.equal(m.source, 'inferred', raw);
-    assert.equal(score(m.pairs.map(p => p.right)), best, raw);
-    assert.deepEqual([m.ambiguous, m.truncated, m.alternatives.length], [count > 1, count > 4, Math.min(3, count - 1)], raw);
+    const returned = [m.reaction, ...m.alternatives].map(x => mapReaction(x).pairs.map(pair => pair.right));
+    const keys = returned.map(orbit);
+    assert.ok(returned.every(p => score(p) === best), raw);
+    assert.ok(keys.every(k => classes.has(k)) && new Set(keys).size === keys.length, raw);
+    assert.deepEqual([m.ambiguous, m.truncated, m.alternatives.length, m.symmetryCollapsed],
+      [classes.size > 1, classes.size > 4, Math.min(3, classes.size - 1), count > classes.size], raw);
   }
 });
 

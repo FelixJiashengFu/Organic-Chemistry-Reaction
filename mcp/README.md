@@ -53,8 +53,18 @@ Windows PowerShell 里把 `--` 写成带引号的 `'--'`：npm 装的 `claude.ps
 这个例子中，程序依次将反应物里的 C、Br、O 编为 1、2、3。`center.bonds` 显示 C1–Br2 断开、C1–O3 形成。`center.mapping.pairs` 中的 `left` 和 `right` 是原反应式两侧分别从 0 开始的原子序号，所以溴的对应关系为 `{"map":2,"left":1,"right":2,"el":"Br"}`。
 
 - `center.mapping.source` 为 `provided` 时使用原有映射号，哪怕只标了一部分也不会自动补写。只想使用输入中的编号时，传入 `"auto_map": false`，命令行对应 `ochem check --no-map "CBr.[OH-]>>CO.[Br-]"`。
-- `inferred` 表示从分子图近似推断。可用 `center.mapping.reaction` 查看带编号的反应式。`ambiguous` 为真时请对照 `alternatives` 查看其他候选，`truncated` 为真时不能认为候选已经列全。示踪原子的实际去向仍需实验或人工确认。
+- `inferred` 表示从分子图近似推断。可用 `center.mapping.reaction` 查看带编号的反应式。示踪原子的实际去向仍需实验或人工确认。
 - `none` 表示没有给出映射，原因见 `center.mapping.reason` 和 `note`。两侧图中的元素与同位素必须逐一对应，因此即使总分子式守恒，一侧把氢写成独立原子、另一侧把它并入隐含氢，也可能无法推断。
+
+**如何看待多个候选**
+
+在 `C=C.BrBr>>BrCCBr` 中，交换对称等价原子的编号可以得到多种写法。引擎将它们合并，因此 `center.mapping.symmetryCollapsed` 为真，`ambiguous` 为假，`alternatives` 为空。
+
+对于 `CC(=O)O.CCO>>CC(=O)OCC.O`，两种等代价的配对会把酯中与乙基相连的氧分别追溯到乙醇或乙酸，因此 `ambiguous` 仍为真。请对照 `alternatives` 查看其他候选。`truncated` 为真时，候选列表可能不完整。
+
+**规模与搜索预算**
+
+自动推断每侧最多支持 256 个分子图原子。单独写出的氢原子也计入，隐含氢和中间试剂栏不计入。超过上限时，`center.mapping.reason` 为 `size_limit`。预算内无法确认最低代价配对时，原因为 `search_limit`。两种情况下仍返回守恒检查结果，`center.mapping.reaction` 为 `null`，可以手动补充编号后重新检查。
 
 `center.status` 为 `complete` 仅表示映射覆盖两侧分子图且反应守恒，不能证明该对应关系唯一，也不能确定机理或构型。`partial` 时变化可能遗漏，`unmapped` 或 `invalid` 时不要把空的变化列表解读为没有反应。此功能独立于 `research_reaction` 的可选 Chython 映射。
 

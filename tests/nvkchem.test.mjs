@@ -88,12 +88,26 @@ test('真实 NVKChem 导出保留同位素、编号、追踪圈、电荷、孤�
   }] };
   const report = verifyMechanism(radical, { includeScene: true });
   const { curves, pluses } = report.frames[0].scene.geometry;
-  assert.deepEqual(curves[0].p2, curves[1].p2);
-  assert.ok(Math.hypot(curves[0].p2.x - pluses[0].x, curves[0].p2.y - pluses[0].y) > 10);
+  // Both fishhooks point to the new bond but stop on opposite sides without overlapping.
+  assert.ok(curves[0].p2.x + 4 < curves[1].p2.x);
+  for (const { p2 } of curves) assert.ok(Math.hypot(p2.x - pluses[0].x, p2.y - pluses[0].y) > 10);
   const [single] = renderNVKFrames(radical, report);
-  assert.match(single, /stroke-dasharray="4 3"/);
-  assert.match(single, />e⁻<\/text>/);
+  assert.deepEqual([...single.matchAll(/marker-end="url\(#md-fishhook-(left|right)-/g)].map(m => m[1]), curves.map(c => c.half));
+  assert.doesNotMatch(single, /stroke-dasharray|>e⁻<\/text>|curved-full/);
   assert.equal((single.match(/>•<\/text>/g) || []).length, 2);
+});
+
+test('NVKChem 只给显式单电子转移画虚线鱼钩，同时保留电子对整箭头', optional, () => {
+  const spec = { title: 'SET', frames: [
+    { species: [{ id: 'na', smiles: '[Na:1]' }, { id: 'k', smiles: 'C[C:2](=[O:3])C' }],
+      arrows: [{ from: 'na:1', to: 'k:2', kind: 'single', transfer: true }, { from: ['k:2', 'k:3'], to: 'k:3' }] },
+    { species: [{ id: 'na', smiles: '[Na+:1]' }, { id: 'k', smiles: 'C[C:2]([O-:3])C' }] },
+  ] };
+  const report = verifyMechanism(spec, { includeScene: true });
+  const [svg] = renderNVKFrames(spec, report);
+  assert.equal((svg.match(/stroke-dasharray="4 3"/g) || []).length, 1);
+  assert.match(svg, /stroke-dasharray="4 3" marker-end="url\(#md-fishhook-/);
+  assert.match(svg, /marker-end="url\(#md-curved-full-/);
 });
 
 test('真实 NVKChem 按原子图与弯箭头绘制 5 个专题，Br⁺ 差异只标注在相应帧', optional, () => {

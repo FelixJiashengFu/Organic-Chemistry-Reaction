@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { mapReaction, reactionCenter, checkReaction, parseReaction, toMol, draftMechanism, analyze } from '../core/index.js';
+import { mapReaction, reactionCenter, checkReaction, draftMechanism } from '../core/index.js';
+import { checkOptimum, checkGenerated } from '../tools/check-mapping-optima.mjs';
 
 const reaction = 'CCBr.[OH-]>>CCO.[Br-]';
 const mapped = '[CH3:1][CH2:2][Br:3].[OH-:4]>>[CH3:1][CH2:2][OH:4].[Br-:3]';
@@ -121,12 +122,77 @@ test('65–256 个显式原子的长链取代、加成、酯化和重排输入�
   }
 });
 
+test('直链变成单支链能在预算内证实最低代价，保留各自不同的断键选择', () => {
+  for (const n of [40, 80, 128, 256]) {
+    const raw = 'C'.repeat(n) + '>>' + 'C'.repeat(n / 2 - 1) + '(C)' + 'C'.repeat(n / 2);
+    const m = mapReaction(raw);
+    assert.deepEqual([m.source, m.ambiguous, m.truncated, m.alternatives.length], ['inferred', true, true, 3]);
+    const centers = new Set();
+    for (const rxn of [m.reaction, ...m.alternatives]) {
+      const c = reactionCenter(rxn, { autoMap: false });
+      assert.deepEqual([c.status, c.matched], ['complete', n]);
+      // A path and a branched tree are nonisomorphic and have equal edge
+      // counts. At least one deletion, one insertion and two H changes
+      // are necessary. A solution with exactly those edits attains 34.
+      assert.deepEqual(c.bonds.map(b => b.kind).sort(), ['broken', 'formed']);
+      assert.deepEqual(c.atoms.map(a => a.after.h - a.before.h).sort(), [-1, 1]);
+      const edits = flip => c.bonds.map(b => b.kind + b.maps.map(i => flip ? n + 1 - i : i).sort().join()).sort().join('/');
+      centers.add([edits(false), edits(true)].sort()[0]);
+    }
+    assert.equal(centers.size, 4);
+  }
+});
+
+test('多个相同旁观分子不产生虚假的备选，也不掩盖真正的不同配对', () => {
+  for (const [part, n] of [['CC', 126], ['c1ccccc1', 42], ['CC(O)C', 63], ['CC(C)(C)C', 50]]) {
+    const copies = Array(n).fill(part).join('.');
+    const c = reactionCenter('CCBr.[OH-].' + copies + '>>' + copies + '.CCO.[Br-]');
+    assert.deepEqual([c.status, c.maps, c.mapping.alternatives], ['complete', [2, 3, 4], []]);
+    assert.deepEqual([c.mapping.symmetryCollapsed, c.mapping.ambiguous, c.mapping.truncated], [true, false, false]);
+    assert.deepEqual(net(reactionCenter(c.mapping.reaction)), net(c));
+  }
+  const rings = '.c1ccccc1'.repeat(6);
+  const ester = mapReaction('CC(=O)O.CCO' + rings + '>>CC(=O)OCC.O' + rings);
+  assert.deepEqual([ester.symmetryCollapsed, ester.ambiguous, ester.truncated, ester.alternatives.length],
+    [true, true, false, 1]);
+  assert.deepEqual(reactionCenter(ester.reaction).maps, [2, 4, 7]);
+  assert.deepEqual(reactionCenter(ester.alternatives[0]).maps, [4, 6, 7]);
+  // The identical atoms immediately next to oxygen lead to arms of
+  // different lengths. Alternating their order defeats a greedy zip.
+  const varied = mapReaction('CCBr.[OH-]' + '.CCCOCCCC'.repeat(14) + '>>' +
+    'CCO.[Br-]' + '.CCCCOCCC.CCCOCCCC'.repeat(7));
+  assert.deepEqual([varied.source, varied.symmetryCollapsed, varied.ambiguous, varied.truncated],
+    ['inferred', true, false, false]);
+  const marked = mapReaction('F/C=C/F.CC>>F/C=C/F.CC');
+  assert.deepEqual([marked.ambiguous, marked.symmetryCollapsed], [true, false]);
+});
+
+test('大量不同电荷的人工图也按完整电荷代价配对，不为每对原子分配所有中间层', () => {
+  const ions = Array.from({ length: 22 }, (_, i) => '[Fe-' + (i + 1) + ']');
+  const c = reactionCenter(ions.join('.') + '>>' + [...ions].reverse().join('.'));
+  assert.deepEqual([c.status, c.maps, c.mapping.ambiguous], ['complete', [], false]);
+  assert.deepEqual(c.mapping.pairs.map(p => p.right), ions.map((_, i) => ions.length - i - 1));
+});
+
+test('多个不相邻的分支各自需要一次断键和成键，双向都能验证最低代价', () => {
+  for (const branches of [10, 40, 80]) {
+    const chain = 'C'.repeat(3 * branches + 2), tree = 'CC(C)'.repeat(branches) + 'CC';
+    for (const raw of [chain + '>>' + tree, tree + '>>' + chain]) {
+      const c = reactionCenter(raw);
+      assert.equal(c.status, 'complete', raw);
+      for (const kind of ['broken', 'formed']) assert.equal(c.bonds.filter(b => b.kind === kind).length, branches);
+      assert.equal(c.atoms.length, 2 * branches);
+      assert.deepEqual(net(reactionCenter(c.mapping.reaction)), net(c));
+    }
+  }
+});
+
 test('不守恒、氢表达不同、过大或超预算的反应不输出未经确认的对应', () => {
   const large = 'C'.repeat(257);
   for (const [raw, reason] of [
     ['CCBr.[OH-]>>CCO', 'unbalanced'], ['[H]O[H]>>O', 'atom_inventory'],
     [large + '>>' + large, 'size_limit'],
-    ['C'.repeat(40) + '>>' + 'C'.repeat(19) + '(C)' + 'C'.repeat(20), 'search_limit'],
+    ['C1CCCCC1'.repeat(8) + '>>' + 'C1CCCC1C'.repeat(8), 'search_limit'],
   ]) {
     const c = reactionCenter(raw);
     assert.deepEqual([c.mapping.source, c.mapping.reason, c.mapping.reaction, c.maps, c.bonds], ['none', reason, null, [], []]);
@@ -134,58 +200,15 @@ test('不守恒、氢表达不同、过大或超预算的反应不输出未经�
   }
 });
 
-// Independent, exhaustive oracle for the small non-aromatic examples below.
-// Evaluate every admissible bijection without using the production pruning logic.
-test('在小分子上穷举配对，核对最小代价与歧义标记', () => {
+test('在小分子上穷举配对，核对最小代价与歧义标记', t => {
   for (const raw of [reaction, 'C=C.BrBr>>BrCCBr', 'C=CC=C.C=C>>C1CC=CCC1', 'CC(=O)O.CCO>>CC(=O)OCC.O',
     'CCOC>>CCCO', 'CC(C)O>>CCCO', 'CN.CBr>>CNC.Br', 'COC>>CCO', 'CCC.O>>CCO.C', '[13CH3]O.C>>[13CH4].CO',
     '[CH3].[Br][Br].[Br]>>CBr.[Br].[Br]', '[H]C([O-])O.C=O>>O=CO.[H][CH2][O-]', '[H]Cl.N>>[Cl-].[NH3+][H]']) {
-    const { left, right } = parseReaction(raw), L = toMol(left), R = toMol(right);
-    const bond = (mol, i, j) => mol.bonds.find(e => (e.a === i && e.b === j) || (e.a === j && e.b === i))?.order || 0;
-    const ls = analyze(L).atoms, rs = analyze(R).atoms;
-    const score = permutation => permutation.reduce((sum, j, i) => {
-      const a = L.atoms[i], b = R.atoms[j];
-      let cost = 5 * Math.abs(a.h - b.h) + Math.abs(a.charge - b.charge) + 2 * Math.abs(ls[i].unpaired - rs[j].unpaired);
-      for (let k = 0; k < i; k++) {
-        const x = bond(L, i, k), y = bond(R, j, permutation[k]);
-        if (x !== y) cost += x && y ? 4 * Math.abs(x - y) : (a.el === 'H' || L.atoms[k].el === 'H' ? 5 : 12);
-      }
-      return sum + cost;
-    }, 0);
-    function permutations(src, dst, fn, p = []) {
-      const a = src.atoms[p.length];
-      if (a) {
-        dst.atoms.forEach((b, j) => {
-          if (a.el === b.el && a.isotope === b.isotope && !p.includes(j)) permutations(src, dst, fn, [...p, j]);
-        });
-      } else fn(p);
-    }
-    function symmetries(g) {
-      const autos = [];
-      permutations(g, g, p => {
-        if (g.atoms.every((a, i) => a.charge === g.atoms[p[i]].charge && a.h === g.atoms[p[i]].h) &&
-          g.bonds.every(e => bond(g, p[e.a], p[e.b]) === e.order)) autos.push(p);
-      });
-      return autos;
-    }
-    const l = symmetries(L), r = symmetries(R);
-    const orbit = p => l.flatMap(a => r.map(b => a.map(i => b[p[i]]).join(','))).sort()[0];
-    let best = Infinity, count = 0;
-    const classes = new Set();
-    permutations(L, R, p => {
-      const cost = score(p);
-      if (cost < best) { best = cost; count = 0; classes.clear(); }
-      if (cost === best) { count++; classes.add(orbit(p)); }
-    });
-    const m = mapReaction(raw);
-    assert.equal(m.source, 'inferred', raw);
-    const returned = [m.reaction, ...m.alternatives].map(x => mapReaction(x).pairs.map(pair => pair.right));
-    const keys = returned.map(orbit);
-    assert.ok(returned.every(p => score(p) === best), raw);
-    assert.ok(keys.every(k => classes.has(k)) && new Set(keys).size === keys.length, raw);
-    assert.deepEqual([m.ambiguous, m.truncated, m.alternatives.length, m.symmetryCollapsed],
-      [classes.size > 1, classes.size > 4, Math.min(3, classes.size - 1), count > classes.size], raw);
+    checkOptimum(raw);
   }
+  const report = checkGenerated(100);
+  assert.ok(report.checked > 150 && report.symmetry && report.capped && report.ambiguous);
+  t.diagnostic(JSON.stringify(report));
 });
 
 test('教学库所有自动映射的主方案与备选均一一对应，逐项复算，不把覆盖率当作实验准确率', t => {

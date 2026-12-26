@@ -1,3 +1,50 @@
+// Before taking a branch, prove that two available product vertices can
+// be exchanged while every assigned one stays fixed. Matching the free
+// components rooted at u and v gives either an automorphism of one component
+// or a swap of two disjoint ones (using the inverse for the return trip).
+// Match the boundary bonds to their actual fixed vertices, not just colors.
+export function fragmentSymmetry(g, reverse, budget) {
+  const n = g.atoms.length, queue = new Uint16Array(n);
+  const image = new Uint16Array(n), inverse = new Uint16Array(n);
+  const seen = new Uint32Array(n), used = new Uint32Array(n);
+  let stamp = 0;
+  function match(x, y, head, end) {
+    budget.left -= 1 + g.adjacent[x].length + g.adjacent[y].length;
+    if (budget.left < 0 || g.group[x] !== g.group[y] || g.adjacent[x].length !== g.adjacent[y].length) return false;
+    for (const a of g.adjacent[x]) {
+      const b = reverse[a] !== -1 ? a : seen[a] === stamp ? image[a] : -1;
+      if (b !== -1 && g.edges[x][a] !== g.edges[y][b]) return false;
+    }
+    for (const b of g.adjacent[y]) {
+      const a = reverse[b] !== -1 ? b : used[b] === stamp ? inverse[b] : -1;
+      if (a !== -1 && g.edges[x][a] !== g.edges[y][b]) return false;
+    }
+    seen[x] = used[y] = stamp;
+    image[x] = y; inverse[y] = x;
+    queue[end++] = x;
+    // Input order may differ even for identical fragments. Try each
+    // possible image of the next free neighbor. On budget exhaustion
+    // fail closed: the assignment search retains both candidates.
+    for (; head < end; head++) {
+      const from = queue[head];
+      for (const a of g.adjacent[from]) {
+        if (reverse[a] !== -1 || seen[a] === stamp) continue;
+        for (const b of g.adjacent[image[from]]) {
+          if (budget.left <= 0) break;
+          if (reverse[b] === -1 && used[b] !== stamp && match(a, b, head, end)) return true;
+        }
+        seen[x] = used[y] = 0;
+        return false;
+      }
+    }
+    return true;
+  }
+  return (u, v) => {
+    stamp++;
+    return !g.stereoIgnored && reverse[u] === -1 && reverse[v] === -1 && match(u, v, 0, 0);
+  };
+}
+
 // A candidate ties each left atom i to a right atom p[i]. Two candidates
 // describe the same change iff some permutation f preserves L and induces
 // an automorphism p[i] -> q[f(i)] of R. Never merge on a fingerprint alone.

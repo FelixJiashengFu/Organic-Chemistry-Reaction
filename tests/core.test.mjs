@@ -7,6 +7,18 @@ import * as core from '../core/index.js';
 import { analyze, checkReaction, checkBalance, parseSmiles, normalizeMol, atomElectrons, valenceElectrons, ChemError, renderMolecule, verifyMechanism, buildPage, externalResources } from '../core/index.js';
 import { reactionCenter, renderReactionSide } from '../core/index.js';
 
+test('整图电子账与逐个原子复算一致，多组分共振、式量与电荷不串到相邻分子', () => {
+  const pieces = ['[CH2+]C=C(C)O', 'C[C+]=O', '[NH4+]', 'C1CC1', '[13CH3][18OH]', '[CH3]', '[Fe](=C=O)(=C=O)', '[Cl-]'];
+  const mol = parseSmiles(pieces.join('.'));
+  assert.deepEqual(core.checkAtoms(mol).atoms, mol.atoms.map((_, i) => atomElectrons(mol, i)));
+  const combined = analyze(mol), reports = pieces.map(s => analyze(s));
+  assert.deepEqual(combined.species, reports.flatMap(a => a.species));
+  for (const key of ['charge', 'electrons', 'unsaturation', 'rings', 'piBonds']) {
+    assert.equal(combined[key], reports.reduce((s, a) => s + a[key], 0), key);
+  }
+  assert.equal(checkBalance(pieces, [mol]).balanced, true);
+});
+
 test('反应示意图按实际连通分量插入加号，标出变化位点并保留编号', () => {
   const raw = '[CH3:1][Br:2].[OH-:3]>>[CH3:1][OH:3].[Br-:2]';
   const c = reactionCenter(raw);

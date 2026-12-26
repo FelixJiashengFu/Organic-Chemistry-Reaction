@@ -16,7 +16,7 @@
 // 核验只读分子图（SMILES / mol 对象解析出的原子与键），从不读绘图坐标：flipX / flipY / rotate / at、物种顺序、
 // SMILES 的书写顺序都不影响结论。绘图另做，画不出来或坐标出现 NaN / Infinity 也算错误。
 import { toMol, ChemError } from './smiles.js';
-import { analyze, checkAtoms, checkBalance, atomElectrons, neighbors, hill, elementCounts, isotopeCounts, withCharge } from './chem.js';
+import { analyze, checkAtoms, checkBalance, atomElectrons, mappedAtomRows, neighbors, hill, elementCounts, isotopeCounts, withCharge } from './chem.js';
 import { ELEMENTS } from './elements.js';
 import { scene } from './svg.js';
 
@@ -334,9 +334,9 @@ function compareRest(predicted, actual, common, whole) {
 }
 
 // 物种里没有声明的自由基（单电子）原子下标
-function undeclaredRadicals(mol) {
+function undeclaredRadicals(mol, report) {
   const out = new Map();
-  mol.atoms.forEach((a, i) => { const e = atomElectrons(mol, i); if (!e.metal && e.unpaired && a.radical == null) out.set(i, e.unpaired); });
+  for (const i of report.radicalAtoms) if (mol.atoms[i].radical == null) out.set(i, report.atoms[i].unpaired);
   return out;
 }
 
@@ -379,7 +379,7 @@ function verifyFrame(spec, f, fi, opts, add, prev) {
     out.species.push({ id: s.id, label: s.label || '', smiles, formula: a.formula, charge: a.charge, display: a.display, mw: a.molecularWeight, issues: a.issues });
     const errs = a.issues.filter(x => x.level === 'error');
     add(`物种 ${s.id} 电子账`, !errs.length, errs.length ? errs.map(x => x.msg).join('；') : `${a.display}，价层与电荷无误`, errs.length ? 'error' : 'pass', fi);
-    const rad = undeclaredRadicals(mols[k]);
+    const rad = undeclaredRadicals(mols[k], a);
     // 未声明自由基由下面按帧判断，不重复报
     a.issues.filter(x => x.level === 'warning' && !rad.has(x.atom)).forEach(x => add(`物种 ${s.id}`, false, x.msg, 'warning', fi));
     for (const [i, n] of rad) {
@@ -492,17 +492,11 @@ function verifyFrame(spec, f, fi, opts, add, prev) {
 // 金属的 nb = 族数 − 形式电荷 − 键级和（族数未知时按 0 算），只用来求两帧之差
 function atomTable(mols, onDuplicate) {
   const t = new Map();
-  for (const mol of mols) mol.atoms.forEach((a, i) => {
-    if (a.map == null) return;
-    const e = atomElectrons(mol, i), bonds = new Map();
-    for (const b of mol.bonds) {
-      const j = b.a === i ? b.b : b.b === i ? b.a : -1;
-      if (j >= 0 && mol.atoms[j].map != null) bonds.set(mol.atoms[j].map, b.order);
-    }
+  for (const mol of mols) for (const { a, e, bonds } of mappedAtomRows(mol)) {
     if (t.has(a.map)) onDuplicate(a.map);
     const label = a.isotope == null ? a.el : a.isotope + a.el;
     t.set(a.map, { el: a.el, label, metal: !!e.metal, nb: e.metal ? (e.group ?? 0) - a.charge - e.bondOrder : e.nonbonding, bo: e.bondOrder, h: a.h || 0, bonds });
-  });
+  }
   return t;
 }
 

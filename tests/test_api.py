@@ -183,6 +183,23 @@ class Results(unittest.TestCase):
         del legacy["symmetryCollapsed"]
         self.assertFalse(ocr.AtomMapping._decode(legacy).symmetry_collapsed)
 
+    def test_mapping_frontier_and_repeated_fragments(self):
+        with ocr.Engine() as engine:
+            spectator = ".c1ccccc1" * 6
+            raw = f"CCBr.[OH-]{spectator}>>CCO.[Br-]{spectator}"
+            sn2 = ocr.reaction_center(raw, engine=engine)
+            self.assertEqual(sn2.maps, (2, 3, 4))
+            self.assertTrue(sn2.mapping.symmetry_collapsed)
+            self.assertFalse(sn2.mapping.ambiguous or sn2.mapping.truncated)
+            chain = "C" * 256
+            branch = "C" * 127 + "(C)" + "C" * 128
+            center = ocr.reaction_center(f"{chain}>>{branch}", engine=engine)
+            self.assertEqual((center.status, center.matched), ("complete", 256))
+            self.assertEqual(sorted(b.kind for b in center.bonds), ["broken", "formed"])
+            self.assertEqual(len(center.mapping.alternatives), 3)
+            self.assertEqual(ocr.reaction_center(center.mapped_reaction, engine=engine).bonds, center.bonds)
+            self.assertEqual(ocr.reaction_center(raw, engine=engine), sn2)
+
     def test_automatic_mapping_limits(self):
         chain = "C" * 254
         center = ocr.reaction_center(f"{chain}Br.[OH-]>>{chain}O.[Br-]")

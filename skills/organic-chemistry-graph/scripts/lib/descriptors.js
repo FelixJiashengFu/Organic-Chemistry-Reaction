@@ -10,7 +10,7 @@
 //   - morganFingerprint / compareMolecules  Morgan 圆形指纹、Tanimoto 相似度与结构对比
 import { ELEMENTS } from './elements.js';
 import { toMol } from './smiles.js';
-import { analyze, atomElectrons } from './chem.js';
+import { analyze, electronTable } from './chem.js';
 import { sssr, smallRings } from './layout.js';
 
 const d_asMol = input => (input && input.atoms && input.bonds && input.atoms[0] && 'idx' in input.atoms[0] ? input : toMol(input));
@@ -35,15 +35,46 @@ function d_env(mol) {
   return { heavyNbs, expHs, bondMap, totalH };
 }
 
+// One perception pass per public call. Molecules and returned arrays are
+// mutable, so nothing here survives a call or is attached to the input.
+function d_context(input) {
+  const mol = d_asMol(input), env = d_env(mol), rings = sssr(mol);
+  let arom, r3, states, hyb, fgs, cyclic;
+  return {
+    mol, env, rings,
+    get arom() { return arom ??= d_aromatic(this); },
+    get r3() { return r3 ??= rings.length ? smallRings(mol, 3) : []; },
+    get states() { return states ??= electronTable(mol); },
+    get hyb() { return hyb ??= d_hybridization(this); },
+    get fgs() { return fgs ??= d_groups(this); },
+    get cyclic() { return cyclic ??= d_cyclicEdges(mol, rings); },
+  };
+}
+
+// The union of basis cycles contains every cyclic edge. Counting how
+// many *basis cycles* include an atom, on the other hand, can distinguish
+// symmetry-equivalent vertices when several minimum bases exist (cubane).
+function d_cyclicEdges(mol, rings) {
+  const bonds = new Set(), small = new Set(), degree = new Uint16Array(mol.atoms.length);
+  for (const r of rings) for (let k = 0; k < r.length; k++) {
+    const a = r[k], b = r[(k + 1) % r.length], key = d_bkey(a, b);
+    if (r.length <= 7) small.add(key);
+    if (!bonds.has(key)) { bonds.add(key); degree[a]++; degree[b]++; }
+  }
+  return { bonds, small, degree };
+}
+
 // Hückel 4n+2 芳香环检测：
 // 1. 候选环为 SSSR 中的 5、6、7 元环；
 // 2. 迭代淘汰含环外多重键（C=O、C=S、C=NR、C=CR2）或含非共轭 sp3 原子的环；
 // 3. 按单环 π 电子数（5/6/7 元环为 6）或稠合环系总 π 电子数（4n+2）确认芳香性。
 // 咖啡因中 5 元咪唑环判为芳香，而 6 元嘧啶二酮因环外 C=O 被淘汰，从而 Ertl TPSA = 58.44。
 export function aromaticRings(input) {
-  const mol = d_asMol(input);
-  const env = d_env(mol);
-  const rings = sssr(mol).filter(r => r.length >= 5 && r.length <= 7);
+  return d_context(input).arom;
+}
+
+function d_aromatic({ mol, env, rings: allRings }) {
+  const rings = allRings.filter(r => r.length >= 5 && r.length <= 7);
   if (!rings.length) return { rings: [], atomSet: new Set(), bondSet: new Set() };
 
   const active = rings.map(() => true);
@@ -176,12 +207,13 @@ export function aromaticRings(input) {
 
 // 逐原子杂化状态（'s' | 'sp' | 'sp2' | 'sp3' | null）
 export function hybridization(input) {
-  const mol = d_asMol(input);
-  const env = d_env(mol);
-  const arom = aromaticRings(mol);
+  return d_context(input).hyb;
+}
+
+function d_hybridization({ mol, env, arom, states }) {
   const hyb = mol.atoms.map((a, i) => {
     if (a.el === 'H') return 's';
-    const e = atomElectrons(mol, i);
+    const e = states[i];
     if (e.metal) return null;
     const nbs = env.heavyNbs[i];
     if (arom.atomSet.has(i)) return 'sp2';
@@ -204,7 +236,7 @@ export function hybridization(input) {
   mol.atoms.forEach((a, i) => {
     if (hyb[i] !== 'sp3') return;
     if (a.el !== 'N' && a.el !== 'O' && a.el !== 'S') return;
-    const e = atomElectrons(mol, i);
+    const e = states[i];
     if (!e.lonePairs) return;
     if (env.heavyNbs[i].some(nb => nb.order >= 2)) return;
     if (env.heavyNbs[i].some(nb => nb.order === 1 && (hyb[nb.j] === 'sp2' || hyb[nb.j] === 'sp'))) hyb[i] = 'sp2';
@@ -219,11 +251,13 @@ export function hybridization(input) {
 // 氢氧根、氨与铵、叠氮两端的 N⁺ / N⁻）取自同一来源的实测值：RDKit 2026.09.3 的
 // rdMolDescriptors._CalcTPSAContribs 逐原子贡献（探针脚本按电荷 / 氢数 / 单双三键 / 芳香键 / 单电子数枚举环境）。
 // 叠氮与重氮的 N⁺（14.10）、N⁻（22.30）两行合起来正好是审计里 16 个分子各差 21.03 Å² 的那一类。
-export function ertlTPSA(input, { includeSP = false, details = false } = {}) {
-  const mol = d_asMol(input);
-  const env = d_env(mol);
-  const arom = aromaticRings(mol);
-  const r3 = new Set(smallRings(mol, 3).filter(r => r.length === 3).flat());
+export function ertlTPSA(input, options) {
+  return d_tpsa(d_context(input), options);
+}
+
+function d_tpsa(ctx, { includeSP = false, details = false } = {}) {
+  const { mol, env, arom } = ctx;
+  const r3 = new Set(ctx.r3.flat());
   let tpsa = 0;
   const unmatched = [];
 
@@ -235,7 +269,7 @@ export function ertlTPSA(input, { includeSP = false, details = false } = {}) {
     const h = env.totalH(i);
     const nbs = env.heavyNbs[i];
     const isAr = arom.atomSet.has(i);
-    const rad = atomElectrons(mol, i).unpaired || 0;
+    const rad = ctx.states[i].unpaired || 0;
     let nSingle = 0, nDouble = 0, nTriple = 0, nAromBond = 0;
     for (const nb of nbs) {
       if (arom.bondSet.has(d_bkey(i, nb.j))) nAromBond++;
@@ -414,10 +448,10 @@ const D_FG_META = {
 
 // 按优先级无歧义识别官能团（避免羧酸重复报酮/醇、酯重复报酮/醚、酰胺重复报酮/胺、硝基重复报胺）
 export function detectFunctionalGroups(input) {
-  const mol = d_asMol(input);
-  const env = d_env(mol);
-  const arom = aromaticRings(mol);
-  const r3 = smallRings(mol, 3).filter(r => r.length === 3);
+  return d_context(input).fgs;
+}
+
+function d_groups({ mol, env, arom, rings, r3 }) {
   const haloSet = new Set(['F', 'Cl', 'Br', 'I']);
   const groups = [];
   const push = (id, atomList, note) => {
@@ -573,7 +607,7 @@ export function detectFunctionalGroups(input) {
         push('carboxylic_acid', [cIdx, dblO.j, o2], conjNeighbor ? '共轭羧酸' : undefined);
       } else if (o2Heavy === 2 && env.totalH(o2) === 0) {
         usedO.add(o2);
-        const inRing = sssr(mol).some(r => r.includes(cIdx) && r.includes(o2));
+        const inRing = rings.some(r => r.includes(cIdx) && r.includes(o2));
         push('ester', [cIdx, dblO.j, o2], inRing ? '内酯 lactone' : conjNeighbor ? '共轭酯' : undefined);
       }
     } else if (sglHal.length >= 1) {
@@ -584,10 +618,10 @@ export function detectFunctionalGroups(input) {
       const nIdx = sglN[0].j;
       sglN.forEach(x => usedN.add(x.j)); // 脲的两个 N 都要记（以前只记第一个，另一个被当成伯胺）
       if (sglN.length >= 2) {
-        const inRing = sssr(mol).some(r => r.includes(cIdx) && sglN.some(x => r.includes(x.j)));
+        const inRing = rings.some(r => r.includes(cIdx) && sglN.some(x => r.includes(x.j)));
         push('urea', [cIdx, dblO.j, ...sglN.map(x => x.j)], inRing ? '环脲（如乙内酰脲、巴比妥）' : undefined);
       } else {
-        const inRing = sssr(mol).some(r => r.includes(cIdx) && r.includes(nIdx));
+        const inRing = rings.some(r => r.includes(cIdx) && r.includes(nIdx));
         push('amide', [cIdx, dblO.j, nIdx], inRing ? '内酰胺 lactam' : undefined);
       }
     } else if (sglS.length >= 1) {
@@ -596,7 +630,7 @@ export function detectFunctionalGroups(input) {
     } else if (h >= 1) {
       push('aldehyde', [cIdx, dblO.j], conjNeighbor ? '共轭醛' : undefined);
     } else if (others.length === 2 && others.every(nb => nb.el === 'C')) {
-      const r4 = sssr(mol).find(r => r.includes(cIdx) && r.length <= 5);
+      const r4 = rings.find(r => r.includes(cIdx) && r.length <= 5);
       push('ketone', [cIdx, dblO.j], r4 ? `${r4.length}元环酮` : conjNeighbor ? '共轭酮' : undefined);
     } else {
       push('carbonyl', [cIdx, dblO.j]);
@@ -764,8 +798,10 @@ export function detectFunctionalGroups(input) {
 
 // 教学参考红外特征吸收带（基于官能团与共轭/环张力环境）
 export function predictIR(input) {
-  const mol = d_asMol(input);
-  const fgs = detectFunctionalGroups(mol);
+  return d_ir(d_context(input));
+}
+
+function d_ir({ mol, env, fgs }) {
   const byId = new Map(fgs.map(g => [g.id, g]));
   const bands = [];
   const add = (peak, range, mode, group, shape, note) => bands.push({ peak, range, mode, group, shape, ...(note ? { note } : {}) });
@@ -799,7 +835,6 @@ export function predictIR(input) {
   const amideLike = fgs.filter(g => g.id === 'amide' || g.id === 'urea' || g.id === 'carbamate');
   if (amideLike.length) {
     add(1660, '1630–1690 cm⁻¹', '酰胺 I 带（C=O 伸缩）', '酰胺 / 脲 / 氨基甲酸酯', '强峰（氮孤对共轭明显降低波数）');
-    const env = d_env(mol);
     const amideNs = amideLike.flatMap(g => g.atoms.flat()).filter(i => mol.atoms[i].el === 'N');
     const hasNH2 = amideNs.some(i => env.totalH(i) === 2);
     const hasNH = amideNs.some(i => env.totalH(i) === 1);
@@ -848,10 +883,11 @@ export function predictIR(input) {
 
 // 文献教学参考 pKa / pKaH 范围（Evans / Bordwell 表）
 export function estimatePkaSites(input) {
-  const mol = d_asMol(input);
-  const fgs = detectFunctionalGroups(mol);
+  return d_pka(d_context(input));
+}
+
+function d_pka({ mol, env, fgs, arom }) {
   const byId = new Map(fgs.map(g => [g.id, g]));
-  const env = d_env(mol);
   const sites = [];
   if (byId.has('sulfonic_acid')) sites.push({ role: 'acid', group: '磺酸 –SO₃H', pkaWater: '−7 to −1', note: '强有机酸' });
   if (byId.has('carboxylic_acid')) sites.push({ role: 'acid', group: '羧酸 –COOH', pkaWater: '3.5–5.0', pkaDmso: '10–13', note: '吸电子基或邻位效应可进一步降低' });
@@ -888,7 +924,7 @@ export function estimatePkaSites(input) {
   if (byId.has('aniline')) {
     sites.push({ role: 'base', group: '芳胺共轭酸 ArNH₃⁺', pkaWater: '4.0–5.0 (pKaH)', note: '孤对电子与苯环共轭，碱性远弱于脂肪胺' });
   }
-  const hasPyridineN = mol.atoms.some((a, i) => a.el === 'N' && a.charge === 0 && aromaticRings(mol).atomSet.has(i) && env.totalH(i) === 0 && env.heavyNbs[i].length === 2);
+  const hasPyridineN = mol.atoms.some((a, i) => a.el === 'N' && a.charge === 0 && arom.atomSet.has(i) && env.totalH(i) === 0 && env.heavyNbs[i].length === 2);
   if (hasPyridineN) sites.push({ role: 'base', group: '吡啶型芳环 N 共轭酸', pkaWater: '≈ 5.2 (pKaH)', note: 'sp² 轨道孤对电子未参与芳香 π 六隅体' });
 
   return {
@@ -898,39 +934,60 @@ export function estimatePkaSites(input) {
   };
 }
 
-// Weisfeiler-Lehman 颜色细化（忽略显式/隐式氢差异）
-function d_wlColors(mol, env) {
-  const heavy = [];
-  const toHIdx = new Map();
+// Refine heavy-atom neighborhoods until the partition is stable. A fixed
+// number of rounds misses long substituents whose ends differ just beyond
+// that radius. Exact classes here are WL classes, not a stereochemical proof.
+function d_wlColors({ mol, env, arom, cyclic }) {
+  const colors = new Int32Array(mol.atoms.length).fill(-1);
+  const initial = new Map(), cells = [];
   mol.atoms.forEach((a, i) => {
-    if (a.el !== 'H') { toHIdx.set(i, heavy.length); heavy.push(i); }
+    if (a.el === 'H') return;
+    // Ordinary explicit and attached H are interchangeable. Keep isotope
+    // labels (including isotopes on H) but never use map numbers as colors.
+    const isotopes = env.expHs[i].map(j => mol.atoms[j].isotope).filter(Boolean).sort().join(',');
+    const label = [a.el, a.isotope ?? 0, a.charge, env.totalH(i), isotopes, env.heavyNbs[i].length,
+      +arom.atomSet.has(i), cyclic.degree[i]].join('|');
+    if (!initial.has(label)) initial.set(label, cells.push(new Set()) - 1);
+    const id = initial.get(label);
+    cells[id].add(i);
+    colors[i] = id;
   });
-  const arom = aromaticRings(mol);
-  const ringMembership = new Array(mol.atoms.length).fill(0);
-  for (const r of sssr(mol)) for (const u of r) ringMembership[u]++;
 
-  let colors = heavy.map(i => {
-    const a = mol.atoms[i];
-    return `${a.el}|${a.charge}|${env.totalH(i)}|${env.heavyNbs[i].length}|${arom.atomSet.has(i) ? 1 : 0}|${ringMembership[i]}`;
-  });
-  const hashStr = s => {
-    let h = 2166136261;
-    for (let k = 0; k < s.length; k++) { h ^= s.charCodeAt(k); h = Math.imul(h, 16777619); }
-    return (h >>> 0).toString(36);
-  };
-  for (let round = 0; round < 8; round++) {
-    const next = heavy.map((i, hi) => {
-      const nbSig = env.heavyNbs[i]
-        .map(nb => `${nb.order}:${colors[toHIdx.get(nb.j)]}`)
-        .sort()
-        .join(',');
-      return hashStr(`${colors[hi]}|${nbSig}`);
-    });
-    if (next.every((c, idx) => c === colors[idx])) break;
-    colors = next;
+  // Each pending cell splits its neighbors by the multiset of incident
+  // bond orders leading to it. Vertices not touched form the empty bin.
+  // Keep the largest piece at its old index. If that cell was processed
+  // already, counts to the largest piece follow by subtraction. Otherwise
+  // it is still pending. A vertex changes indices at most log2(n) times.
+  for (let k = 0; k < cells.length; k++) {
+    const links = new Map(), touched = new Map();
+    for (const i of cells[k]) for (const { j, order } of env.heavyNbs[i]) {
+      if (cells[colors[j]].size === 1) continue;
+      if (!links.has(j)) links.set(j, []);
+      // Kekulé placement depends on the traversal of an aromatic ring.
+      // Treat every perceived aromatic edge as one common bond class.
+      links.get(j).push(arom.bondSet.size && arom.bondSet.has(d_bkey(i, j)) ? 5 : order);
+    }
+    for (const [j, orders] of links) {
+      const id = colors[j], key = orders.sort().join(',');
+      if (!touched.has(id)) touched.set(id, new Map());
+      const bins = touched.get(id);
+      if (!bins.has(key)) bins.set(key, new Set());
+      bins.get(key).add(j);
+    }
+    for (const [id, bins] of touched) {
+      const rest = cells[id], parts = [...bins.values()];
+      if (parts.length === 1 && parts[0].size === rest.size) continue;
+      for (const part of parts) for (const i of part) rest.delete(i);
+      if (rest.size) parts.push(rest);
+      const largest = parts.reduce((a, b) => a.size >= b.size ? a : b);
+      cells[id] = largest;
+      for (const part of parts) if (part !== largest) {
+        const next = cells.push(part) - 1;
+        for (const i of part) colors[i] = next;
+      }
+    }
   }
-  const colorOfAtom = i => (mol.atoms[i].el === 'H' ? 'H' : colors[toHIdx.get(i)]);
-  return { heavy, toHIdx, colors, colorOfAtom };
+  return colors;
 }
 
 // 潜在手性中心与顺反 E/Z 双键（纯拓扑对称性判定）。
@@ -941,18 +998,25 @@ function d_wlColors(mol, env) {
 // 仍然不判的是“只由环的几何打破对称”的桥环碳（降冰片烷、金刚烷、立方烷、肌醇的桥头碳）：
 // 它们的两条环支路在构造上完全等价，WL 颜色分不开，要靠环几何才判得出，见 note 与 ringDependentNote。
 export function stereocenters(input) {
-  const mol = d_asMol(input);
-  const env = d_env(mol);
-  const hyb = hybridization(mol);
-  const wl = d_wlColors(mol, env);
-  const small = new Set(sssr(mol).filter(r => r.length <= 7).map(r => r.map((u, k) => d_bkey(u, r[(k + 1) % r.length]))).flat());
-  const ringCount = new Array(mol.atoms.length).fill(0);
-  for (const r of sssr(mol)) for (const u of r) ringCount[u]++;
+  return d_stereo(d_context(input));
+}
+
+function d_stereo(ctx) {
+  const { mol, env, hyb, cyclic, states } = ctx;
+  const { small } = cyclic;
+  let wl;
+  const color = i => (wl ??= d_wlColors(ctx))[i];
+  const distinctHydrogens = i => {
+    if (mol.atoms[i].h > 1) return false;
+    const labels = new Set(env.expHs[i].map(j => mol.atoms[j].isotope ?? 0));
+    if (mol.atoms[i].h) labels.add(0);
+    return labels.size === env.totalH(i);
+  };
 
   const chiralCandidates = [];
   mol.atoms.forEach((a, i) => {
     if (a.el === 'H' || hyb[i] !== 'sp3') return;
-    const e = atomElectrons(mol, i);
+    const e = states[i];
     if (e.metal || e.unpaired) return;
     const g = ELEMENTS[a.el]?.group;
     if (!(g >= 14 && g <= 16)) return; // C/Si/Ge/Sn、N/P/As、S/Se：会形成四面体中心的几族
@@ -960,19 +1024,19 @@ export function stereocenters(input) {
     const heavy = env.heavyNbs[i];
     const sigma = heavy.length + h;
     const lp = e.lonePairs || 0;
-    if (h > 1) return; // 两个氢分不开
+    if (h > 1 && !distinctHydrogens(i)) return;
     let ok = false;
     if (sigma === 4 && lp === 0) ok = true; // 四面体：碳、季铵 N⁺、四取代的 P / S / Si
     else if (sigma === 3 && lp === 1 && h === 0) {
       // 三配位 + 一对孤对（孤对算第四个基团）：亚砜、硫亚胺、次膦酸酯、膦。
-      // 氮只在桥头 / 稠环（在两个以上的环里，翻转被锁住）时才算，普通胺在室温下快速翻转。
-      ok = a.el === 'N' ? ringCount[i] >= 2 : true;
+      // 只考虑三根键都在环上的桥头 / 稠环氮，普通胺在室温下快速翻转。
+      ok = a.el !== 'N' || cyclic.degree[i] === 3;
     }
     if (!ok) return;
-    const cols = new Set(heavy.map(nb => wl.colorOfAtom(nb.j)));
+    const cols = new Set(heavy.map(nb => color(nb.j)));
     if (cols.size === heavy.length) chiralCandidates.push(i);
   });
-  // SMILES 里明写了手性的原子一律列出（即使拓扑上看不出区别，例如只靠同位素区分的 C[C@H]([2H])O）
+  // SMILES 里明写了手性的原子一律列出，并另外标记来源。
   const specifiedAtoms = (mol.stereoMarks?.atoms || []).slice();
   for (const i of specifiedAtoms) if (!chiralCandidates.includes(i)) chiralCandidates.push(i);
   chiralCandidates.sort((x, y) => x - y);
@@ -986,13 +1050,13 @@ export function stereocenters(input) {
     const sideDistinct = (u, other) => {
       const h = env.totalH(u);
       const others = env.heavyNbs[u].filter(nb => nb.j !== other);
-      const lp = atomElectrons(mol, u).lonePairs || 0;
+      const lp = states[u].lonePairs || 0;
       // 取代基要正好两个，孤对也算一个（C=N–R、N=N 的顺反就是取代基与孤对的相对位置）
       if (others.length + h + lp !== 2) return false;
-      if (h === 2) return false;
+      if (h === 2) return distinctHydrogens(u);
       if (lp >= 1) return others.length + h === 1;
       if (h === 1) return others.length === 1;
-      return wl.colorOfAtom(others[0].j) !== wl.colorOfAtom(others[1].j);
+      return color(others[0].j) !== color(others[1].j);
     };
     if (sideDistinct(b.a, b.b) && sideDistinct(b.b, b.a)) ezCandidates.push([b.a, b.b]);
   }
@@ -1011,18 +1075,17 @@ export function stereocenters(input) {
 
 // 综合描述符（含 Lipinski / Veber 类药性与官能团 / IR / pKa / 立体中心）
 export function descriptors(input) {
-  const mol = d_asMol(input);
-  const a = analyze(mol);
-  const env = d_env(mol);
-  const arom = aromaticRings(mol);
-  const hyb = hybridization(mol);
-  const rings = sssr(mol);
-  const fgs = detectFunctionalGroups(mol);
-  const ir = predictIR(mol);
-  const pka = estimatePkaSites(mol);
-  const stereo = stereocenters(mol);
+  const ctx = d_context(input);
+  return d_descriptors(ctx, analyze(ctx.mol));
+}
+
+function d_descriptors(ctx, a) {
+  const { mol, env, arom, hyb, rings, fgs } = ctx;
+  const ir = d_ir(ctx);
+  const pka = d_pka(ctx);
+  const stereo = d_stereo(ctx);
   // tpsaUnmatched：Ertl 表里查不到环境、因此按 0 计的 N / O 原子序号（OCB-08）。空数组表示整个分子都查得到。
-  const { tpsa, unmatched: tpsaUnmatched } = ertlTPSA(mol, { details: true });
+  const { tpsa, unmatched: tpsaUnmatched } = d_tpsa(ctx, { details: true });
 
   let heavyAtoms = 0, carbonCount = 0, sp3Carbons = 0, hbd = 0, hba = 0;
   mol.atoms.forEach((at, i) => {
@@ -1049,8 +1112,7 @@ export function descriptors(input) {
     const n = c === b.a ? b.b : b.a;
     if (env.heavyNbs[c].some(x => x.j !== n && x.order === 2 && (x.el === 'O' || x.el === 'S') && !arom.bondSet.has(d_bkey(c, x.j)))) amideCN.add(d_bkey(b.a, b.b));
   }
-  const ringBondSet = new Set();
-  for (const r of rings) for (let k = 0; k < r.length; k++) ringBondSet.add(d_bkey(r[k], r[(k + 1) % r.length]));
+  const ringBondSet = ctx.cyclic.bonds;
   let rotatableBonds = 0;
   for (const b of mol.bonds) {
     if (b.order !== 1) continue;
@@ -1102,12 +1164,13 @@ export function descriptors(input) {
 }
 
 // 半径 2 Morgan 圆形指纹（FNV-1a 32 位哈希折叠，对显式/隐式 H 不变）
-export function morganFingerprint(input, { radius = 2, bits = 1024 } = {}) {
-  const mol = d_asMol(input);
-  const env = d_env(mol);
-  const arom = aromaticRings(mol);
+export function morganFingerprint(input, options) {
+  return d_fingerprint(d_context(input), options);
+}
+
+function d_fingerprint({ mol, env, arom, rings }, { radius = 2, bits = 1024 } = {}) {
   const ringMembership = new Array(mol.atoms.length).fill(0);
-  for (const r of sssr(mol)) for (const u of r) ringMembership[u]++;
+  for (const r of rings) for (const u of r) ringMembership[u]++;
   const heavy = [];
   const toHIdx = new Map();
   mol.atoms.forEach((a, i) => { if (a.el !== 'H') { toHIdx.set(i, heavy.length); heavy.push(i); } });
@@ -1140,10 +1203,10 @@ export function morganFingerprint(input, { radius = 2, bits = 1024 } = {}) {
 
 // 对比两个分子：Tanimoto 相似度、结构关系、描述符与官能团增减
 export function compareMolecules(inputA, inputB) {
-  const mA = d_asMol(inputA), mB = d_asMol(inputB);
-  const dA = descriptors(mA), dB = descriptors(mB);
-  const aA = analyze(mA), aB = analyze(mB);
-  const fpA = morganFingerprint(mA), fpB = morganFingerprint(mB);
+  const mA = d_context(inputA), mB = d_context(inputB);
+  const aA = analyze(mA.mol), aB = analyze(mB.mol);
+  const dA = d_descriptors(mA, aA), dB = d_descriptors(mB, aB);
+  const fpA = d_fingerprint(mA), fpB = d_fingerprint(mB);
 
   const setA = new Set(fpA.onBits), setB = new Set(fpB.onBits);
   let inter = 0;

@@ -122,6 +122,8 @@ In JavaScript, use `mapReaction(rxn)`, `reactionCenter(rxn)` or `checkReaction(r
 
 **Internal comparison with 2.8.0.** After removing atom maps from 60 teaching steps, the first proposed center matched the original edits in 57 cases, up from 48. Allowing equivalent reactant labels in a separate RDKit check raised agreement from 58 to 60. Across a separate 210-example collection, reported ties fell from 179 to 23. These development cases do not estimate accuracy on unseen reactions. [Methods, limits and reproduction](docs/research.md#反应中心的离线自动映射)
 
+**Development benchmarks.** Compare the working tree with v2.9.0 on identical inputs. The checks measure latency, coverage and ties separately, enumerate optimal assignments on small graphs and test reaction centers under randomized atom order. [Results and reproduction](docs/engine-performance.md)
+
 ## Arrow practice
 
 <a href="https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/practice/"><img src="docs/assets/practice-en.png" width="960" alt="Arrow practice in English with numbered structures, atom and bond choices, and progress through the exercises"></a>

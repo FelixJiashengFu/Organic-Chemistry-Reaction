@@ -1,5 +1,11 @@
 # Changelog · 更新说明
 
+## Unreleased · 开发中
+
+- 自动映射按已固定的键、跨越搜索边界的键和剩余键分别计算最低代价。在 256 碳的直链变单支链样例上，可在原搜索预算内返回经验证的并列候选。相同旁观分子的写法、方向和排列可以不同。
+- 分子描述符在一次调用内共享环、官能团和邻接信息。潜在立体中心的判断追踪远端支链和同位素，消除部分芳环和笼状结构的编号歧义。单环识别和弯箭头绘制减少了重复计算。
+- The mapper tracks unavoidable edits across the search frontier and checks interchangeable fragments before expanding them. Molecular perception now resolves distant substituents and isotope labels, with fewer repeated graph traversals. [Benchmarks and limits · 测试与限制](docs/engine-performance.md)
+
 ## 2.9.0 · 2026-12-26
 
 - 自动映射上限从每侧 64 个显式原子提高至 256 个。搜索同时使用两侧的原子环境和键数下界，必要时从产物侧重试。预算内无法确认最低代价时仍会明确跳过。

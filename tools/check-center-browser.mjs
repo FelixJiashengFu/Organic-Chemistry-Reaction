@@ -148,6 +148,19 @@ try {
       assert.equal(await choice.inputValue(), '0');
       assert.equal(await choice.locator('option').count(), 4);
       assert.match(await text(), zh ? /还可能有其他得分相同/ : /Other mappings may share/);
+      const rings = '.c1ccccc1'.repeat(6);
+      await input.fill('CCBr.[OH-]' + rings + '>>CCO.[Br-]' + rings);
+      assert.match(await text(), /C2–Br3/);
+      assert.match(await text(), /C2–O4/);
+      assert.equal(await panel.locator('.rx-symmetry').count(), 1);
+      assert.equal(await choice.count(), 0);
+      assert.equal(await halos.count(), 6);
+      await input.fill('C'.repeat(40) + '>>' + 'C'.repeat(19) + '(C)' + 'C'.repeat(20));
+      assert.match(await text(), zh ? /匹配 40 个原子/ : /40 matched atoms/);
+      assert.equal(await choice.locator('option').count(), 4);
+      const rearranged = await output.inputValue();
+      await choice.selectOption('2');
+      assert.notEqual(await output.inputValue(), rearranged);
       await checkChain(zh);
       for (const [rxn, msg] of [
         ['CCO>>CC', zh ? /请先配平/ : /Balance the reaction first/],

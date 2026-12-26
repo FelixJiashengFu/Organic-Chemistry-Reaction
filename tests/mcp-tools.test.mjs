@@ -76,9 +76,11 @@ test('check_reaction：结果 schema 区分对称等价与剩余歧义，两种�
   assert.ok(schema.required.includes('symmetryCollapsed'));
   for (const call of [stdio.tool, remote.tool]) {
     const check = async reaction => (await call('check_reaction', { reaction })).structuredContent;
-    for (const reaction of ['CC>>CC', 'C=C.BrBr>>BrCCBr']) {
+    const spectators = '.c1ccccc1'.repeat(6);
+    for (const reaction of ['CC>>CC', 'C=C.BrBr>>BrCCBr', 'CCBr.[OH-]' + spectators + '>>CCO.[Br-]' + spectators]) {
       const { mapping } = (await check(reaction)).center;
-      assert.deepEqual([mapping.symmetryCollapsed, mapping.ambiguous, mapping.alternatives], [true, false, []]);
+      assert.deepEqual([mapping.symmetryCollapsed, mapping.ambiguous, mapping.truncated, mapping.alternatives],
+        [true, false, false, []]);
     }
     const ester = (await check('CC(=O)O.CCO>>CC(=O)OCC.O')).center;
     assert.ok(ester.mapping.ambiguous);
@@ -87,6 +89,8 @@ test('check_reaction：结果 schema 区分对称等价与剩余歧义，两种�
     const long = (await check(chain + 'Br.[OH-]>>' + chain + 'O.[Br-]')).center;
     assert.equal(long.matched, 82);
     assert.deepEqual(long.bonds.map(b => b.maps), [[80, 81], [80, 82]]);
+    const branch = (await check(chain + '>>' + 'C'.repeat(39) + '(C)' + 'C'.repeat(40))).center;
+    assert.deepEqual([branch.status, branch.matched, branch.mapping.ambiguous], ['complete', 80, true]);
     const huge = 'C'.repeat(257);
     const skipped = await check(huge + '>>' + huge);
     assert.deepEqual([skipped.balanced, skipped.center.mapping.reason, skipped.center.mapping.symmetryCollapsed],

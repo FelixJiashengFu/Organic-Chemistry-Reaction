@@ -1,9 +1,10 @@
 // Bounded atom assignment for balanced reactions with no user-supplied maps.
 // This compares endpoint graphs, not pathways or stereochemistry. The integer
 // objective is a ranking heuristic, never a probability or an energy.
-import { equivalentMappings } from './map-equivalence.js';
+import { equivalentMappings, fragmentSymmetry } from './map-equivalence.js';
 
 const MAP_ATOM_LIMIT = 256, MAP_SEARCH_LIMIT = 1000000, MAP_KEEP = 4;
+const mappingWeights = [5, 1, 2, 6]; // attached H, charge, unpaired, aromatic
 const mappingNotes = {
   provided: '',
   disabled: '已关闭自动原子映射。',
@@ -19,8 +20,12 @@ export function mappingInfo(reason, reaction = null, pairs = []) {
     ambiguous: false, truncated: false, symmetryCollapsed: false, alternatives: [], note: mappingNotes[reason] };
 }
 
-function mappingGraph(mol, states) {
+function mappingGraph(mol, states, kinds) {
   const labels = mol.atoms.map(a => (a.isotope ?? '') + a.el);
+  const kind = labels.map(label => {
+    if (!kinds.has(label)) kinds.set(label, kinds.size);
+    return kinds.get(label);
+  });
   const edges = labels.map(() => new Uint8Array(labels.length));
   const adjacent = labels.map(() => []);
   for (const { a, b, order, aromatic } of mol.bonds) {
@@ -29,13 +34,25 @@ function mappingGraph(mol, states) {
     adjacent[a].push(b);
     adjacent[b].push(a);
   }
-  const shells = adjacent.map(ns => {
-    const counts = new Map();
-    for (const n of ns) counts.set(labels[n], (counts.get(labels[n]) || 0) + 1);
-    return counts;
+  // Group identical local environments so e.g. hundreds of methylene
+  // carbons share their cost row. This never constrains atom identities.
+  const groups = new Map(), byKind = Array.from(kinds, () => []);
+  const group = mol.atoms.map((a, i) => {
+    byKind[kind[i]].push(i);
+    const values = [a.h, a.charge, states?.[i].unpaired ?? 0, +!!a.aromatic];
+    const key = [kind[i], ...values, a.radical ?? '',
+      ...adjacent[i].map(x => kind[x] + ':' + edges[i][x]).sort()].join('/');
+    if (!groups.has(key)) {
+      const shell = new Map();
+      for (const x of adjacent[i]) shell.set(kind[x], (shell.get(kind[x]) || 0) + 1);
+      groups.set(key, { id: groups.size, kind: kind[i], values, shell, count: 0 });
+    }
+    const g = groups.get(key);
+    g.count++;
+    return g;
   });
-  return { atoms: mol.atoms, labels, edges, adjacent, shells, stereoIgnored: !!mol.stereoIgnored,
-    unpaired: mol.atoms.map((_, i) => states?.[i].unpaired ?? 0) };
+  return { atoms: mol.atoms, labels, kind, edges, adjacent, byKind, group, groups: [...groups.values()],
+    stereoIgnored: !!mol.stereoIgnored };
 }
 
 // An explicit hydrogen transfer changes two H bonds. Scoring them like heavy
@@ -54,41 +71,134 @@ function mappingEdgeCost(a, b, gap) {
   return Math.min(12, 4 * Math.abs(a - b));
 }
 
-// Lower bound on incident edits, counting each neighbor by element/isotope.
-// Even a free permutation of neighbors cannot avoid these deletions/additions.
-function mappingShellBound(label, a, b) {
-  let loss = 0;
-  for (const [k, n] of a) loss += mappingGap(label, k) * Math.abs(n - (b.get(k) || 0));
-  for (const [k, n] of b) if (!a.has(k)) loss += mappingGap(label, k) * n;
-  return loss;
+// |a-b| is a sum of distances between successive levels crossed. Within
+// each element/isotope pool at least |surplus| assignments have to cross
+// that cut. Treating H, charge, unpaired electrons and aromaticity
+// independently is a relaxation, even when their optima are incompatible.
+function mappingCuts(left, right) {
+  const cuts = [];
+  for (let p = 0; p < mappingWeights.length; p++) {
+    const delta = new Map();
+    for (const side of [left, right]) for (const group of side) {
+      const v = group.values[p];
+      delta.set(v, (delta.get(v) || 0) + (side === left ? group.count : -group.count));
+    }
+    // Very many distinct charges (e.g. artificial metal inputs) would
+    // need cubic storage. Score them directly when the pair is fixed.
+    if (delta.size > 16) continue;
+    let previous, surplus = 0;
+    for (const level of [...delta.keys()].sort((a, b) => a - b)) {
+      if (previous !== undefined) cuts.push({ p, level, surplus, weight: mappingWeights[p] * (level - previous) });
+      surplus -= delta.get(level);
+      previous = level;
+    }
+  }
+  return cuts;
 }
 
-// For every element/isotope pair we know the excess of reactant over product
-// bonds before search. A surplus of D bonds means every solution pays for at
-// least D deletions. Every additional insertion then forces another deletion.
-// Charging that insertion twice (and deletions zero) is exact at a leaf.
-function mappingEdgeBound(L, R) {
-  const delta = new Map(), edgeKey = (x, y) => x < y ? x + '/' + y : y + '/' + x;
-  let base = 0;
-  for (const g of [L, R]) g.adjacent.forEach((neighbors, i) => {
-    for (const j of neighbors) if (j > i) {
-      const x = g.labels[i], y = g.labels[j], key = edgeKey(x, y);
-      const old = delta.get(key) || 0, next = old + (g === L ? 1 : -1);
-      delta.set(key, next);
-      base += (Math.abs(next) - Math.abs(old)) * mappingGap(x, y);
+// A degree excess at a vertex cannot be repaired by any renumbering.
+// Each missing edge can cover at most two excesses, and only an edge
+// between two demanding vertices can cover two. Bound these independently
+// for each element pair. This is useful for heavily branched skeletons.
+function mappingDeficits(g, other, pool, side) {
+  const excess = g.groups.map(a => {
+    let required;
+    for (const [k, count] of a.shell) {
+      const d = count - other.capacity[a.kind][k];
+      if (d <= 0) continue;
+      const stats = pool[a.kind][k][side] ??= { sum: 0, max: 0, shared: 0 };
+      stats.sum += d * a.count;
+      stats.max = Math.max(stats.max, d);
+      (required ??= new Map()).set(k, stats);
     }
+    return required;
   });
-  function penalties(g, sign) {
-    return g.adjacent.map((neighbors, i) => {
-      const costs = new Uint8Array(g.atoms.length);
-      for (const j of neighbors) {
-        const x = g.labels[i], y = g.labels[j];
-        costs[j] = mappingGap(x, y) * (1 + sign * Math.sign(delta.get(edgeKey(x, y))));
+  for (let i = 0; i < g.group.length; i++) {
+    const required = excess[g.group[i].id];
+    if (!required) continue;
+    for (const j of g.adjacent[i]) if (j > i && required.has(g.kind[j]) && excess[g.group[j].id]?.has(g.kind[i])) {
+      required.get(g.kind[j]).shared++;
+    }
+  }
+}
+
+// Edges fall into three disjoint sets: fixed-fixed (actual cost), fixed-free
+// (surplus per fixed endpoint and free element), free-free (surplus per
+// element pair). Splitting a pool with difference D into d and D-d raises
+// the bound by |d| + |D-d| - |D|. At a leaf no relaxed buckets remain.
+function mappingBounds(L, R) {
+  const labels = L.byKind.map(ids => L.labels[ids[0]]);
+  const pool = labels.map(() => []);
+  let base = 0;
+  for (const g of [L, R]) {
+    g.capacity = labels.map(() => new Uint16Array(labels.length));
+    g.open = g.group.map(({ shell }) => {
+      const open = new Uint16Array(labels.length);
+      for (const [key, count] of shell) open[key] = count;
+      return open;
+    });
+    for (const a of g.groups) for (const [k, count] of a.shell) {
+      g.capacity[a.kind][k] = Math.max(g.capacity[a.kind][k], count);
+    }
+    g.adjacent.forEach((ns, i) => {
+      for (const j of ns) if (j > i) {
+        const x = g.kind[i], y = g.kind[j];
+        if (!pool[x][y]) pool[x][y] = pool[y][x] = { gap: mappingGap(labels[x], labels[y]), surplus: 0 };
+        const bin = pool[x][y];
+        bin.surplus += g === L ? 1 : -1;
       }
-      return costs;
     });
   }
-  return { base, broken: penalties(L, -1), formed: penalties(R, 1) };
+  mappingDeficits(L, R, pool, 'broken');
+  mappingDeficits(R, L, pool, 'formed');
+  let extra = 0;
+  const required = s => s ? Math.max(s.max, Math.ceil(s.sum / 2), s.sum - s.shared) : 0;
+  for (let x = 0; x < pool.length; x++) pool[x].forEach((bin, y) => {
+    if (x > y) return;
+    const d = bin.surplus;
+    base += bin.gap * Math.abs(d);
+    // Broken minus formed is d. An edit beyond the initial surplus
+    // necessarily requires a compensating edit of the opposite kind.
+    extra += 2 * bin.gap * Math.max(0, required(bin.broken) - Math.max(0, d),
+      required(bin.formed) - Math.max(0, -d));
+  });
+  const rowMin = Array(L.groups.length).fill(Infinity), columnMin = Array(R.groups.length).fill(Infinity);
+  const table = L.groups.map(() => []);
+  for (let kind = 0; kind < labels.length; kind++) {
+    const left = L.groups.filter(g => g.kind === kind), right = R.groups.filter(g => g.kind === kind);
+    const cuts = mappingCuts(left, right);
+    for (const cut of cuts) base += Math.abs(cut.surplus) * cut.weight;
+    for (const a of left) {
+      const row = table[a.id];
+      for (const b of right) {
+        let atomCost = 0, relaxed = 0, shell = 0;
+        for (let p = 0; p < mappingWeights.length; p++) atomCost += mappingWeights[p] * Math.abs(a.values[p] - b.values[p]);
+        const moves = [], bins = [];
+        for (const cut of cuts) {
+          const d = Number(a.values[cut.p] >= cut.level) - Number(b.values[cut.p] >= cut.level);
+          if (d) { moves.push({ cut, d }); relaxed += cut.weight; }
+        }
+        for (const k of new Set([...a.shell.keys(), ...b.shell.keys()])) {
+          const bin = pool[kind][k];
+          bins.push({ bin, k });
+          shell += bin.gap * Math.abs((a.shell.get(k) || 0) - (b.shell.get(k) || 0));
+        }
+        const star = 2 * atomCost + shell;
+        rowMin[a.id] = Math.min(rowMin[a.id], star);
+        columnMin[b.id] = Math.min(columnMin[b.id], star);
+        row[b.id] = { moves, bins, atomCost, direct: atomCost - relaxed, rank: star + (a.values[3] === b.values[3] ? 0 : 96) };
+      }
+    }
+  }
+  return { base, floor: base + extra, pool, rows: L.group.map(a => table[a.id]),
+    rowMin: L.group.map(a => rowMin[a.id]), columnMin: R.group.map(b => columnMin[b.id]) };
+}
+
+function mappingUpdate(L, R, i, j, entry, dir) {
+  for (const { cut, d } of entry.moves) cut.surplus -= dir * d;
+  for (const { bin, k } of entry.bins) bin.surplus -= dir * (L.open[i][k] - R.open[j][k]);
+  for (const x of L.adjacent[i]) L.open[x][L.kind[i]] -= dir;
+  for (const y of R.adjacent[j]) R.open[y][R.kind[j]] -= dir;
 }
 
 // Atom twins with exactly the same neighbors can be interchanged without
@@ -96,7 +206,7 @@ function mappingEdgeBound(L, R) {
 function mappingTwins(g) {
   const last = new Map();
   return g.atoms.map((a, i) => {
-    const key = [g.labels[i], a.h, a.charge, +!!a.aromatic, a.radical ?? '',
+    const key = [g.group[i].id,
       ...g.adjacent[i].map(j => j + ':' + g.edges[i][j]).sort()].join('/');
     const previous = last.get(key);
     last.set(key, i);
@@ -124,54 +234,43 @@ function compareLocants(a, b) {
 
 function assignmentSearch(L, R) {
   const n = L.atoms.length;
-  const edgeBound = mappingEdgeBound(L, R);
+  const { base, floor, pool, rows, rowMin, columnMin } = mappingBounds(L, R);
   const allowSymmetry = !L.stereoIgnored && !R.stereoIgnored;
   const twins = allowSymmetry ? mappingTwins(R) : Array(n).fill(-1);
-  const hasTwins = twins.some(j => j >= 0);
-  const columnMin = Array(n).fill(Infinity);
-  const options = L.atoms.map((a, i) => R.atoms.flatMap((b, j) => {
-    if (L.labels[i] !== R.labels[j]) return [];
-    // Do not trade a spurious hydrogen transfer for two fewer pi-bond edits
-    // in a cycloaddition. Aromatic labels are a preference, not a constraint.
-    const atomCost = 5 * Math.abs(a.h - b.h) + Math.abs(a.charge - b.charge)
-      + 2 * Math.abs(L.unpaired[i] - R.unpaired[j])
-      + (Boolean(a.aromatic) !== Boolean(b.aromatic) ? 6 : 0);
-    const shell = mappingShellBound(L.labels[i], L.shells[i], R.shells[j]);
-    columnMin[j] = Math.min(columnMin[j], 2 * atomCost + shell);
-    return [{ j, atomCost, shell }];
-  }));
+  let hasSymmetry = twins.some(j => j >= 0);
   // Grow a connected frontier, starting with rare labels. This makes bond
   // disagreements visible early. Ties always follow the input atom order.
-  const patterns = L.atoms.map((a, i) => [L.labels[i], a.h, a.charge,
-    ...L.adjacent[i].map(x => L.labels[x] + ':' + L.edges[i][x]).sort()].join('/'));
-  const counts = new Map();
-  for (const pattern of patterns) counts.set(pattern, (counts.get(pattern) || 0) + 1);
-  const order = [], seen = new Set();
+  const priority = L.group.map((g, i) => -Math.min(100, R.byKind[g.kind].length) * 4
+    - Math.min(160, g.count * 2) + L.adjacent[i].length);
+  const order = [];
   while (order.length < n) {
-    let next = -1, best = -Infinity;
-    for (let i = 0; i < n; i++) if (!seen.has(i)) {
-      const links = L.adjacent[i].filter(x => seen.has(x)).length;
-      const priority = links * 4096 - Math.min(100, options[i].length) * 4
-        - Math.min(160, counts.get(patterns[i]) * 2) + L.adjacent[i].length;
-      if (priority > best) { best = priority; next = i; }
-    }
-    seen.add(next); order.push(next);
+    let next = 0;
+    for (let i = 1; i < n; i++) if (priority[i] > priority[next]) next = i;
+    order.push(next);
+    priority[next] = -Infinity;
+    for (const x of L.adjacent[next]) priority[x] += 4096;
   }
-  const remaining = Array(n + 1).fill(0), star = remaining.slice();
-  for (let k = n - 1; k >= 0; k--) {
-    const choices = options[order[k]];
-    remaining[k] = remaining[k + 1] + Math.min(...choices.map(o => o.atomCost));
-    star[k] = star[k + 1] + Math.min(...choices.map(o => 2 * o.atomCost + o.shell));
-  }
+  const star = Array(n + 1).fill(0);
+  for (let k = n - 1; k >= 0; k--) star[k] = star[k + 1] + rowMin[order[k]];
+  // The traversal order is fixed across branches. Cache its earlier
+  // neighbors and reuse one candidate buffer per recursion depth.
+  const depth = new Uint16Array(n);
+  order.forEach((i, k) => { depth[i] = k; });
+  const earlier = L.adjacent.map((ns, i) => ns.filter(x => depth[x] < depth[i]).map(x =>
+    ({ x, order: L.edges[i][x], gap: pool[L.kind[i]][L.kind[x]].gap, y: -1, penalty: 0 })));
+  const buffers = order.map(() => []);
+  const byRank = (a, b) => a.rank - b.rank || a.j - b.j;
   const columnTotal = columnMin.reduce((s, c) => s + c, 0);
-  const rootBound = Math.max(edgeBound.base + remaining[0], star[0] / 2, columnTotal / 2);
+  const rootBound = Math.ceil(Math.max(floor, star[0] / 2, columnTotal / 2));
   const forward = new Int16Array(n).fill(-1), reverse = new Int16Array(n).fill(-1);
   let best = Infinity, solutions = [], overflow = false, exhausted = false, collapsed = false;
   const symmetryBudget = { left: 400000 };
+  const fragmentBudget = { left: 400000 };
+  let interchangeable;
   let budget = MAP_SEARCH_LIMIT;
-  function visit(k, cost, lower, columns) {
+  function visit(k, cost, lower, columns, atomExcess) {
     if (k === n) {
-      if (!solutions.length || cost < best) { best = cost; solutions = []; overflow = false; collapsed = hasTwins; }
+      if (!solutions.length || cost < best) { best = cost; solutions = []; overflow = false; collapsed = hasSymmetry; }
       // Compare before applying the four-candidate cap. Never collapse on
       // equal cost, identical changed-site count or a fingerprint alone.
       const same = allowSymmetry ? solutions.findIndex(p => equivalentMappings(L, R, p, forward, symmetryBudget)) : -1;
@@ -186,44 +285,95 @@ function assignmentSearch(L, R) {
       else overflow = true;
       return;
     }
-    const i = order[k], choices = [];
-    for (const { j, atomCost, shell } of options[i]) {
-      if (reverse[j] !== -1) continue;
+    const i = order[k], kind = L.kind[i], choices = buffers[k], fixed = earlier[i];
+    let count = 0;
+    // If a missing bond at a fixed endpoint would exceed the whole
+    // remaining allowance, only its product neighbors are candidates.
+    let domain = R.byKind[kind];
+    for (const edge of fixed) {
+      const x = edge.x, y = forward[x];
+      edge.y = y;
+      edge.penalty = L.open[x][kind] <= R.open[y][kind] ? 2 * edge.gap : 0;
+      if (cost + edge.penalty > best && R.adjacent[y].length < domain.length) domain = R.adjacent[y];
+    }
+    for (const j of domain) {
+      if (reverse[j] !== -1 || R.kind[j] !== kind) continue;
       if (--budget < 0) { exhausted = true; return; }
       if (twins[j] >= 0 && reverse[twins[j]] === -1) continue;
-      let links = 0, excess = 0, leftFree = 0, rightFree = 0;
-      for (const x of L.adjacent[i]) {
-        const y = forward[x], gap = mappingGap(L.labels[i], L.labels[x]);
-        if (y < 0) leftFree += gap;
-        else {
-          const edit = mappingEdgeCost(L.edges[i][x], R.edges[j][y], gap);
-          links += edit;
-          excess += R.edges[j][y] ? edit : edgeBound.broken[i][x];
-        }
+      const entry = rows[i][R.group[j].id];
+      let links = 0, next = cost + entry.direct, incident = 0;
+      for (const { cut, d } of entry.moves) if (cut.surplus * d <= 0) next += 2 * cut.weight;
+      const extra = atomExcess + (next - cost);
+      if (next > best || floor + extra > best) continue;
+      for (const edge of fixed) {
+        const after = R.edges[j][edge.y];
+        const edit = mappingEdgeCost(edge.order, after, edge.gap);
+        links += edit;
+        next += after ? edit : edge.penalty;
       }
+      if (next > best) continue;
       for (const y of R.adjacent[j]) {
         const x = reverse[y];
-        const gap = mappingGap(R.labels[j], R.labels[y]);
-        if (x < 0) rightFree += gap;
-        else if (!L.edges[i][x]) { links += gap; excess += edgeBound.formed[j][y]; }
+        if (x < 0 || L.edges[i][x]) continue;
+        const gap = pool[kind][R.kind[y]].gap;
+        links += gap;
+        if (R.open[y][kind] <= L.open[x][kind]) next += 2 * gap;
       }
-      const exact = cost + atomCost + excess;
+      if (next > best) continue;
+      for (const { bin, k: key } of entry.bins) {
+        const d = L.open[i][key] - R.open[j][key];
+        if (!d) continue;
+        incident += bin.gap * Math.abs(d);
+        next += bin.gap * (Math.abs(d) + Math.abs(bin.surplus - d) - Math.abs(bin.surplus));
+      }
       // Remaining atom pairs must consume each unused row AND each unused
       // column. Each incident-edge bound counts both ends, hence the / 2.
-      const bound = lower + 2 * atomCost + Math.max(shell, links + Math.abs(leftFree - rightFree));
-      const min = Math.max(exact + remaining[k + 1], (bound + Math.max(star[k + 1], columns - columnMin[j])) / 2);
+      const bound = lower + 2 * entry.atomCost + links + incident;
+      const min = Math.max(next, floor + extra, Math.ceil((bound + Math.max(star[k + 1], columns - columnMin[j])) / 2));
       // Explore ring-preserving candidates first, even if preserving a ring
       // requires editing its attachment. This affects order only, not score.
-      const ringPenalty = Boolean(L.atoms[i].aromatic) === Boolean(R.atoms[j].aromatic) ? 0 : 96;
-      if (min <= best) choices.push({ j, exact, bound, min, rank: 3 * links + 2 * atomCost + shell + ringPenalty });
+      if (min > best || (overflow && min === best)) continue;
+      const rank = 3 * links + entry.rank;
+      const c = choices[count];
+      if (!c) choices.push({ j, next, bound, min, entry, extra, rank });
+      else {
+        c.j = j; c.next = next; c.bound = bound; c.min = min;
+        c.entry = entry; c.extra = extra; c.rank = rank;
+      }
+      count++;
     }
-    choices.sort((a, b) => a.rank - b.rank || a.j - b.j);
-    for (const c of choices) {
+    if (!count) return;
+    if (count > 8) {
+      choices.length = count;
+      choices.sort(byRank);
+    } else for (let t = 1; t < count; t++) {
+      let s = t;
+      const saved = choices[t];
+      while (s && byRank(choices[s - 1], saved) > 0) { choices[s] = choices[s - 1]; s--; }
+      choices[s] = saved;
+    }
+    let representatives;
+    for (let t = 0; t < count; t++) {
+      const c = choices[t];
       if (c.min > best || (overflow && c.min === best)) continue;
+      if (allowSymmetry && count > 1 && fragmentBudget.left > 0) {
+        representatives ??= new Map();
+        const group = R.group[c.j], previous = representatives.get(group);
+        if (previous !== undefined) {
+          interchangeable ??= fragmentSymmetry(R, reverse, fragmentBudget);
+          if (interchangeable(previous, c.j)) {
+            hasSymmetry = collapsed = true;
+            continue;
+          }
+        }
+        representatives.set(group, c.j);
+      }
       forward[i] = c.j; reverse[c.j] = i;
-      visit(k + 1, c.exact, c.bound, columns - columnMin[c.j]);
+      mappingUpdate(L, R, i, c.j, c.entry, 1);
+      visit(k + 1, c.next, c.bound, columns - columnMin[c.j], c.extra);
+      mappingUpdate(L, R, i, c.j, c.entry, -1);
       reverse[c.j] = -1; forward[i] = -1;
-      if (exhausted) return;
+      if (exhausted || (overflow && best === rootBound)) return;
       // Any zero-cost mapping is an isomorphism. Once a second permutation
       // is known, every other zero-cost solution is equivalent to it.
       if (allowSymmetry && !best && collapsed) return;
@@ -232,9 +382,9 @@ function assignmentSearch(L, R) {
   // First search narrow score bands. For a local reaction at the end of a
   // long chain this prunes expensive chain permutations before the first leaf.
   // Widen only when the band has no solution. All passes share one budget.
-  for (const allowance of [8, 20, Infinity]) {
+  for (const allowance of [8, 20, 32, Infinity]) {
     best = rootBound + allowance;
-    visit(0, edgeBound.base, 0, columnTotal);
+    visit(0, base, 0, columnTotal, 0);
     if (solutions.length || exhausted) break;
   }
   // On budget exhaustion the best traversal seen may still be suboptimal.
@@ -274,7 +424,8 @@ export function inferAtomMapping(left, right, agents, leftStates, rightStates) {
   const n = left.atoms.length;
   if (n !== right.atoms.length) return mappingInfo('atom_inventory');
   if (n > MAP_ATOM_LIMIT) return mappingInfo('size_limit');
-  const a = mappingGraph(left, leftStates), b = mappingGraph(right, rightStates);
+  const kinds = new Map();
+  const a = mappingGraph(left, leftStates, kinds), b = mappingGraph(right, rightStates, kinds);
   const inventory = g => [...g.labels].sort().join('|');
   if (inventory(a) !== inventory(b)) return mappingInfo('atom_inventory');
   let found = assignmentSearch(a, b);

@@ -3,7 +3,7 @@
 // 颜色全部写成 var(--token, 兜底色)：嵌进本库页面时跟随浅色 / 深色主题；standaloneSVG 自带两套配色与底色，单独打开也能看。
 // 每个图元画出来时都记下自己的范围（文字按字宽估算），物种间距、“+” 号位置、视框都按实际画出的范围算。
 import { toMol, ChemError, components, subMol } from './smiles.js';
-import { atomElectrons, neighbors, isCarbenoid } from './chem.js';
+import { electronTable, neighborTable, isCarbenoid } from './chem.js';
 import { layout, transform, sssr } from './layout.js';
 
 export const COLORS = {
@@ -254,16 +254,19 @@ export function prepare(input, opts = {}) {
   // 环：每条环键记下它所在的最小环（一样大时取双键多的，即芳环），画内侧双键线时按此刻的像素坐标求环心
   const rings = sssr(mol), bondRing = new Map();
   const bkey = (a, b) => (a < b ? a + '-' + b : b + '-' + a);
-  const dbl = r => r.reduce((c, a, k) => c + (mol.bonds.some(b => b.order === 2 && bkey(b.a, b.b) === bkey(a, r[(k + 1) % r.length])) ? 1 : 0), 0);
+  const doubles = new Set(), dbl = new Map(), atomRings = mol.atoms.map(() => []);
+  const adjacent = neighborTable(mol), states = electronTable(mol, adjacent);
+  for (const { a, b, order } of mol.bonds) if (order === 2) doubles.add(bkey(a, b));
   for (const r of rings) {
+    dbl.set(r, r.reduce((c, a, k) => c + Number(doubles.has(bkey(a, r[(k + 1) % r.length]))), 0));
     for (let k = 0; k < r.length; k++) {
+      atomRings[r[k]].push(r);
       const key = bkey(r[k], r[(k + 1) % r.length]), cur = bondRing.get(key);
-      if (!cur || r.length < cur.length || (r.length === cur.length && dbl(r) > dbl(cur))) bondRing.set(key, r);
+      if (!cur || r.length < cur.length || (r.length === cur.length && dbl.get(r) > dbl.get(cur))) bondRing.set(key, r);
     }
   }
-  const atomRings = mol.atoms.map((_, i) => rings.filter(r => r.includes(i)));
   const atoms = mol.atoms.map((a, i) => {
-    const e = atomElectrons(mol, i), nb = neighbors(mol, i);
+    const e = states[i], nb = adjacent[i];
     const isC = a.el === 'C';
     // 累积双键中间的碳（O=C=O、C=C=C）两条双键共线，不写 C 就看不见这个原子
     const cumulated = isC && nb.length === 2 && nb.every(x => x.order === 2);
@@ -315,16 +318,25 @@ export function prepare(input, opts = {}) {
     const taken = [A.chargeAngle, A.mapAngle, ...A.radAngles].filter(g => g != null);
     A.freeAngles = spreadSlots([...A.dirs, ...A.ringDirs, ...taken], ivs, 4, -45);
     A.anyLpAngle = A.lpAngles[0] ?? spreadSlots([...A.dirs, ...A.ringDirs, ...taken], ivs, 1, -45)[0];
+    if (!roles.length) { A.lpR = []; A.radR = []; continue; }
     // 障碍：自己与邻近原子的标签框、所有键、已放的小图元
     const near = atoms.filter(B => B.showLabel && Math.hypot(B.x - A.x, B.y - A.y) < 2.2 * L + 30);
     const boxes = near.flatMap(B => B.boxes);
-    const segsNear = segs.filter(([p, q]) => dSeg(A, p, q) < L + 30);
+    const reach = L + 30;
+    const segsNear = segs.filter(([p, q]) =>
+      A.x + reach >= Math.min(p.x, q.x) && A.x - reach <= Math.max(p.x, q.x) &&
+      A.y + reach >= Math.min(p.y, q.y) && A.y - reach <= Math.max(p.y, q.y) && dSeg(A, p, q) < reach);
     const clearance = circles => {
       let c = Infinity;
       for (const { p, r } of circles) {
         for (const b of boxes) c = Math.min(c, dBox(p, b) - r);
         for (const [s, t] of segsNear) c = Math.min(c, dSeg(p, s, t) - r - 0.75);
-        for (const o of placed) c = Math.min(c, Math.hypot(p.x - o.p.x, p.y - o.p.y) - r - o.r);
+        for (const o of placed) {
+          // Every placement accepts clearance >= 1.8. More distant
+          // circles cannot change the accepted radius or fallback.
+          if (Math.abs(p.x - o.p.x) > r + o.r + 2 || Math.abs(p.y - o.p.y) > r + o.r + 2) continue;
+          c = Math.min(c, Math.hypot(p.x - o.p.x, p.y - o.p.y) - r - o.r);
+        }
       }
       return c;
     };
@@ -697,6 +709,7 @@ function arrowGeometry(ar, resolve, centroid, obst) {
   } else starts.push({ p: src.p, pen: 0 });
   if (ar.bend != null && !Number.isFinite(Number(ar.bend))) throw new ChemError(`箭头的 bend 必须是数字，收到 ${JSON.stringify(ar.bend)}`);
   const own = [src.bond, dst.bond].filter(Boolean).map(b => b.map(x => x.A));
+  const skipBond = dst.bond ? dst.bond.map(x => x.A) : null;
   let best = null, order = 0;
   for (const st of starts) {
     const p0 = st.p;
@@ -716,8 +729,14 @@ function arrowGeometry(ar, resolve, centroid, obst) {
       bends = [1, 1.6, 0.5, 2.3, 3.2, 4.2, 5.5].flatMap(f => [f * b0, -f * b0]).filter(b => Math.abs(b) <= Math.max(1.2 * d0, 12));
     }
     for (const [ti, tip] of tips.entries()) for (const [bi, bend] of bends.entries()) {
+      // All collision penalties are nonnegative. Keep the exact enumeration
+      // order (including rejected curves) for deterministic tie-breaking.
+      const tie = (order++) * 1e-4;
+      if (best && st.pen + ti * 3 + bi * 2 + tie >= best.cost) continue;
       const cv = curve(p0, tip, bend);
-      const cost = st.pen + headCost(cv, obst, ends, dst.bond ? dst.bond.map(x => x.A) : null) + bodyCost(cv, obst, ends, own) + ti * 3 + bi * 2 + (order++) * 1e-4;
+      const head = st.pen + headCost(cv, obst, ends, skipBond);
+      if (best && head + ti * 3 + bi * 2 + tie >= best.cost) continue;
+      const cost = head + bodyCost(cv, obst, ends, own) + ti * 3 + bi * 2 + tie;
       if (!best || cost < best.cost) best = { cost, cv };
     }
   }

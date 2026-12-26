@@ -167,7 +167,10 @@ test('check 区分对称等价与不同候选，跳过超限的映射时仍报�
   const big = json(['check', chain + 'Br.[OH-]>>' + chain + 'O.[Br-]']).center;
   assert.deepEqual([big.status, big.matched, big.maps], ['complete', 82, [80, 81, 82]]);
   const huge = 'C'.repeat(257);
-  const difficult = 'C'.repeat(40) + '>>' + 'C'.repeat(19) + '(C)' + 'C'.repeat(20);
+  const rearranged = 'C'.repeat(40) + '>>' + 'C'.repeat(19) + '(C)' + 'C'.repeat(20);
+  const branch = json(['check', rearranged]).center;
+  assert.deepEqual([branch.status, branch.matched, branch.mapping.ambiguous], ['complete', 40, true]);
+  const difficult = 'C1CCCCC1'.repeat(8) + '>>' + 'C1CCCC1C'.repeat(8);
   for (const [reaction, reason] of [[huge + '>>' + huge, 'size_limit'], [difficult, 'search_limit']]) {
     const { balanced, center } = json(['check', reaction]);
     assert.deepEqual([balanced, center.status, center.mapping.reason, center.mapping.reaction],

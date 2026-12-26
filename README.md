@@ -122,6 +122,8 @@ JavaScript 可用 `mapReaction(rxn)`、`reactionCenter(rxn)` 或 `checkReaction(
 
 **同一批教学样例的对照结果。** 在 60 个有手工编号的步骤中，移除编号后，首选反应中心与原稿严格一致的从 48 个增至 57 个。允许对称等价编号后，RDKit 独立复核结果从 58 个增至 60 个。在另外 210 条教学反应中，报告并列候选的从 179 条降至 23 条。这些是开发用例，不能外推为未知反应的准确率。[方法、限制与复现命令](docs/research.md#反应中心的离线自动映射)
 
+**开发分支性能对照。** 采用相同输入与 v2.9.0 比较，记录每项计算的耗时、是否完成映射及是否存在并列候选。另用可穷举的小图核对最优性，并测试随机改变原子顺序后的反应中心。[查看结果与复现命令](docs/engine-performance.md)
+
 ## 推电子练习
 
 <a href="https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/practice/"><img src="docs/assets/practice-zh.png" width="960" alt="推电子练习中文版，显示带编号的分子结构、原子与化学键选项以及答题进度"></a>

@@ -25,7 +25,11 @@ test('反应中心按映射号比较，忽略中间试剂、分子顺序和不�
   const first = '[CH3:1][Br:2].[18OH-:3].[Na+:9]>O>[CH3:1][18OH:3].[Br-:2].[Na+:9]';
   const reverseOrder = '[Na+:9].[18OH-:3].[Br:2][CH3:1]>>[Br-:2].[Na+:9].[18OH:3][CH3:1]';
   const c = reactionCenter(first);
-  assert.deepEqual(c, checkReaction(reverseOrder).center);
+  const { mapping, ...edits } = c;
+  const { mapping: reversedMapping, ...reversedEdits } = checkReaction(reverseOrder).center;
+  assert.deepEqual(edits, reversedEdits);
+  assert.equal(mapping.reaction, first);
+  assert.equal(reversedMapping.reaction, reverseOrder);
   assert.deepEqual([c.status, c.matched, c.maps], ['complete', 4, [1, 2, 3]]);
   assert.deepEqual(c.bonds, [
     { kind: 'broken', maps: [1, 2], elements: ['C', 'Br'], before: 1, after: 0 },
@@ -55,7 +59,7 @@ test('映射残缺时不凭空造键，守恒与映射覆盖是独立结论', ()
   const c = reactionCenter('[CH3:1][Br:2].[OH-:3]>>[CH3:1][OH:3].[Br-:8]');
   assert.deepEqual([c.status, c.missingLeft, c.missingRight], ['partial', [8], [2]]);
   assert.deepEqual(c.bonds.map(b => b.kind), ['formed']);
-  assert.equal(reactionCenter('CCO>>COC').status, 'unmapped');
+  assert.equal(reactionCenter('CCO>>COC', { autoMap: false }).status, 'unmapped');
   assert.equal(reactionCenter('[CH4:1]>>[CH4:2]').reason, 'no_shared_maps');
   assert.equal(reactionCenter('[CH3:1]CO>>[CH3:1]OC').reason, 'incomplete_mapping');
   assert.equal(reactionCenter('[CH4:1]>>[CH3:1]').reason, 'not_conserved');

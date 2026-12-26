@@ -32,7 +32,7 @@ export function classifyReaction(reaction, model) {
     throw new Error('Incompatible reaction model');
   }
   const base = { model: model.id, label: null, candidates: [], neighbors: [] };
-  if (!checkReaction(reaction).balanced) return { ...base, reason: 'unbalanced' };
+  if (!checkReaction(reaction, { autoMap: false }).balanced) return { ...base, reason: 'unbalanced' };
   const bits = new Set(reactionFeatures(reaction));
   if (!bits.size) return { ...base, reason: 'no_change' };
   const scores = model.classes.map(() => 0);

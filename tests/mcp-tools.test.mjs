@@ -50,8 +50,20 @@ test('check_reaction：stdio 和 HTTP 共同返回反应中心及映射覆盖', 
   for (const call of [stdio.tool, remote.tool]) {
     const { center } = (await call('check_reaction', { reaction: '[CH3:1][Br:2].[OH-:3]>>[CH3:1][OH:3].[Br-:2]' })).structuredContent;
     assert.equal(center.status, 'complete');
+    assert.equal(center.mapping.source, 'provided');
     assert.deepEqual(center.bonds.map(b => b.kind), ['broken', 'formed']);
     assert.deepEqual(center.atoms.map(a => a.after.charge), [-1, 0]);
+    const reaction = 'CBr.[OH-]>>CO.[Br-]';
+    const inferred = (await call('check_reaction', { reaction })).structuredContent.center;
+    assert.deepEqual([inferred.status, inferred.mapping.source], ['complete', 'inferred']);
+    assert.ok(inferred.mapping.note);
+    assert.deepEqual(inferred.bonds, center.bonds);
+    assert.deepEqual(inferred.mapping.pairs.map(p => [p.map, p.el]), [[1, 'C'], [2, 'Br'], [3, 'O']]);
+    const disabled = (await call('check_reaction', { reaction, auto_map: false })).structuredContent;
+    assert.deepEqual([disabled.balanced, disabled.center.status, disabled.center.mapping.reason], [true, 'unmapped', 'disabled']);
+    const invalid = await call('check_reaction', { reaction, auto_map: 'false' });
+    assert.equal(invalid.isError, true);
+    assert.match(textOf(invalid), /auto_map 必须是布尔值/);
   }
 });
 

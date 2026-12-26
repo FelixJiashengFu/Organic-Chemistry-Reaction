@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { externalResources } from '../core/page.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const order = ['elements.js', 'smiles.js', 'chem.js', 'layout.js', 'svg.js', 'descriptors.js', 'reaction.js', 'mechanism.js', 'page.js'];
+const order = ['elements.js', 'smiles.js', 'mapping.js', 'chem.js', 'layout.js', 'svg.js', 'descriptors.js', 'reaction.js', 'mechanism.js', 'page.js'];
 const embedded = file => JSON.stringify(JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'))).replace(/</g, '\\u003c');
 // 先把换行统一成 LF（Windows 默认的 CRLF 检出会让按 \n 匹配的 import 行原样留下），再去掉 import / export。
 const lf = s => s.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
@@ -154,6 +154,17 @@ summary{font-size:14px;font-weight:550;cursor:pointer;color:var(--link)}
 .rx-center th{width:25%;max-width:12em;color:var(--ink);background:none;font-family:var(--mono)}
 .rx-center td{font-variant-numeric:tabular-nums}
 .rx-center p{font-size:13px;margin:8px 0 0}
+.rx-center .rx-caution{color:var(--warn);font-weight:550}
+.rx-comparison,.rx-choice{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.rx-comparison{margin-top:10px}
+.rx-comparison .rx-caution{margin:0;flex:1 1 18em}
+.rx-choice{gap:8px;margin:0;font-weight:600}
+.rx-choice select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--rule);border-radius:12px;min-height:36px;padding:5px 8px;cursor:pointer}
+.rx-choice option{background:var(--paper);color:var(--ink)}
+.rx-mapped{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;margin-top:10px}
+.rx-mapped label{margin:0}
+.rx-mapped input{min-width:0;width:100%;border-radius:12px;border:1px solid var(--rule);background:var(--surface);padding:9px 12px;font:13px var(--mono)}
+@media(max-width:575px){.rx-mapped{grid-template-columns:minmax(0,1fr) auto;gap:5px 8px}.rx-mapped label{grid-column:1/-1}}
 .bar{padding-bottom:14px;border-bottom:1px solid var(--rule);margin:0 0 16px}
 .bar button{min-width:36px;padding:7px 10px}
 .muted{font-size:14px;color:var(--ink-soft);overflow-wrap:anywhere}
@@ -242,7 +253,7 @@ summary{font-size:14px;font-weight:550;cursor:pointer;color:var(--link)}
 <div class="card" id="mecho"></div>
 </section>
 </main>
-<footer><div class="wrap">Organic Chemistry Graph 机理引擎 v2.7.0 · 与 MCP 服务器、Agent Skill 共用同一份代码（core/）</div></footer>
+<footer><div class="wrap">Organic Chemistry Graph 机理引擎 v2.8.0 · 与 MCP 服务器、Agent Skill 共用同一份代码（core/）</div></footer>
 <script>
 ${lib}
 (function(){
@@ -304,6 +315,7 @@ ${lib}
 
   var RXEX=[
     ['Fischer 酯化','CC(=O)O.OCC>>CC(=O)OCC.O'],
+    ['SN2 · 自动映射','CCBr.[OH-]>>CCO.[Br-]'],
     ['SN2 · 原子映射','[CH3:1][Br:2].[OH-:3]>>[CH3:1][OH:3].[Br-:2]'],
     ['¹⁸O 示踪酯化','CC(=O)[18OH].OCC>>CC(=O)OCC.[18OH2]'],
     ['羟醛缩合','CC=O.CC=O>>CC=CC=O.O'],
@@ -332,11 +344,51 @@ ${lib}
   if(rxex&&rxex.appendChild){
     RXEX.forEach(function(e){var b=document.createElement('button');b.type='button';b.textContent=e[0];b.onclick=function(){$('rx').value=e[1];runRx()};rxex.appendChild(b)});
   }
+  $('rxo').addEventListener('click',async function(e){
+    if(e.target.matches('.rx-mapped input'))e.target.select();
+    var button=e.target.closest('.rx-mapped button');
+    if(!button)return;
+    var field=button.parentElement.querySelector('input');
+    try{await navigator.clipboard.writeText(field.value);button.textContent='已复制'}
+    catch{field.select();button.textContent='请手动复制'}
+  });
+  // 只更新对应的结构、可复制文本和净变化。保留选择框焦点与原映射的推断提示。
+  var primaryCenter;
+  $('rxo').addEventListener('change',function(e){
+    if(e.target.id!=='rx-choice')return;
+    var n=+e.target.value;
+    var c=n?checkReaction(primaryCenter.mapping.alternatives[n-1],{autoMap:false}).center:primaryCenter;
+    $('rx-mapped').value=c.mapping.reaction;
+    $('rx-copy').textContent='复制';
+    $('rx-figure').innerHTML=reactionFigure(c);
+    $('rx-changes').innerHTML=centerChanges(c);
+  });
   function centerPanel(c){
-    if(c.status==='unmapped')return '<p class="rx-center muted">'+(c.reason==='no_shared_maps'
-      ?'两侧没有可匹配的映射号。请给同一原子使用相同编号。'
-      :'选择「SN2 · 原子映射」示例，查看反应中心的净变化。')+'</p>';
+    var m=c.mapping;
+    if(c.status==='unmapped'){
+      var reasons={
+        provided:'两侧没有可匹配的映射号。请给同一原子使用相同编号。',
+        unbalanced:'反应式不守恒，已跳过自动映射。请先配平。',
+        atom_inventory:'两侧单独列出的原子无法一一对应。请统一两侧氢原子的显式写法。',
+        size_limit:'反应规模超出自动映射范围。请提供原子映射号。',
+        search_limit:'达到搜索上限，未找到映射。请提供原子映射号。'
+      };
+      return '<p class="rx-center muted">'+(reasons[m.reason]||'请提供原子映射号以比较反应中心。')+'</p>';
+    }
     if(c.status==='invalid')return '<p class="rx-center err">无法比较反应中心。请核对价键和映射号，确保编号在每侧唯一且对应相同元素和同位素。</p>';
+    var inferred=m.source==='inferred',source=inferred?'自动推断':'沿用输入编号',caution=[];
+    if(m.ambiguous)caution.push('存在多种可能的映射。请核对所示方案。');
+    if(m.truncated)caution.push('这里只列出部分等代价方案。');
+    var count=Math.min(4,m.alternatives.length+1);
+    var chooser=count>1?'<label class="rx-choice">比较映射<select id="rx-choice" aria-describedby="rx-caution">'+
+      Array.from({length:count},function(_,n){return '<option value="'+n+'">方案 '+(n+1)+' / '+count+'</option>'}).join('')+'</select></label>':'';
+    var mapped=inferred&&m.reaction?'<div class="rx-mapped"><label for="rx-mapped">映射 SMILES</label>'+
+      '<input id="rx-mapped" readonly spellcheck="false" value="'+esc(m.reaction)+'"><button type="button" id="rx-copy" class="btn">复制</button></div>':'';
+    return '<section class="rx-center"><h3>反应中心 · 净变化<span class="muted">'+source+' · 匹配 '+esc(c.matched)+' 个原子</span></h3>'+
+      (caution.length?'<div class="rx-comparison">'+chooser+'<p class="rx-caution" id="rx-caution">'+caution.join(' ')+'</p></div>':'')+mapped+
+      '<div id="rx-changes" aria-live="polite" aria-atomic="true">'+centerChanges(c)+'</div></section>';
+  }
+  function centerChanges(c){
     var rows=[],notes=[],kinds={formed:'成键',broken:'断键',order:'键级变化'};
     if(c.status==='partial')notes.push(c.reason==='not_conserved'
       ?'反应式不守恒，净变化仅供参考。':'映射不完整，只能比较两侧匹配的原子，可能遗漏变化。');
@@ -358,23 +410,22 @@ ${lib}
     if(c.ignoredKekuleBonds)notes.push('已忽略芳环等价画法中的 '+c.ignoredKekuleBonds+' 处键级差异。');
     if(c.atoms.some(function(a){return a.before.h!==a.after.h}))notes.push('附带氢数包括隐含氢和方括号内的氢计数，不含单独列出的氢原子。');
     notes.push('净变化不能证明反应机理或立体化学。');
-    return '<section class="rx-center"><h3>反应中心 · 净变化<span class="muted">匹配 '+esc(c.matched)+' 个原子</span></h3>'+
-      (rows.length?'<table aria-label="原子与键的净变化">'+rows.join('')+'</table>':'')+'<p class="muted">'+esc(notes.join(' '))+'</p></section>';
+    return (rows.length?'<table aria-label="原子与键的净变化">'+rows.join('')+'</table>':'')+'<p class="muted">'+esc(notes.join(' '))+'</p>';
+  }
+  function reactionFigure(c,raw){
+    try{
+      var p=parseReaction(c.mapping.reaction||raw);
+      if(p.left&&p.right)return '<div class="rx-vis"><div>'+renderReactionSide(p.left,c)+'</div><div class="rx-arrow">→</div><div>'+renderReactionSide(p.right,c)+'</div></div>';
+    }catch(e){}
+    return '';
   }
   function runRx(){
     $('family').hidden=true;
     try{
       var raw=$('rx').value.trim();
       var r=checkReaction(raw);
-      var vis='';
-      try{
-        var p=parseReaction(raw);
-        if(p.left&&p.right){
-          var sL=renderReactionSide(p.left,r.center);
-          var sR=renderReactionSide(p.right,r.center);
-          vis='<div class="rx-vis"><div>'+sL+'</div><div class="rx-arrow">→</div><div>'+sR+'</div></div>';
-        }
-      }catch(e2){}
+      primaryCenter=r.center;
+      var vis='<div id="rx-figure">'+reactionFigure(primaryCenter,raw)+'</div>';
       $('rxo').innerHTML='<ul class="is"><li class="'+(r.balanced?'pass':'error')+'">'+(r.balanced?'守恒':'不守恒')+'：左 '+esc(r.left.formula)+'（电荷 '+r.left.charge+'，电子 '+r.left.electrons+'） → 右 '+esc(r.right.formula)+'（电荷 '+r.right.charge+'，电子 '+r.right.electrons+'）</li>'+r.issues.map(function(x){return '<li class="'+x.level+'">'+esc(x.msg)+'</li>'}).join('')+'</ul>'+vis+centerPanel(r.center);
       try{
         var pred=classifyReaction(raw,model),family=families[pred.label||pred.reason];
@@ -479,6 +530,7 @@ ${lib}
   if($('cmpB'))$('cmpB').addEventListener('input',runCmp);
   var section=['#molecules','#reactions','#mechanisms'].includes(location.hash);
   if(!section&&location.hash.length>1){try{$('smi').value=decodeURIComponent(location.hash.slice(1))}catch(e){}}
+  if(location.search==='?example=sn2')$('rx').value='CCBr.[OH-]>>CCO.[Br-]';
   run(section);runRx();runCmp();runMech();
 })();
 </script>

@@ -50,7 +50,8 @@ export function pythonJSON(script, input, timeout, hint) {
 
 function combine(row, result) {
   try {
-    const balance = checkReaction(row.reaction);
+    // Research's separate --map workflow explicitly delegates to Chython.
+    const balance = checkReaction(row.reaction, { autoMap: false });
     if (result.error) return { ...row, ok: false, balance, error: result.error };
     const { mapping, stereo, rdkitBalanced } = result;
     const mappedBalance = mapping.source === 'chython' ? checkReaction(mapping.reaction) : balance;

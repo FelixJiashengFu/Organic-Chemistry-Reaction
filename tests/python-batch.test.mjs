@@ -66,6 +66,25 @@ test('每个操作的结果与引擎函数一致', () => {
   assert.equal(lines(run([], JSON.stringify({ op: 'classify', reaction: ESTER })).stdout)[0].result.label, 'esterification');
 });
 
+test('批量 check 逐行控制自动映射，错误选项不影响下一行', () => {
+  const reaction = 'CBr.[OH-]>>CO.[Br-]';
+  const rows = [{}, { autoMap: false }, { autoMap: 'false' }, { autoMap: null }, { autoMap: true }];
+  const r = run([], rows.map(options => JSON.stringify({ op: 'check', reaction, options })).join('\n'));
+  assert.equal(r.status, 2, r.stderr);
+  const [inferred, disabled, bad, nil, enabled] = lines(r.stdout);
+  assert.deepEqual(inferred.result, plain(core.checkReaction(reaction)));
+  assert.deepEqual(enabled.result, inferred.result);
+  assert.equal(inferred.result.center.mapping.source, 'inferred');
+  assert.deepEqual(inferred.result.center.mapping.pairs.map(p => [p.map, p.left, p.right]), [[1, 0, 0], [2, 1, 2], [3, 2, 1]]);
+  assert.equal(disabled.result.center.mapping.reason, 'disabled');
+  assert.equal(disabled.result.center.status, 'unmapped');
+  assert.ok(disabled.result.balanced);
+  for (const reply of [bad, nil]) {
+    assert.equal(reply.error.type, 'UsageError');
+    assert.match(reply.error.message, /autoMap/);
+  }
+});
+
 test('核验没通过的机理：page 与 cdxml 不给文件，只给错误；page 可用 force', () => {
   const bad = structuredClone(spec);
   bad.frames.at(-1).species.pop();

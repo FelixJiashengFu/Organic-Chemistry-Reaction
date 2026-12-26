@@ -278,7 +278,7 @@ claude.ai、ChatGPT、Dify 等的连接器从它们自己的服务器发请求�
 | `analyze_functional_groups` | 30+ 官能团识别、Ertl TPSA、HBD/HBA、Lipinski、杂化、潜在立体中心、教学参考 IR 与 pKa |
 | `compare_molecules` | 半径-2 Morgan 指纹 Tanimoto 相似度、同分异构/同系物判定、物化与官能团差异 |
 | `render_structure` | SMILES → 骨架式 SVG（追踪圈、孤对、⊕/⊖） |
-| `check_reaction` | 反应 SMILES 的元素 / 同位素 / 电荷 / 电子 / 映射号守恒，以及 `center` 中的净成键、断键和原子状态变化 |
+| `check_reaction` | 核对元素、同位素、电荷、电子与映射号守恒，列出净键变化和原子状态变化。默认尝试离线映射，传 `auto_map: false` 可关闭推断 |
 | `balance_reaction` | 反应配平：求系数，缺小分子时给出建议，可按酸 / 碱介质配氧化还原半反应 |
 | `classify_reaction` | 20 类离线教学模型、相似样例和拒判原因 |
 | `research_reaction` | 仅 stdio。RDKit 结构、键变化和构型复核，可选 Chython 自动映射与 ReShiki NMR 预测 |
@@ -296,6 +296,8 @@ claude.ai、ChatGPT、Dify 等的连接器从它们自己的服务器发请求�
 | `list_topics` / `get_topic` | 库里已有的专题 |
 | `search` / `fetch` | 专题检索（ChatGPT 连接器 / 深度研究要求的接口） |
 | `get_style_guide` | 绘图约定 + 规格格式 + 完整示例 |
+
+对两侧都没有编号的守恒反应，如 `{"reaction":"CBr.[OH-]>>CO.[Br-]"}`，`check_reaction` 会尝试在本地计算原子对应关系。已有编号即使不完整也会保留。读取 `center.mapping.source` 区分输入给定的 `provided`、近似推断的 `inferred` 和缺少映射的 `none`。`center.status: "complete"` 只说明两侧图中的全部原子都有对应且反应守恒。推断结果仍需复核，尤其要留意 `ambiguous` 和 `truncated`。参见 [反应中心与原子映射](../mcp/README.md#反应中心与原子映射)。
 
 另有 3 个内置 prompts（`draw_mechanism`、`spectroscopy_and_structure`、`lab_safety_prep`）与资源 `ocg://guide/*`、`ocg://topics/{id}`。工具参数只用最基本的 JSON Schema（无 `oneOf` / `$ref` / `default`），机理规格既可以传对象 `spec`，也可以传字符串 `spec_json`，适配对嵌套参数支持不好的平台。
 

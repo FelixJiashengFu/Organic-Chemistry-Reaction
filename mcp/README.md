@@ -6,7 +6,7 @@
 - **官能团与化学信息学（本地零依赖）**：识别 30+ 种有机官能团、Ertl TPSA、HBD/HBA、可旋转键、Fsp³、Lipinski 五规则、逐原子杂化、潜在立体中心、教学参考 IR 吸收峰与参考 pKa 区间，以及 Morgan 圆形指纹 Tanimoto 相似度与结构对比；
 - **开源公共化学服务（免 API Key）**：集成 EMBL-EBI OPSIN（系统 IUPAC 名 → SMILES 算法解析）与 NCBI PubChem PUG REST / PUG View（化合物名称/CID/InChIKey 查询、XLogP、别名、GHS 安全象形图与 H/P 语句、2D 相似物检索），自动经本地引擎复算核验；可用 `OCG_OFFLINE=1` 一键关闭联网；
 - **画结构式**：骨架式 SVG（⊕/⊖、孤对、单电子、追踪圈）；
-- **反应守恒与配平**：`check_reaction` 查元素、同位素、电荷、电子与映射号。结果里的 `center` 列出净成键、断键、键级与原子状态变化。只有 `complete` 表示守恒且映射完整，`partial` 可能遗漏变化，`unmapped` 和 `invalid` 无法给出可靠比较。`balance_reaction` 求系数、补出缺少的小分子（标明是建议）、按酸碱介质配氧化还原半反应；
+- **反应守恒与配平**。`check_reaction` 核对元素、同位素、电荷、电子与映射号。对两侧都没有编号的守恒反应，默认尝试离线推断原子对应关系。`balance_reaction` 求系数、建议补充缺少的小分子，也能按酸碱介质配平氧化还原半反应。
 - **核验机理**：逐帧电子账 + 守恒 + 按弯箭头推算下一帧的键级变化与每对电子的去向（非键电子增减），与画出的结构对照；
 - **起草机理**：`draft_mechanism` 把映射 SMILES 变成规格草稿，`suggest_arrows` 由相邻两帧推出弯箭头；
 - **生成页面**：单文件、离线可开的交互机理页（核验通过时页内带 ChemDraw `.cdxml` 下载）；
@@ -41,6 +41,22 @@ Windows PowerShell 里把 `--` 写成带引号的 `'--'`：npm 装的 `claude.ps
 ```
 
 `build_mechanism_page` 保留原有规格参数，选择同一渲染器即可获得双视图离线 HTML。整份规格必须通过核验，不能搭配 `force`。返回的 `summary` 是 OCG 检查结果，`rendererWarnings` 单独列出 NVKChem 提醒和帧号，例如二配位 Br⁺ 的价态规则差异。未安装依赖时工具会明确报错。
+
+## 反应中心与原子映射
+
+将以下参数传给 `check_reaction`，即可在本地或远程模式下查看净键变化，无需 Python。
+
+```json
+{"reaction":"CBr.[OH-]>>CO.[Br-]"}
+```
+
+这个例子中，程序依次将反应物里的 C、Br、O 编为 1、2、3。`center.bonds` 显示 C1–Br2 断开、C1–O3 形成。`center.mapping.pairs` 中的 `left` 和 `right` 是原反应式两侧分别从 0 开始的原子序号，所以溴的对应关系为 `{"map":2,"left":1,"right":2,"el":"Br"}`。
+
+- `center.mapping.source` 为 `provided` 时使用原有映射号，哪怕只标了一部分也不会自动补写。只想使用输入中的编号时，传入 `"auto_map": false`，命令行对应 `ochem check --no-map "CBr.[OH-]>>CO.[Br-]"`。
+- `inferred` 表示从分子图近似推断。可用 `center.mapping.reaction` 查看带编号的反应式。`ambiguous` 为真时请对照 `alternatives` 查看其他候选，`truncated` 为真时不能认为候选已经列全。示踪原子的实际去向仍需实验或人工确认。
+- `none` 表示没有给出映射，原因见 `center.mapping.reason` 和 `note`。两侧图中的元素与同位素必须逐一对应，因此即使总分子式守恒，一侧把氢写成独立原子、另一侧把它并入隐含氢，也可能无法推断。
+
+`center.status` 为 `complete` 仅表示映射覆盖两侧分子图且反应守恒，不能证明该对应关系唯一，也不能确定机理或构型。`partial` 时变化可能遗漏，`unmapped` 或 `invalid` 时不要把空的变化列表解读为没有反应。此功能独立于 `research_reaction` 的可选 Chython 映射。
 
 ## 配平、起草与弯箭头
 

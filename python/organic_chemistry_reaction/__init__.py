@@ -27,18 +27,20 @@ from typing import Any, Iterable, Optional
 from ._node import NodeNotFoundError, find_node, node_env
 from ._paths import mcp_dir, mcp_server_script, ochem_script, skill_dir
 from .api import (
-    ArrowSuggestion, AtomChange, AtomState, Balance, Balanced, BondChange, ChemInputError, Classification,
+    ArrowSuggestion, AtomChange, AtomMapping, AtomPair, AtomState, Balance, Balanced, BondChange, ChemInputError, Classification,
     Draft, Engine, EngineError, EngineTimeoutError, Molecule, ReactionCenter, Verification, VerificationError,
-    analyze, analyze_many, balance, check, classify, draft, page, reaction_center, render, suggest_arrows,
+    analyze, analyze_many, balance, check, classify, draft, map_reaction, page, reaction_center, render, suggest_arrows,
     to_cdxml, verify,
 )
 
-__version__ = "2.7.0"
+__version__ = "2.8.0"
 
 __all__ = [
     "__version__",
     "ArrowSuggestion",
     "AtomChange",
+    "AtomMapping",
+    "AtomPair",
     "AtomState",
     "Balance",
     "Balanced",
@@ -62,6 +64,7 @@ __all__ = [
     "classify",
     "draft",
     "find_node",
+    "map_reaction",
     "mcp_dir",
     "mcp_server_script",
     "ochem",

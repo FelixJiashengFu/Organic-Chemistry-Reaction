@@ -328,12 +328,17 @@ test('结构化结果都符合声明的 outputSchema，正文里的 JSON 与它�
   try {
     await c.init('2025-11-25');
     const { tools } = (await c.call('tools/list', {})).result;
+    const check = tools.find(t => t.name === 'check_reaction');
+    assert.equal(check.inputSchema.properties.auto_map.type, 'boolean');
+    assert.ok(check.outputSchema.properties.center.required.includes('mapping'));
     const topics = fs.readdirSync(path.join(root, 'topics')).filter(id => fs.existsSync(path.join(root, 'topics', id, 'spec.json')));
     const ids = (await c.tool('list_topics', {})).structuredContent.topics.map(x => x.id);
     const mol = '\n  test\n\n  2  1  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 C   0  0\n    1.2990    0.7500    0.0000 O   0  0\n  1  2  1  0\nM  END\n';
     const cases = {
       analyze_molecule: [{ smiles: 'CC(=O)O' }, { smiles: '[13CH3:1][O-].[Na+]' }, { smiles: 'C[CH2]' }, { smiles: 'FS(F)(F)(F)(F)F' }, { smiles: 'C(C)(C)(C)(C)C' }, { smiles: '[Fe+2]' }],
-      check_reaction: [{ reaction: 'CC(=O)O.OCC>>CC(=O)OCC.O' }, { reaction: '[CH3:1]Br>O>[CH3:2]O' }],
+      check_reaction: [{ reaction: 'CC(=O)O.OCC>>CC(=O)OCC.O' }, { reaction: '[CH3:1]Br>O>[CH3:2]O' },
+        { reaction: 'CBr.[OH-]>>CO.[Br-]', auto_map: true }, { reaction: 'CBr.[OH-]>>CO.[Br-]', auto_map: false },
+        { reaction: 'C>>CC' }, { reaction: '[CH4:1].[CH4:1]>>[CH4:1].[CH4:2]' }],
       classify_reaction: [{ reaction: 'CC(=O)O.CCO>>CC(=O)OCC.O' }, { reaction: 'C>>C' }, { reaction: 'CC>>CCC' }],
       compare_molecules: [{ smiles_a: 'CCO', smiles_b: 'COC' }, { smiles_a: 'c1ccccc1O', smiles_b: 'CC' }],
       check_stereochemistry: rdkitStatus().available ? [

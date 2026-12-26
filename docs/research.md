@@ -66,6 +66,15 @@ ReShiki 导入需要含单个反应方案的原生文件。再次生成时会重
 - **产物 NMR**。[ReShiki 0.18.0 Python API](https://reshiki.com/developer/python/) 基于 nmrshiftdb2 的 CDCl₃ 参考数据，在 HOSE 局部环境中取中位数。只处理含碳产物。位点编号对应单个产物标注图，与全反应映射号独立。缺参考数据时保留空值。标准差描述匹配参考数据的离散程度。预测不能替代实验或区分全部立体环境。报告保留上游的来源、条件与限制。编辑结构后需重新计算标注。
 - **适用范围**。反应分类只使用已知反应两端，不预测产物、实验条件、反应机理或产率。模型未覆盖的类别也可能误入相近类别。人工复核优先。
 
+## 反应中心的离线自动映射
+
+`ochem check "CCBr.[OH-]>>CCO.[Br-]"` 和 Python 的 `reaction_center` 默认使用内置映射。上文 `ochem research --map` 仍走独立的 Chython 流程。两条路径各自保留来源，结果可以不同。
+
+- 反应两端完全无编号、价键通过检查、守恒且两侧图中显式原子的元素与同位素清单一致时才搜索。试剂栏原样保留。每侧至多 64 个原子节点，附带氢数不单独编号。
+- 只在相同元素和同位素之间建立一一对应。代价为增删一根键 12，已有键每改变一级 4，附带氢数每变 1 计 5，形式电荷每变 1 计 1。芳香标记变化计 6，芳香键与显式键之间变化计 2。小写芳香键之间忽略凯库勒式单双键位置。数字用于排序，不是能量、概率或实验证据。
+- 分支定界按已确定的变化和相邻元素清单估算下界。最多考察 400,000 次原子配对。预算用尽且未证实最低代价时返回 `search_limit`，不输出猜测。保留至多四个同分方案，优先展示保留较多烷基 C–O 键的候选。对称原子也可产生并列。合成路线、同位素示踪和立体化学结论仍需独立复核。
+- 由左侧原子在输入中的顺序从 1 开始编号。输出沿用原子顺序、支链、环号及立体标记，重新读入所得 SMILES 核对映射与守恒。用 `--no-map` 或 Python 的 `auto_map=False` 可只看输入编号。
+
 ## 离线分类模型与复现
 
 仓库自编的 [210 条教学净反应](../data/reaction-families.csv) 覆盖 20 类，其中亲核取代有 20 条，其余每类 10 条。例子表达形式上的结构变化，不附实验观测。反应类别描述净变化，例如亲核取代未细分 SN1 与 SN2。正反方向配对放入同一组，训练前检查规范输入、守恒、空指纹及重复指纹。
@@ -101,7 +110,7 @@ MCP 的 `classify_reaction` 可用于 stdio、HTTP 与 SSE。`research_reaction`
 python -m pip install build ".[mapping,reshiki,train]"
 python -m build --outdir dist/packages
 python tests/test_research.py -v
-python tools/build-research-kit.py dist/packages/organic_chemistry_reaction-2.7.0-py3-none-any.whl
+python tools/build-research-kit.py dist/packages/organic_chemistry_reaction-2.8.0-py3-none-any.whl
 ```
 
 开发参考还包括 Kassis, T., Agarwal, V., He, Y., Patel, D., & Brueckner, A. M. (2026). [Scientific Agent Skills](https://doi.org/10.48550/arXiv.2609.00065) 中的 RDKit 操作指南。

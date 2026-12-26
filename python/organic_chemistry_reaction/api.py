@@ -40,6 +40,8 @@ from ._paths import ochem_script
 __all__ = [
     "ArrowSuggestion",
     "AtomChange",
+    "AtomMapping",
+    "AtomPair",
     "AtomState",
     "Balance",
     "Balanced",
@@ -60,6 +62,7 @@ __all__ = [
     "check",
     "classify",
     "draft",
+    "map_reaction",
     "page",
     "reaction_center",
     "render",
@@ -389,12 +392,57 @@ class BondChange:
 
 
 @dataclass(frozen=True)
+class AtomPair:
+    """One atom map and its zero-based indices in the reactant and product graphs.
+
+    Indices span all dot-separated molecules on that side and exclude agents.
+    """
+
+    map: int
+    left: int
+    right: int
+    el: str
+
+
+@dataclass(frozen=True)
+class AtomMapping:
+    """Atom correspondence returned by :func:`map_reaction`.
+
+    ``reaction`` holds mapped reaction SMILES when available. Inferred maps are
+    proposals. Inspect ``ambiguous``, ``alternatives`` and ``truncated`` before
+    relying on a particular correspondence. ``reason`` explains a skipped search.
+    """
+
+    source: Literal["inferred", "provided", "none"]
+    reaction: Optional[str]
+    reason: Literal[
+        "inferred", "provided", "disabled", "unbalanced", "atom_inventory", "size_limit", "search_limit", "invalid",
+    ]
+    ambiguous: bool
+    truncated: bool
+    alternatives: Tuple[str, ...]
+    pairs: Tuple[AtomPair, ...]
+    note: str
+    raw: Mapping[str, Any] = _raw()
+
+    @classmethod
+    def _decode(cls, data: Mapping[str, Any]) -> AtomMapping:
+        return cls(
+            data["source"], data["reaction"], data["reason"], data["ambiguous"], data["truncated"],
+            tuple(data["alternatives"]),
+            tuple(AtomPair(p["map"], p["left"], p["right"], p["el"]) for p in data["pairs"]),
+            data.get("note", ""), data,
+        )
+
+
+@dataclass(frozen=True)
 class ReactionCenter:
-    """Net changes at supplied maps. An empty partial result does not rule out changes.
+    """Net changes at supplied or inferred maps. An empty partial result does not rule out changes.
 
     The maps tuple includes every changed bond endpoint, even when the atom's local
     electron count is unchanged. The atoms tuple lists only changed local states.
-    This comparison does not assign atom maps, determine stereo or infer pathways.
+    ``mapping`` records how atoms were paired. Net changes alone cannot establish
+    stereochemistry or a reaction pathway.
     """
 
     status: Literal["complete", "partial", "unmapped", "invalid"]
@@ -407,6 +455,16 @@ class ReactionCenter:
     atoms: Tuple[AtomChange, ...]
     ignored_kekule_bonds: int
     raw: Mapping[str, Any] = _raw()
+
+    @property
+    def mapping(self) -> AtomMapping:
+        """The correspondence and any alternative assignments from this check."""
+        return AtomMapping._decode(self.raw["mapping"])
+
+    @property
+    def mapped_reaction(self) -> Optional[str]:
+        """Mapped reaction SMILES, or None if mapping was unavailable."""
+        return self.mapping.reaction
 
     @classmethod
     def _decode(cls, data: Mapping[str, Any]) -> ReactionCenter:
@@ -621,19 +679,36 @@ def _analyze_many(
         yield result
 
 
-def check(reaction: str, *, engine: Optional[Engine] = None) -> Balance:
-    """Compare elements, isotopes, charge and electrons of ``reactants>>products``."""
-    raw = _call(engine, "check", reaction=reaction)
+def check(reaction: str, *, auto_map: bool = True, engine: Optional[Engine] = None) -> Balance:
+    """Check conservation of elements, isotopes, charge and electrons.
+
+    When both sides lack atom maps, the engine tries to match the atoms of a
+    balanced reaction. Pass ``auto_map=False`` to use only the maps in the input.
+    The original SMILES remain in ``reaction``. See ``center.mapping`` for the result.
+    """
+    if not isinstance(auto_map, bool):
+        raise ChemInputError("auto_map must be a boolean", "TypeError")
+    raw = _call(engine, "check", reaction=reaction, options={"autoMap": auto_map})
     return Balance(reaction, raw["balanced"], _messages(raw["issues"]), raw["difference"], raw)
 
 
-def reaction_center(reaction: str, *, engine: Optional[Engine] = None) -> ReactionCenter:
-    """Return net bond and atom changes for a reaction with atom-map numbers.
+def reaction_center(reaction: str, *, auto_map: bool = True, engine: Optional[Engine] = None) -> ReactionCenter:
+    """Return net bond and atom changes. Set ``auto_map=False`` to skip inference.
 
-    >>> reaction_center("[CH3:1][Br:2].[OH-:3]>>[CH3:1][OH:3].[Br-:2]").maps  # doctest: +SKIP
+    >>> reaction_center("CBr.[OH-]>>CO.[Br-]").maps  # doctest: +SKIP
     (1, 2, 3)
     """
-    return check(reaction, engine=engine).center
+    return check(reaction, auto_map=auto_map, engine=engine).center
+
+
+def map_reaction(reaction: str, *, engine: Optional[Engine] = None) -> AtomMapping:
+    """Read existing atom maps or propose a mapping for a fully unmapped reaction.
+
+    Supplied numbers, including partial maps, are preserved. Inference requires
+    balanced sides with matching explicit atom inventories, including isotopes.
+    For a reaction already checked, use ``result.center.mapping`` to reuse it.
+    """
+    return reaction_center(reaction, engine=engine).mapping
 
 
 def balance(

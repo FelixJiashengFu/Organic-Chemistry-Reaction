@@ -169,6 +169,17 @@ h2.sec small,.stage-top .tag,.stat span,.tile b,.tag,.ledger h4,table.data th{fo
 .rx-center li{display:grid;grid-template-columns:minmax(6.5em,1fr) minmax(0,4fr);gap:12px;padding:5px 0;font-size:13px;font-variant-numeric:tabular-nums}
 .rx-center li b{font:600 13px/1.6 var(--mono);color:var(--teal)}
 .rx-center p{margin:8px 0 0}
+.rx-center .badge{white-space:normal;height:auto;min-height:24px}
+.rx-caution{color:var(--warn);font-size:13px;font-weight:550}
+.rx-comparison,.rx-choice{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.rx-comparison{margin-top:10px}
+.rx-comparison .rx-caution{margin:0;flex:1 1 18em}
+.rx-choice{gap:8px;font-size:13px;font-weight:600}
+.rx-choice select{font:inherit;color:inherit;background:var(--ice-dense);border:1px solid var(--line);border-radius:12px;min-height:36px;padding:5px 8px;cursor:pointer}
+.rx-choice option{background:var(--panel);color:var(--ink)}
+.rx-mapped{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;margin-top:10px}
+.rx-mapped input{width:100%;min-width:0;padding:9px 12px;font:13px var(--mono);border-radius:12px;border:1px solid var(--line);background:var(--ice-dense)}
+.rx-mapped .btn{height:34px}
 #rs-analysis{padding-left:10px}
 #rs-note:not(:empty){background:var(--ice);border-radius:17px}
 @media(max-width:1180px){
@@ -239,6 +250,8 @@ h2.sec small,.stage-top .tag,.stat span,.tile b,.tag,.ledger h4,table.data th{fo
   .hero::after{inset:-10% -40% 27% 47%}
 }
 @media(max-width:575px){
+  .rx-mapped{grid-template-columns:minmax(0,1fr) auto;gap:5px 8px}
+  .rx-mapped label{grid-column:1/-1}
   .hero{grid-template-columns:1fr;grid-template-rows:auto 155px}
   .hero-copy{padding:22px 21px 0}
   .hero-copy h1{font-size:32px;margin-bottom:10px}

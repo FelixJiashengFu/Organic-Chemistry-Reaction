@@ -49,12 +49,18 @@ ${STRUCTURE}文件里的坐标会用来排版。
 例：ochem render "[CH3:1][C:2](=O)[OH:4]" --hl 1:purple,4:teal -o acetic.svg`,
   },
   check: {
-    args: ['反应 SMILES'], options: { '-o': true },
-    usage: `  ochem check   <反应 SMILES>                元素 / 电荷 / 电子 / 映射号守恒；写成 "反应物>>产物" 或 "反应物>试剂>产物"
-                                             例：ochem check "CC(=O)O.OCC>>CC(=O)OCC.O"`,
-    more: `选项:\n  ${OUT}\n
+    args: ['反应 SMILES'], options: { '-o': true, '--no-map': false },
+    usage: `  ochem check   <反应 SMILES> [--no-map]     检查守恒与反应中心，写成 "反应物>>产物" 或 "反应物>试剂>产物"
+                                             例：ochem check "CBr.[OH-]>>CO.[Br-]"`,
+    more: `选项:
+  --no-map     关闭自动映射，仍核对输入中已有的映射号
+  ${OUT}
+
+默认尝试离线原子映射。只有守恒且两侧均无编号时才尝试推断，部分编号也会原样保留。
 不守恒时退出码 2，结果里的 suggestion 给出怎样才能配平（补上的物种只是提议）。
 center 列出共同映射原子的净成键、断键、键级和原子状态变化。partial 只覆盖部分，unmapped 或 invalid 时不能判断。
+center.mapping.source 为 provided（输入给定）、inferred（近似推断）或 none（未映射）。
+推断结果见 center.mapping.reaction。请复核原子去向，尤其是 ambiguous 或 truncated 为 true 时。complete 只表示覆盖完整且守恒。
 例：ochem check "[CH3:1][Br:2].[OH-:3]>>[CH3:1][OH:3].[Br-:2]"
 check 不看 @ / @@ 与 / \\；构型翻转还是保持请用 ochem stereo。${REACTION}`,
   },
@@ -380,7 +386,7 @@ async function readFile(file) {
     };
   });
   if (flat.length) warnings.push(`第 ${flat.slice(0, 30).join('、')}${flat.length > 30 ? ' 等' : ''} 个结构有立体中心或可顺反的双键：内置解析器只读连接方式，SMILES 里没有构型${isMol(file) ? '；要构型请加 --chemdraw' : ''}`);
-  const balance = reaction ? checkReaction(reaction) : null, bad = structures.filter(s => s.error).length;
+  const balance = reaction ? checkReaction(reaction, { autoMap: false }) : null, bad = structures.filter(s => s.error).length;
   const result = {
     file: path.resolve(file), reader: 'ocg', count: structures.length, structures,
     ...(reaction ? { reaction, balance: { balanced: balance.balanced, issues: balance.issues } } : {}), warnings,
@@ -523,7 +529,8 @@ async function main() {
     return outputSVG(render(input, { highlight, showMaps: has('--maps'), lonePairs: has('--no-lp') ? false : undefined }), { ...(source ? { source } : {}), ...stereoNote([mol]) });
   }
   if (cmd === 'check') {
-    const { reaction, source } = reactionInput(arg), r = checkReaction(reaction), suggestion = r.balanced ? undefined : balanceSuggestion(reaction);
+    const { reaction, source } = reactionInput(arg);
+    const r = checkReaction(reaction, { autoMap: !has('--no-map') }), suggestion = r.balanced ? undefined : balanceSuggestion(reaction);
     return emit({ ...r, ...(suggestion ? { suggestion } : {}), ...(source ? { source } : {}) }, r.balanced ? 0 : 2, { balanced: r.balanced });
   }
   if (cmd === 'balance') {
@@ -546,7 +553,7 @@ async function main() {
     const expect = opts['--expect'] || 'any';
     if (!EXPECTATIONS.includes(expect)) throw new UsageError('--expect 只能是 ' + EXPECTATIONS.join(' / '));
     // 守恒先于构型：映射号对不上时构型也无从比起，先把 check 的结论一起给出来
-    const balance = checkReaction(arg);
+    const balance = checkReaction(arg, { autoMap: false });
     const r = checkStereochemistry(arg, expect);
     return emit({ ...r, balance: { balanced: balance.balanced, issues: balance.issues } }, r.ok && balance.balanced ? 0 : 2, { ok: r.ok, undetermined: r.undetermined });
   }

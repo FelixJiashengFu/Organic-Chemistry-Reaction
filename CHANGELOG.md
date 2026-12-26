@@ -1,5 +1,21 @@
 # Changelog · 更新说明
 
+## 2.8.0 · 2026-12-26
+
+### 中文
+
+- `ochem check`、Python、JavaScript、MCP 和工作台默认尝试为未编号反应离线匹配原子。输入 `CCBr.[OH-]>>CCO.[Br-]` 即可定位 C2–Br3 断裂和 C2–O4 成键。无需下载映射模型。
+- 返回可复用的映射 SMILES、两侧原子索引、来源和至多三个同分备选。App 和工作台能在图上对比不同方案。原有编号即使不全也原样保留。
+- **兼容性**。需要 v2.7 的只读编号行为时，用 `ochem check --no-map`、Python 或 MCP 的 `auto_map=False`、JavaScript 的 `autoMap:false`。研究包的 `ochem research --map` 继续使用独立的 Chython 模型。
+- **边界**。每侧至多 64 个显式原子节点。不守恒、显式原子清单不同或未能在预算内证实最低代价时跳过自动映射。推断的配对不能证明原子来源或实际机理。详见[方法与限制](docs/research.md)。
+
+### English
+
+- Paste unnumbered reaction SMILES into the workbench, or use Python `reaction_center`, JavaScript `reactionCenter`, CLI or MCP. The offline engine proposes atom maps and reports net changes without an external model.
+- Python `map_reaction` and JavaScript `mapReaction` return reusable mapped SMILES, atom pairs, provenance and up to three equal-cost alternatives. Compare candidates in the app and playground.
+- **Compatibility**. Existing maps, including partial ones, take precedence. To use only supplied maps, pass `--no-map`, `auto_map=False` in Python, `auto_map: false` in MCP or `autoMap: false` in JavaScript. The optional Chython research workflow is separate.
+- **Scope**. Each side may contain up to 64 explicit graph atoms. The search requires conservation and matching element and isotope inventories. It declines when it cannot establish the minimum cost within its budget. A proposed assignment does not establish atom origins or a physical pathway.
+
 ## 2.7.0 · 2026-12-26
 
 ### 中文

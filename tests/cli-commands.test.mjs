@@ -136,9 +136,30 @@ test('cdxml --check 读回失败时也删掉临时文件夹', () => {
   assert.deepEqual(fs.readdirSync(tmp).filter(f => f.startsWith('ocg-cdxml-')), []);
 });
 
+test('check 默认推断原子映射，--no-map 只关闭推断，手写的部分或完整编号始终保留', () => {
+  const raw = 'CBr.[OH-]>>CO.[Br-]';
+  const { center } = json(['check', raw]);
+  assert.deepEqual([center.status, center.mapping.source, center.mapping.reason], ['complete', 'inferred', 'inferred']);
+  assert.equal(center.mapping.reaction, '[CH3:1][Br:2].[OH-:3]>>[CH3:1][OH:3].[Br-:2]');
+  assert.ok(center.mapping.note);
+  assert.deepEqual(center.mapping.pairs.map(p => [p.map, p.el, p.left, p.right]),
+    [[1, 'C', 0, 0], [2, 'Br', 1, 2], [3, 'O', 2, 1]]);
+  assert.deepEqual(json(['check', center.mapping.reaction, '--no-map']).center.bonds, center.bonds);
+  const off = json(['check', '--no-map', raw]).center;
+  assert.deepEqual([off.status, off.mapping.source, off.mapping.reason, off.bonds], ['unmapped', 'none', 'disabled', []]);
+  for (const flags of [[], ['--no-map']]) {
+    const partial = json(['check', '[CH3:8]Br.[OH-]>>[CH3:8]O.[Br-]', ...flags]).center;
+    assert.deepEqual([partial.status, partial.mapping.source, partial.matched], ['partial', 'provided', 1]);
+    const supplied = json(['check', SN2_MAPPED, ...flags]).center;
+    assert.deepEqual([supplied.mapping.source, supplied.bonds.map(b => b.maps)], ['provided', [[1, 2], [2, 3]]]);
+  }
+  fails(['check', raw, '--no-map', '--no-map'], /重复/);
+});
+
 test('check 不守恒时给出补法；守恒或只是映射号有错时不给', () => {
-  const { balanced, suggestion } = json(['check', 'CC(=O)O.OCC>>CC(=O)OCC'], 2);
+  const { balanced, suggestion, center } = json(['check', 'CC(=O)O.OCC>>CC(=O)OCC'], 2);
   assert.equal(balanced, false);
+  assert.equal(center.mapping.reason, 'unbalanced');
   assert.equal(suggestion.status, 'completed');
   assert.deepEqual(suggestion.added, [{ side: 'right', smiles: 'O', n: 1 }]);
   assert.equal(json(['check', suggestion.reactionSmiles]).balanced, true);

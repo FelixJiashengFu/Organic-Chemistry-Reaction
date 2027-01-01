@@ -10,6 +10,8 @@
 
 **简体中文** · [English](README.en.md)
 
+<p align="center"><a href="https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction#start-of-content" title="打开仓库后，点击右上角的 Star"><img src=".github/star-zh.svg" width="182" height="36" alt="在 GitHub 点星 · Organic-Chemistry-Reaction"></a></p>
+
 [![Engine](https://img.shields.io/badge/engine-v2.10.0-0067e4)](package.json)
 [![Live Site](https://img.shields.io/badge/online-GitHub%20Pages-0067e4)](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/)
 [![License](https://img.shields.io/badge/license-AGPL--3.0%20%2B%20CC%20BY--SA%204.0-0067e4)](LICENSING)

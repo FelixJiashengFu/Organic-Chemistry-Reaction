@@ -10,6 +10,8 @@ Draw the missing arrows in a reaction, then check which bonds and formal charges
 
 [简体中文](README.md) · **English**
 
+<p align="center"><a href="https://github.com/FelixJiashengFu/Organic-Chemistry-Reaction#start-of-content" title="Open the repository and select Star at the top right"><img src=".github/star.svg" width="192" height="36" alt="Star on GitHub · Organic-Chemistry-Reaction"></a></p>
+
 [![Engine](https://img.shields.io/badge/engine-v2.10.0-0067e4)](package.json)
 [![Live Site](https://img.shields.io/badge/online-GitHub%20Pages-0067e4)](https://felixjiashengfu.github.io/Organic-Chemistry-Reaction/)
 [![License](https://img.shields.io/badge/license-AGPL--3.0%20%2B%20CC%20BY--SA%204.0-0067e4)](LICENSING)
